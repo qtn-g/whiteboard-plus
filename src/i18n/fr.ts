@@ -7,8 +7,12 @@ export default defineTranslations({
       title: 'Applications',
     },
     screen: {
-      placeholderHeading: 'Partage d’écran',
-      placeholderText: 'Le partage d’écran arrive dans une prochaine version.',
+      ended: 'Le partage est arrêté',
+      endedText: 'Partagez à nouveau pour revoir l’écran ici.',
+      idle: 'Aucun écran partagé',
+      idleText: 'Partagez une fenêtre du Mac : Keynote, PowerPoint, un PDF…',
+      share: 'Partager l’écran',
+      shareAgain: 'Partager à nouveau',
       title: 'Écran partagé',
     },
     whiteboard: {
@@ -22,11 +26,39 @@ export default defineTranslations({
     changeAppHint: 'Ouvrir une autre application dans ce panneau',
     close: 'Fermer',
   },
+  shareDialog: {
+    blocked: {
+      heading: 'Le partage d’écran n’a pas démarré',
+      stepAllow: 'Activez votre navigateur dans la liste.',
+      stepOpen:
+        'Ouvrez Réglages Système → Confidentialité et sécurité → Enregistrement de l’écran et de l’audio du système.',
+      stepRestart: 'Quittez le navigateur, puis rouvrez-le.',
+      text: 'Si vous avez fermé la fenêtre de choix, appuyez sur Réessayer. Si macOS bloque le partage, autorisez le navigateur :',
+    },
+    cancel: 'Annuler',
+    close: 'Fermer',
+    failed: {
+      heading: 'Le partage d’écran n’a pas démarré',
+      text: 'Le navigateur n’a pas pu capturer l’écran. Réessayez ; si cela se répète, quittez et rouvrez le navigateur.',
+    },
+    retry: 'Réessayer',
+    tip: {
+      confirm: 'Choisir une fenêtre',
+      heading: 'Partagez une fenêtre, pas l’écran entier',
+      text: 'Le tableau montre l’écran du Mac : partager l’écran entier ferait apparaître Whiteboard+ en lui-même, à l’infini. Choisissez plutôt la fenêtre de Keynote, de PowerPoint ou d’un PDF.',
+    },
+    unsupported: {
+      heading: 'Ce navigateur ne partage pas l’écran',
+      text: 'Ouvrez Whiteboard+ dans Chrome ou Safari, à jour, sur le Mac.',
+    },
+  },
   toolbar: {
     label: 'Barre d’outils',
     presetHint: '{start} % à gauche, {end} % à droite',
     presets: 'Répartition',
+    share: 'Partager l’écran',
     split: 'Diviser',
+    stopShare: 'Arrêter le partage',
     swap: 'Inverser',
     unsplit: 'Plein écran',
   },

@@ -6,6 +6,7 @@ import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
 import { findOtherPane } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
+import { screenShare } from '../services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
 import styles from './pane.css?inline';
 import { PANE_TITLE_ICON_SIZE, SHELL_ICON } from './shell.constants';
@@ -82,7 +83,7 @@ export class WbPane extends Jadis {
       return;
     }
     host.dataset.appId = pane.appId;
-    host.replaceChildren(findAppOrLauncher(pane.appId).create({ layout, paneId: pane.id }));
+    host.replaceChildren(findAppOrLauncher(pane.appId).create({ layout, paneId: pane.id, screenShare }));
   }
 
   private drawClosable(closable: boolean): void {
