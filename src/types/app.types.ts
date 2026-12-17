@@ -1,0 +1,20 @@
+import type { AppTitleKey } from './i18n.types';
+import type { LayoutCommands, PaneId } from './layout.types';
+
+export type AppId = string;
+
+/** What an app gets from the shell: it knows nothing else of panes, the layout or the toolbar. */
+export interface AppContext {
+  readonly paneId: PaneId;
+  readonly layout: LayoutCommands;
+}
+
+export interface AppManifest {
+  readonly id: AppId;
+  readonly titleKey: AppTitleKey;
+  /** A lucide icon name, registered by the app's manifest module. */
+  readonly icon: string;
+  create(context: AppContext): HTMLElement;
+}
+
+export type AppLookupError = 'unknown-app';

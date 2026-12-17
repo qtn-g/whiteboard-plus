@@ -1,0 +1,91 @@
+import { LAUNCHER_APP_ID } from '../../shared.constants';
+import { LAYOUT_FIRST_PANE_ID, LAYOUT_PANE_ID_PREFIX, LAYOUT_RATIO } from './layout.constants';
+
+import type { AppId } from '../../types/app.types';
+import type { LayoutState, OpenAppRequest, Pane, PaneId } from '../../types/layout.types';
+
+// Pure rules: each takes the layout and gives the next one, or the same object when nothing changes.
+
+export const createInitialLayout = (): LayoutState => ({
+  focusedPaneId: LAYOUT_FIRST_PANE_ID,
+  mode: 'single',
+  panes: [{ appId: LAUNCHER_APP_ID, id: LAYOUT_FIRST_PANE_ID }],
+  ratio: LAYOUT_RATIO.default,
+});
+
+export const hasPane = (state: LayoutState, paneId: PaneId): boolean => state.panes.some((pane) => pane.id === paneId);
+
+/** The other pane of a split, the one a "close" keeps. */
+export const findOtherPane = (state: LayoutState, paneId: PaneId): Pane | undefined =>
+  state.panes.find((pane) => pane.id !== paneId);
+
+/** The smallest `pane-N` no pane uses: among n + 1 candidates, one is always free. */
+const nextPaneId = (panes: readonly Pane[]): PaneId => {
+  const used = new Set(panes.map((pane) => pane.id));
+  const free = Array.from({ length: panes.length + 1 }, (_, index) => `${LAYOUT_PANE_ID_PREFIX}${index + 1}`).find(
+    (id) => !used.has(id),
+  );
+  if (free === undefined) {
+    throw new Error('No free pane id among n + 1 candidates: unreachable.');
+  }
+  return free;
+};
+
+const clampRatio = (ratio: number): number => Math.min(LAYOUT_RATIO.max, Math.max(LAYOUT_RATIO.min, ratio));
+
+export const openApp = (state: LayoutState, { appId, paneId }: OpenAppRequest): LayoutState => {
+  if (!hasPane(state, paneId)) {
+    return state;
+  }
+  const showsApp = state.panes.some((pane) => pane.id === paneId && pane.appId === appId);
+  if (showsApp) {
+    return focus(state, paneId);
+  }
+  return {
+    ...state,
+    focusedPaneId: paneId,
+    panes: state.panes.map((pane) => (pane.id === paneId ? { ...pane, appId } : pane)),
+  };
+};
+
+export const split = (state: LayoutState, appId: AppId): LayoutState => {
+  if (state.mode === 'split') {
+    return state;
+  }
+  const pane: Pane = { appId, id: nextPaneId(state.panes) };
+  return { ...state, focusedPaneId: pane.id, mode: 'split', panes: [...state.panes, pane] };
+};
+
+export const unsplit = (state: LayoutState, keepPaneId: PaneId): LayoutState => {
+  if (state.mode === 'single' || !hasPane(state, keepPaneId)) {
+    return state;
+  }
+  return {
+    ...state,
+    focusedPaneId: keepPaneId,
+    mode: 'single',
+    panes: state.panes.filter((pane) => pane.id === keepPaneId),
+  };
+};
+
+export const swap = (state: LayoutState): LayoutState => {
+  if (state.mode === 'single') {
+    return state;
+  }
+  return { ...state, panes: state.panes.toReversed() };
+};
+
+export const setRatio = (state: LayoutState, ratio: number): LayoutState => {
+  if (!Number.isFinite(ratio)) {
+    return state;
+  }
+  const next = clampRatio(ratio);
+  return next === state.ratio ? state : { ...state, ratio: next };
+};
+
+export const focus = (state: LayoutState, paneId: PaneId): LayoutState => {
+  if (state.focusedPaneId === paneId || !hasPane(state, paneId)) {
+    return state;
+  }
+  return { ...state, focusedPaneId: paneId };
+};
