@@ -322,12 +322,29 @@ jl-button[variant="ghost"]::part(base):hover {
 }
 
 /*
- * The dock in the room it has, measured with every name in French and German. On the board, at 1920 pixels, it shows
- * them all. Narrower, as on a MacBook's own screen, the buttons with a name show their icon alone, the name still
- * read and shown as a tooltip; narrower still, every button takes a finger's 48 pixels, the least the board's touch
- * needs. Too narrow even then, the dock takes two rows. The widths are written out: a container query takes no
- * variable.
+ * The dock in the room it has, measured with every name in French and German, split, the whiteboard focused (German
+ * needs 2073 pixels for them all, 1789 with the layout's icons alone). Wider than 2080 pixels, it shows every name. On
+ * the board, at 1920 pixels, "Partager l'écran", "Diviser" and "Plein écran" show their icon alone, as they do
+ * drawing on the shared screen, and the page's "Fond", "Géométrie" and "Rideau" keep their names. Narrower, as on a
+ * MacBook's own screen, every button with a name shows its icon alone, the name still read and shown as a tooltip;
+ * narrower still, every button takes a finger's 48 pixels, the least the board's touch needs. Too narrow even then,
+ * the dock takes two rows. The widths are written out: a container query takes no variable.
  */
+@container (max-width: 2080px) {
+  .layout .labelled .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .layout .labelled::part(base) {
+    width: var(--jl-control-md);
+    padding: 0;
+  }
+}
+
 @container (max-width: 1830px) {
   .labelled .name,
   .labelled-toggle .name {

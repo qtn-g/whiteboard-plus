@@ -1,7 +1,9 @@
 import { registerIcons } from '@syware/jlib';
 import {
   ArrowLeftRight,
+  Blinds,
   ChevronDown,
+  ChevronsDown,
   ChevronUp,
   Columns2,
   Download,
@@ -40,6 +42,7 @@ import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../apps/whiteboard/whiteboard.constants';
 import { INK_ICON } from '../ink/ink.constants';
+import { PANE_COVER_ICON } from '../shell/pane-cover.constants';
 import { SHELL_ICON } from '../shell/shell.constants';
 
 // The one module that knows where the icons come from: the rest of the app writes their names only. One group per
@@ -60,6 +63,10 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [SHELL_ICON.split]: Columns2,
     [SHELL_ICON.swap]: ArrowLeftRight,
     [SHELL_ICON.unsplit]: Maximize2,
+  },
+  {
+    [PANE_COVER_ICON.cover]: Blinds,
+    [PANE_COVER_ICON.reveal]: ChevronsDown,
   },
   {
     [SCREEN_BAR_ICON.changeSource]: RefreshCw,

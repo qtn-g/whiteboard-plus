@@ -142,6 +142,12 @@ The set square, on the whiteboard only:
       chosen, the ink is gone. Cancelled in the picker, the ink stays.
 - [ ] "Arrêter" with ink over the screen: it asks "Arrêter le partage ?"; "Continuer le partage" keeps both,
       "Arrêter et effacer" stops the share and says so. The same with "Plein écran" on the other pane.
+- [ ] The cover over a shared slide: split, the whiteboard beside a shared slide, the screen's pane focused. "Rideau"
+      in the dock: it shows pressed, and an opaque sheet hides the slide under the window's bar, which stays in reach.
+      Drag its edge down with one finger: the slide shows line by line, the rest stays hidden. A tap or a stroke on
+      the sheet, drawing on the screen, does nothing. The share window, on the other screen, shows the slide whole.
+      "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its header; on
+      the apps, "Rideau" is not offered. Open another app in a covered pane, or reload: the cover is gone.
 
 ## 6. Boards are kept
 

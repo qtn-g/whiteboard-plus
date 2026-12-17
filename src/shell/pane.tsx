@@ -5,6 +5,7 @@ import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
 import { asksInkLoss, holdsInk, isInkTarget } from '../ink/ink-frame';
 import { boards } from '../services/boards/boards.service';
+import { covers } from '../services/cover/cover.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
 import { closePane, openApp } from '../services/layout/layout.rules';
@@ -13,6 +14,8 @@ import { screenShare } from '../services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
 import { nameButton, nameIconButton } from './button-name';
 import styles from './pane.css?inline';
+import { WbPaneCover } from './pane-cover';
+import { isCoverHost } from './pane-cover.rules';
 import { PANE_CHEVRON_SIZE, PANE_ICON_SIZE, SHELL_ICON } from './shell.constants';
 
 import type { PaneHeading } from '../types/app.types';
@@ -28,7 +31,8 @@ const NO_HEADING: PaneHeading = { action: undefined, drawsOwnBar: false, status:
 /**
  * One pane: the app it shows, and over its top a header: a chip with the app's name and what it shows, which opens the
  * apps; the app's own action; and once split, "close". An app that draws its own bar, as the shared screen's window
- * does, has no header. The pane focused last that has ink gives it to the dock.
+ * does, has no header. The pane focused last that has ink gives it to the dock. The dock's "Rideau" lays a cover over
+ * its content, under its header, until it is tapped again or the pane shows another app.
  */
 export class WbPane extends Jadis {
   static readonly selector = 'wb-pane';
@@ -63,6 +67,7 @@ export class WbPane extends Jadis {
     appTitle: ref('.app-title'),
     chevron: ref<JlIcon>('.chevron'),
     close: ref<JlButton>('.close'),
+    cover: ref(WbPaneCover),
     header: ref<HTMLDivElement>('.header'),
     icon: ref<JlIcon>('.tile jl-icon'),
     identity: ref<JlButton>('.identity'),
@@ -79,6 +84,7 @@ export class WbPane extends Jadis {
     return (
       <div class="frame">
         <div class="app" />
+        <WbPaneCover hidden={true} />
         <div class="header">
           <JlButton class="identity" onPress={() => void this.changeApp()}>
             <span class="tile">
@@ -118,10 +124,17 @@ export class WbPane extends Jadis {
       this.killSignal,
     );
     this.drawInkTarget();
+    this.onBus(covers.bus, 'change', () => this.drawCover());
+    this.drawCover();
   }
 
   onDisconnect(): void {
     this.detachInk();
+    const pane = this.pane.get();
+    if (!pane) {
+      return;
+    }
+    covers.uncover(pane.id);
   }
 
   /** Whether the pane holds ink: its app's, even out of the dock's reach. */
@@ -157,6 +170,8 @@ export class WbPane extends Jadis {
       return;
     }
     host.dataset.appId = pane.appId;
+    // The cover was laid over the app that goes: the next one shows as it opens.
+    covers.uncover(pane.id);
     this._mount?.abort();
     const mount = new AbortController();
     this._mount = mount;
@@ -193,6 +208,30 @@ export class WbPane extends Jadis {
   private drawSplit(split: boolean): void {
     this.toggleClass('split', split);
     this._refs.close.hidden = !split;
+    // Split, the header is smaller: the cover starts under it.
+    this._refs.cover.top.set(this.coverTop());
+  }
+
+  /** The cover over the content, laid whole as it comes, or taken off. */
+  private drawCover(): void {
+    const pane = this.pane.get();
+    const isCovered = pane !== undefined && covers.isCovered(pane.id);
+    const { cover } = this._refs;
+    const wasHidden = cover.hidden;
+    cover.hidden = !isCovered;
+    if (!(isCovered && wasHidden)) {
+      return;
+    }
+    cover.top.set(this.coverTop());
+    cover.reset();
+  }
+
+  /** Where the content starts, in CSS pixels from the pane's top: under the app's own bar, else under the header. */
+  private coverTop(): number {
+    const app = this._appElement;
+    const own = app && isCoverHost(app) ? app.coverTop() : undefined;
+    const { header } = this._refs;
+    return own ?? (header.hidden ? 0 : header.offsetTop + header.offsetHeight);
   }
 
   private drawHeading(heading: PaneHeading): void {

@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { i18n } from '../../src/i18n/i18n';
 import { DEFAULT_INK_SETTINGS, INK_ZOOM } from '../../src/ink/ink.constants';
+import { covers } from '../../src/services/cover/cover.service';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { layout } from '../../src/services/layout/layout.service';
@@ -359,7 +360,10 @@ describe('wb-dock', () => {
 
     // The eraser hides the colours and widths; nothing is drawn, so undo, redo and clear can do nothing.
     key('ArrowRight');
+    expect(focused()).toBe(find(dock, '.cover'));
+    key('ArrowRight');
     expect(focused()).toBe(buttonOf(dock, '.share'));
+    key('ArrowLeft');
     key('ArrowLeft');
     expect(focused()).toBe(toggleNamed(dock, 'Gomme'));
     key('End');
@@ -514,5 +518,23 @@ describe('wb-dock', () => {
 
     inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
     expect(geometry?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lays the cover over the focused pane with "Rideau", on any app but the launcher, pressed while it covers', async () => {
+    const dock = await renderDock();
+    const cover = find<HTMLButtonElement>(dock, '.cover');
+    expect(find<HTMLElement>(dock, '.cover-group')?.hidden).toBe(true);
+
+    layout.openApp(SCREEN);
+    const paneId = layout.current().focusedPaneId;
+    expect(find<HTMLElement>(dock, '.cover-group')?.hidden).toBe(false);
+    expect(cover?.textContent).toBe('Rideau');
+    cover?.click();
+
+    expect(covers.isCovered(paneId)).toBe(true);
+    expect(cover?.getAttribute('aria-pressed')).toBe('true');
+    cover?.click();
+    expect(covers.isCovered(paneId)).toBe(false);
+    expect(cover?.getAttribute('aria-pressed')).toBe('false');
   });
 });

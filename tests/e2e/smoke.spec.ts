@@ -112,6 +112,59 @@ test('keeps a whiteboard drawing across a reload', async ({ page }) => {
   await expect(page.locator('wb-board-list .board')).toHaveCount(1);
 });
 
+test('gives the board a background, kept across a reload, a set square, and a cover', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+
+  // One tap opens the menu, one tap chooses and closes it; a new board with only a background is kept.
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  const menu = page.locator('wb-dock .background-choices');
+  await expect(menu.locator('.background')).toHaveCount(7);
+  await expect(menu.getByRole('button', { name: 'Points' })).toHaveAttribute('aria-pressed', 'true');
+  await menu.getByRole('button', { name: 'Lignes 1P–2P' }).click();
+  await expect(menu).toBeHidden();
+  await expect.poll(() => keptBoardCount(page)).toBe(1);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  await expect(menu.getByRole('button', { name: 'Lignes 1P–2P' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+
+  // The set square lies in the middle: a drag on it moves it and draws nothing; one beside its long edge draws.
+  const geometry = dock.getByRole('button', { name: 'Géométrie' });
+  await geometry.click();
+  await expect(geometry).toHaveAttribute('aria-pressed', 'true');
+  const board = await page.locator('wb-whiteboard-app').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const middle: [number, number] = [board.x + board.width / 2, board.y + board.height / 2];
+  await drawStroke(page, [middle, [middle[0] + 60, middle[1] + 20]]);
+  await expect.poll(() => strokeCounts(page)).toEqual([0]);
+  // Its long edge lies 140 pixels below its middle, moved 20 down: start a stroke 10 pixels under it.
+  const edge = middle[1] + 140 + 20 + 10;
+  await drawStroke(page, [
+    [middle[0] - 50, edge],
+    [middle[0] + 100, edge + 15],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await geometry.click();
+  await expect(geometry).toHaveAttribute('aria-pressed', 'false');
+
+  // The cover hides the board under the header: a stroke on it draws nothing.
+  const cover = dock.getByRole('button', { name: 'Rideau' });
+  await cover.click();
+  await expect(page.getByText('Glissez vers le bas pour découvrir')).toBeVisible();
+  await drawStroke(page, [
+    [middle[0] - 200, middle[1] + 100],
+    [middle[0] + 200, middle[1] + 150],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await cover.click();
+  await expect(page.getByText('Glissez vers le bas pour découvrir')).toBeHidden();
+});
+
 test('keeps the split layout and the language across a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Diviser' }).click();
   const divider = page.getByRole('separator');

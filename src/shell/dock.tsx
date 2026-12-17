@@ -15,6 +15,7 @@ import {
   INK_ZOOM,
 } from '../ink/ink.constants';
 import { paintPaper } from '../ink/ink-render';
+import { covers } from '../services/cover/cover.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
 import { openApp, showApp, unsplit } from '../services/layout/layout.rules';
@@ -24,6 +25,7 @@ import { BOARD_BACKGROUNDS, LAUNCHER_APP_ID } from '../shared.constants';
 import { nameIconButton } from './button-name';
 import styles from './dock.css?inline';
 import { nextFocusIndex } from './dock-focus';
+import { PANE_COVER_ICON } from './pane-cover.constants';
 import {
   DOCK_BACKGROUND_THUMBNAIL,
   DOCK_CHEVRON_SIZE,
@@ -43,13 +45,13 @@ import type { LayoutState } from '../types/layout.types';
 /**
  * The one floating bar at the bottom of the board, with every action within a child's reach: the ink it drives
  * (tool, colour, width, undo, redo, clear, and the whiteboard's zoom, background and set square), then sharing the
- * screen, the split, and the way home to the apps. The colour and the width are menus that show the one chosen, the
+ * screen, the cover over a pane, the split, and the way home to the apps. The colour and the width are menus that show the one chosen, the
  * colour with the two used last beside it, one tap away. It shows only what applies now: no colours for the eraser,
  * no ink controls without ink, swap and full screen once split, "share" while nothing is shared; the share's own
  * actions are in its window. Drawing on the shared screen, it says so with "Écran" at its start, offers freeze and
  * save, and its layout buttons show their icon alone.
  *
- * The tool, colour, width, background and set square are native toggle buttons: jl-button says nothing of being
+ * The tool, colour, width, background, set square and cover are native toggle buttons: jl-button says nothing of being
  * pressed, and these must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
  */
 export class WbDock extends Jadis {
@@ -86,6 +88,9 @@ export class WbDock extends Jadis {
     colorPicker: ref<JlPopover>('.color-picker'),
     colors: ref<HTMLDivElement>('.colors'),
     colorTrigger: ref<HTMLButtonElement>('.color-trigger'),
+    cover: ref<HTMLButtonElement>('.cover'),
+    coverGroup: ref<HTMLDivElement>('.cover-group'),
+    coverName: ref<HTMLSpanElement>('.cover .name'),
     dock: ref<HTMLDivElement>('.dock'),
     frame: ref<HTMLDivElement>('.frame'),
     freeze: ref<JlButton>('.freeze'),
@@ -201,6 +206,14 @@ export class WbDock extends Jadis {
               </button>
             </div>
           </div>
+          {/* Any app's pane but the launcher's: a cover over its content. */}
+          <div class="group cover-group">
+            <button class="toggle labelled-toggle cover" type="button" onclick={() => this.toggleCover()}>
+              <JlIcon name={PANE_COVER_ICON.cover} size={DOCK_LABELLED_ICON_SIZE} />
+              <span class="name" />
+            </button>
+            <span class="separator" aria-hidden="true" />
+          </div>
           {/* Over a picture only: the shared screen's. */}
           <div class="group frame">
             {this.createLabelledButton({
@@ -244,6 +257,7 @@ export class WbDock extends Jadis {
   onConnect(): void {
     this._layout.set(layout.current());
     this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
+    this.onBus(covers.bus, 'change', () => this.drawCover(this._layout.get()));
     this._isSharing.set(Boolean(screenShare.current()));
     this.onBus(screenShare.bus, 'started', () => this._isSharing.set(true));
     this.onBus(screenShare.bus, 'ended', () => this._isSharing.set(false));
@@ -452,7 +466,26 @@ export class WbDock extends Jadis {
     layout.openApp(request.appId, request.paneId);
   }
 
+  /** "Rideau" lays the cover over the focused pane, or takes it off. */
+  private toggleCover(): void {
+    const paneId = layout.current().focusedPaneId;
+    if (covers.isCovered(paneId)) {
+      covers.uncover(paneId);
+      return;
+    }
+    covers.cover(paneId);
+  }
+
+  /** "Rideau", for any app's pane but the launcher's, pressed while its cover is laid. */
+  private drawCover(state: LayoutState): void {
+    const focused = state.panes.find((pane) => pane.id === state.focusedPaneId);
+    const { cover, coverGroup } = this._refs;
+    coverGroup.hidden = !focused || focused.appId === LAUNCHER_APP_ID;
+    cover.setAttribute('aria-pressed', String(covers.isCovered(state.focusedPaneId)));
+  }
+
   private drawLayout(state: LayoutState): void {
+    this.drawCover(state);
     const isSplit = state.mode === 'split';
     const { home, split, swap, unsplit: toSingle } = this._refs;
     split.hidden = isSplit;
@@ -564,6 +597,9 @@ export class WbDock extends Jadis {
     backgroundName.textContent = name;
     backgroundTrigger.title = name;
     backgroundPicker.heading.set(i18n.t('dock.backgrounds.label'));
+    const cover = i18n.t('dock.cover');
+    this._refs.coverName.textContent = cover;
+    this._refs.cover.title = cover;
     const geometry = i18n.t('dock.geometry');
     this._refs.geometryName.textContent = geometry;
     this._refs.geometry.title = geometry;

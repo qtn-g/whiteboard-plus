@@ -118,6 +118,7 @@ export default defineTranslations(fr, {
       staff: 'Notenlinien',
       writing: 'Linien 1.–2. Kl.',
     },
+    cover: 'Vorhang',
     geometry: 'Geometrie',
     home: 'Startseite',
     label: 'Aktionen',
@@ -175,6 +176,8 @@ export default defineTranslations(fr, {
   pane: {
     changeAppHint: 'Eine andere Anwendung in diesem Bereich öffnen',
     close: 'Diesen Bereich schliessen',
+    cover: 'Vorhang',
+    coverHint: 'Nach unten ziehen zum Aufdecken',
   },
   pwa: {
     offlineHeading: 'Offline bereit',
