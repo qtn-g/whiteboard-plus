@@ -1,0 +1,117 @@
+import { Jadis } from '@jadis/core';
+import { JlButton, registerIcons } from '@syware/jlib';
+import { ArrowLeftRight, Columns2, Maximize2 } from 'lucide';
+
+import { i18n } from '../i18n/i18n';
+import { LAYOUT_RATIO_PRESETS } from '../services/layout/layout.constants';
+import { layout } from '../services/layout/layout.service';
+import { PERCENT } from '../shared.constants';
+import { PRESET_TOLERANCE, SHELL_ICON } from './shell.constants';
+import styles from './toolbar.css?inline';
+
+import type { LayoutMode, LayoutState } from '../types/layout.types';
+
+registerIcons({
+  [SHELL_ICON.split]: Columns2,
+  [SHELL_ICON.swap]: ArrowLeftRight,
+  [SHELL_ICON.unsplit]: Maximize2,
+});
+
+const SPLIT_TOGGLE_ICON: Record<LayoutMode, string> = {
+  single: SHELL_ICON.split,
+  split: SHELL_ICON.unsplit,
+};
+
+const SPLIT_TOGGLE_TEXT: Record<LayoutMode, 'toolbar.split' | 'toolbar.unsplit'> = {
+  single: 'toolbar.split',
+  split: 'toolbar.unsplit',
+};
+
+/** A preset's share of each side, in whole percents: 0.3 gives 30 and 70. */
+const sharesOf = (ratio: number): { readonly start: number; readonly end: number } => {
+  const start = Math.round(ratio * PERCENT);
+  return { end: PERCENT - start, start };
+};
+
+const isPresetChosen = (preset: number, ratio: number): boolean => Math.abs(preset - ratio) < PRESET_TOLERANCE;
+
+/** The app-wide actions, along the bottom of the board: split or unsplit, the split's presets, and swap. */
+export class WbToolbar extends Jadis {
+  static readonly selector = 'wb-toolbar';
+
+  private readonly _layout = this.useChange<LayoutState>(layout.current(), (state) => this.drawLayout(state), {
+    immediate: true,
+  });
+
+  private readonly _presets = new Map<number, JlButton>();
+
+  private readonly _refs = this.useRefs((ref) => ({
+    splitControls: ref<HTMLDivElement>('.split-controls'),
+    splitToggle: ref<JlButton>('.split-toggle'),
+    swap: ref<JlButton>('.swap'),
+    toolbar: ref<HTMLDivElement>('.toolbar'),
+  }));
+
+  constructor() {
+    super();
+    this.useTranslation(i18n, () => this.writeTexts());
+  }
+
+  templateHtml(): Node {
+    const presets = LAYOUT_RATIO_PRESETS.map((preset) => this.createPreset(preset));
+    return (
+      <div class="toolbar" role="toolbar">
+        <JlButton class="split-toggle" onPress={() => this.toggleSplit()} />
+        <div class="split-controls">
+          <div class="presets">{presets}</div>
+          <JlButton class="swap" icon={SHELL_ICON.swap} onPress={() => layout.swap()} />
+        </div>
+      </div>
+    );
+  }
+
+  templateCss(): string {
+    return styles;
+  }
+
+  onConnect(): void {
+    this._layout.set(layout.current());
+    this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
+  }
+
+  private createPreset(preset: number): JlButton {
+    const { start, end } = sharesOf(preset);
+    const button: JlButton = <JlButton label={`${start} / ${end}`} onPress={() => layout.setRatio(preset)} />;
+    this._presets.set(preset, button);
+    return button;
+  }
+
+  private drawLayout(state: LayoutState): void {
+    this._refs.splitToggle.icon.set(SPLIT_TOGGLE_ICON[state.mode]);
+    this._refs.splitControls.hidden = state.mode === 'single';
+    this._presets.forEach((button, preset) => {
+      button.variant.set(isPresetChosen(preset, state.ratio) ? 'primary' : 'secondary');
+    });
+    this.writeTexts();
+  }
+
+  private toggleSplit(): void {
+    const state = layout.current();
+    if (state.mode === 'split') {
+      layout.unsplit(state.focusedPaneId);
+      return;
+    }
+    layout.split();
+  }
+
+  private writeTexts(): void {
+    this._refs.toolbar.setAttribute('aria-label', i18n.t('toolbar.label'));
+    this._refs.splitToggle.label.set(i18n.t(SPLIT_TOGGLE_TEXT[this._layout.get().mode]));
+    this._refs.swap.label.set(i18n.t('toolbar.swap'));
+    this._presets.forEach((button, preset) => {
+      button.hint.set(i18n.t('toolbar.presetHint', sharesOf(preset)));
+    });
+  }
+}
+
+WbToolbar.register();

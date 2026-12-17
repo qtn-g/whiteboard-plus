@@ -1,0 +1,61 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.shell {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+/*
+ * A finger needs a wide divider: jl-split-view's is 11 pixels to hit, so its grid gives it a wider column, and a
+ * grip a finger can see. Workaround until jl-split-view takes a divider size of its own.
+ */
+.panes {
+  --wb-divider-width: var(--jl-control-sm);
+}
+
+.panes::part(base) {
+  grid-template-columns: minmax(0, var(--position, 50%)) var(--wb-divider-width) minmax(0, 1fr);
+}
+
+.panes::part(divider) {
+  border-inline: 1px solid var(--jl-line-strong);
+  background: var(--jl-surface-3);
+}
+
+.panes::part(divider)::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--jl-space-2);
+  height: calc(var(--jl-control-lg) * 2);
+  transform: translate(-50%, -50%);
+  border-radius: var(--jl-radius-pill);
+  background: var(--jl-muted);
+}
+
+.panes[dragging]::part(divider) {
+  background: var(--jl-accent-soft);
+}
+
+.panes[dragging]::part(divider)::after {
+  background: var(--jl-accent);
+}
+
+/* One pane: the start pane takes the whole width, the divider and the end pane go. */
+.panes.single::part(base) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.panes.single::part(divider),
+.panes.single::part(end) {
+  display: none;
+}
+
+[hidden] {
+  display: none;
+}

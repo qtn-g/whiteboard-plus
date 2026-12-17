@@ -1,0 +1,18 @@
+/** The icon names the shell's own buttons write. */
+export const SHELL_ICON = {
+  changeApp: 'layout-grid',
+  close: 'x',
+  split: 'columns-2',
+  swap: 'arrow-left-right',
+  unsplit: 'maximize-2',
+} as const;
+
+export const PANE_TITLE_ICON_SIZE = 28;
+
+/** The split view's slots, left to right; a pane past them is kept but not shown. */
+export const PANE_SLOTS = ['start', 'end'] as const;
+
+export const PANE_HIDDEN_SLOT = 'hidden';
+
+/** How close the ratio must be to a preset for its button to show as chosen. */
+export const PRESET_TOLERANCE = 0.01;

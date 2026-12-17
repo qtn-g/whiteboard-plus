@@ -18,7 +18,8 @@ export default defineTranslations({
     },
   },
   pane: {
-    changeApp: 'Changer d’application',
+    changeApp: 'Changer',
+    changeAppHint: 'Ouvrir une autre application dans ce panneau',
     close: 'Fermer',
   },
   toolbar: {
