@@ -1,6 +1,5 @@
 import { Jadis } from '@jadis/core';
-import { JlButton, JlSegmented, registerIcons } from '@syware/jlib';
-import { ArrowLeftRight, Columns2, Maximize2, ScreenShare, ScreenShareOff } from 'lucide';
+import { JlButton, JlSegmented } from '@syware/jlib';
 
 import { SCREEN_APP_ID } from '../apps/screen/screen.constants';
 import { WbShareDialog } from '../apps/screen/share-dialog';
@@ -17,14 +16,6 @@ import styles from './toolbar.css?inline';
 
 import type { AppLocale } from '../types/i18n.types';
 import type { LayoutMode, LayoutState } from '../types/layout.types';
-
-registerIcons({
-  [SHELL_ICON.share]: ScreenShare,
-  [SHELL_ICON.split]: Columns2,
-  [SHELL_ICON.stopShare]: ScreenShareOff,
-  [SHELL_ICON.swap]: ArrowLeftRight,
-  [SHELL_ICON.unsplit]: Maximize2,
-});
 
 const SPLIT_TOGGLE_ICON: Record<LayoutMode, string> = {
   single: SHELL_ICON.split,

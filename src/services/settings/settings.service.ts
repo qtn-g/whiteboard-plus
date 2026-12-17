@@ -1,6 +1,5 @@
-import { toast } from '@syware/jlib';
-
 import { i18n } from '../../i18n/i18n';
+import { notifier } from '../notifier/notifier.service';
 import { database } from '../storage/database';
 import { createSettingsRepository } from '../storage/settings.repository';
 
@@ -39,7 +38,7 @@ export const warnStorageFailed = (): void => {
     return;
   }
   hasWarned = true;
-  toast({ heading: i18n.t('storage.failedHeading'), text: i18n.t('storage.failedText'), tone: 'warn' });
+  notifier.notify({ heading: i18n.t('storage.failedHeading'), text: i18n.t('storage.failedText'), tone: 'warn' });
 };
 
 export const settings: SettingsService = createSettingsService({

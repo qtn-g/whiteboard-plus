@@ -1,6 +1,6 @@
 import { getStroke } from 'perfect-freehand';
 
-import { SAME_SHAPE_TOLERANCE, STROKE_OPTIONS } from './ink.constants';
+import { SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
 
 import type { InkPoint, InkSize, InkTarget, InkViewport, Stroke } from '../types/ink.types';
 
@@ -88,7 +88,7 @@ export const strokeHits = (stroke: Stroke, target: InkTarget): boolean => {
 export const strokeOutline = (stroke: Stroke, isComplete: boolean): number[][] =>
   getStroke(
     stroke.points.map(([x, y]) => [x, y]),
-    { ...STROKE_OPTIONS[stroke.tool], last: isComplete, size: stroke.size },
+    { ...STROKE_SHAPE[stroke.tool], last: isComplete, size: stroke.size },
   );
 
 const midpoint = (a: readonly number[], b: readonly number[]): string =>

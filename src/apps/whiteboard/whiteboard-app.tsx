@@ -1,6 +1,5 @@
 import { Jadis } from '@jadis/core';
-import { JlButton, registerIcons } from '@syware/jlib';
-import { LayoutGrid } from 'lucide';
+import { JlButton } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
 import { linkToolbox } from '../../ink/ink-link';
@@ -16,8 +15,6 @@ import type { AppContext } from '../../types/app.types';
 import type { InkHolder, Stroke } from '../../types/ink.types';
 import type { Result } from '../../types/result.types';
 import type { Board, BoardId, StorageError } from '../../types/storage.types';
-
-registerIcons({ [BOARD_ICON.list]: LayoutGrid });
 
 /**
  * A board as big as its pane, its tools under it, kept on the Mac as it is drawn: each stroke is written as it ends,

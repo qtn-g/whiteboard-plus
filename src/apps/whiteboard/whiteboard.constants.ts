@@ -2,7 +2,7 @@ export const WHITEBOARD_APP_ID = 'whiteboard';
 
 export const WHITEBOARD_ICON = 'presentation';
 
-/** The lucide icons of the boards' controls, each registered by the module that writes it. */
+/** The icon names the boards' controls write. */
 export const BOARD_ICON = {
   create: 'plus',
   empty: 'folder-open',

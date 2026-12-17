@@ -1,8 +1,8 @@
 import { registerSW } from 'virtual:pwa-register';
-import { toast } from '@syware/jlib';
 
 import { i18n } from '../i18n/i18n';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
+import { notifier } from '../services/notifier/notifier.service';
 import { offerUpdate } from './update-offer';
 
 /**
@@ -11,9 +11,9 @@ import { offerUpdate } from './update-offer';
  */
 export const watchForUpdates = (): void => {
   const update = registerSW({
-    onNeedRefresh: () => offerUpdate({ guard: inkGuard, update: () => update(true) }),
+    onNeedRefresh: () => offerUpdate({ guard: inkGuard, notifier, update: () => update(true) }),
     onOfflineReady: () => {
-      toast({ heading: i18n.t('pwa.offlineHeading'), text: i18n.t('pwa.offlineText'), tone: 'ok' });
+      notifier.notify({ heading: i18n.t('pwa.offlineHeading'), text: i18n.t('pwa.offlineText'), tone: 'ok' });
     },
   });
 };

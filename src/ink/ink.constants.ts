@@ -1,5 +1,4 @@
-import type { StrokeOptions } from 'perfect-freehand';
-import type { InkColor, InkSettings, InkSize, InkTool, InkWidth, StrokeTool } from '../types/ink.types';
+import type { InkColor, InkSettings, InkSize, InkTool, InkWidth, StrokeShape, StrokeTool } from '../types/ink.types';
 
 /** Strong colours a class reads from the back of the room, white for a dark slide. */
 export const INK_COLORS: Record<InkColor, string> = {
@@ -47,10 +46,10 @@ export const STROKE_OPACITY: Record<StrokeTool, number> = {
 };
 
 /**
- * perfect-freehand's settings. No pressure: the board reports a mouse. The pen thins with speed, as a felt pen
- * does; the highlighter keeps its width.
+ * Each tool's stroke shape. No pressure: the board reports a mouse. The pen thins with speed, as a felt pen does; the
+ * highlighter keeps its width.
  */
-export const STROKE_OPTIONS: Record<StrokeTool, StrokeOptions> = {
+export const STROKE_SHAPE: Record<StrokeTool, StrokeShape> = {
   highlighter: { simulatePressure: false, smoothing: 0.5, streamline: 0.6, thinning: 0 },
   pen: { simulatePressure: true, smoothing: 0.5, streamline: 0.5, thinning: 0.5 },
 };

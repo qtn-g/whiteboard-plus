@@ -20,6 +20,18 @@ export interface Stroke {
   readonly points: readonly InkPoint[];
 }
 
+/** How a tool's stroke takes its shape from its points, each from 0 to 1. */
+export interface StrokeShape {
+  /** Whether the line thins with speed, as with a felt pen, when the board reports no pressure. */
+  readonly simulatePressure: boolean;
+  /** How much the outline's corners are rounded. */
+  readonly smoothing: number;
+  /** How much the line lags behind the pointer to stay smooth. */
+  readonly streamline: number;
+  /** How much the line thins where it is drawn fast. */
+  readonly thinning: number;
+}
+
 export interface InkSettings {
   readonly tool: InkTool;
   readonly color: InkColor;
