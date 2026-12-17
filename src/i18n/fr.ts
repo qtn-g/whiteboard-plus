@@ -92,6 +92,10 @@ export default defineTranslations({
       text: 'Ouvrez Whiteboard+ dans Chrome ou Safari, à jour, sur le Mac.',
     },
   },
+  storage: {
+    failedHeading: 'Enregistrement impossible',
+    failedText: 'Ce navigateur ne garde pas les tableaux sur ce Mac. Ce qui est dessiné sera perdu en fermant la page.',
+  },
   toolbar: {
     label: 'Barre d’outils',
     presetHint: '{start} % à gauche, {end} % à droite',

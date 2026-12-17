@@ -1,0 +1,152 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { createSettingsService } from '../../src/services/settings/settings.service';
+import { createBoardRepository } from '../../src/services/storage/board.repository';
+import { WbDatabase } from '../../src/services/storage/database';
+import { isInkSettings, isLayoutState } from '../../src/services/storage/settings.guards';
+import { createSettingsRepository } from '../../src/services/storage/settings.repository';
+
+import type { LayoutState } from '../../src/types/layout.types';
+import type { Board } from '../../src/types/storage.types';
+
+const databases: WbDatabase[] = [];
+
+/** A database of its own for each test: nothing one test writes reaches another. */
+const openDatabase = (): WbDatabase => {
+  const database = new WbDatabase(`test-${crypto.randomUUID()}`);
+  databases.push(database);
+  return database;
+};
+
+const boardAt = (id: string, updatedAt: number): Board => ({
+  createdAt: 1,
+  id,
+  strokes: [{ color: '#000', points: [[1, 2]], size: 4, tool: 'pen' }],
+  updatedAt,
+});
+
+const LAYOUT: LayoutState = {
+  focusedPaneId: 'pane-1',
+  mode: 'split',
+  panes: [
+    { appId: 'whiteboard', id: 'pane-1' },
+    { appId: 'screen', id: 'pane-2' },
+  ],
+  ratio: 0.5,
+};
+
+describe('board repository', () => {
+  afterEach(async () => {
+    await Promise.all(databases.splice(0).map((database) => database.delete()));
+  });
+
+  it('keeps boards and lists them, the one changed last first', async () => {
+    const repository = createBoardRepository(openDatabase());
+
+    await repository.save(boardAt('old', 1));
+    await repository.save(boardAt('new', 2));
+
+    expect(await repository.list()).toEqual({ ok: true, value: [boardAt('new', 2), boardAt('old', 1)] });
+  });
+
+  it('writes a board again under its id, and removes it', async () => {
+    const repository = createBoardRepository(openDatabase());
+    await repository.save(boardAt('board', 1));
+
+    await repository.save(boardAt('board', 5));
+    expect(await repository.list()).toEqual({ ok: true, value: [boardAt('board', 5)] });
+
+    await repository.remove('board');
+    expect(await repository.list()).toEqual({ ok: true, value: [] });
+  });
+
+  it('says the storage is unavailable rather than throwing, when the browser keeps nothing', async () => {
+    const database = openDatabase();
+    vi.spyOn(database.boards, 'orderBy').mockImplementation(() => {
+      throw Object.assign(new Error('No IndexedDB'), { name: 'MissingAPIError' });
+    });
+
+    expect(await createBoardRepository(database).list()).toEqual({ error: 'unavailable', ok: false });
+  });
+});
+
+describe('settings repository', () => {
+  afterEach(async () => {
+    await Promise.all(databases.splice(0).map((database) => database.delete()));
+  });
+
+  it('reads back what it wrote', async () => {
+    const repository = createSettingsRepository(openDatabase());
+
+    await repository.write({ key: 'locale', value: 'de' });
+    await repository.write({ key: 'layout', value: LAYOUT });
+
+    const read = await repository.readAll();
+    expect(read.ok && read.value).toMatchObject({ layout: LAYOUT, locale: 'de' });
+  });
+
+  it('drops a setting an older version wrote in another shape', async () => {
+    const database = openDatabase();
+    await database.settings.put({ key: 'layout', value: { panes: 'left,right' } });
+    await database.settings.put({ key: 'ink', value: { color: 'pink', tool: 'pen', width: 'thin' } });
+
+    const read = await createSettingsRepository(database).readAll();
+
+    expect(read).toEqual({
+      ok: true,
+      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined },
+    });
+  });
+});
+
+describe('setting guards', () => {
+  it('accepts a whole layout, and refuses one whose focus or pane count does not fit its mode', () => {
+    expect(isLayoutState(LAYOUT)).toBe(true);
+    expect(isLayoutState({ ...LAYOUT, focusedPaneId: 'pane-9' })).toBe(false);
+    expect(isLayoutState({ ...LAYOUT, mode: 'single' })).toBe(false);
+    expect(isLayoutState({ ...LAYOUT, ratio: Number.NaN })).toBe(false);
+  });
+
+  it('accepts the tools, colours and widths the toolbox offers, and nothing else', () => {
+    expect(isInkSettings({ color: 'red', tool: 'highlighter', width: 'thick' })).toBe(true);
+    expect(isInkSettings({ color: 'red', tool: 'laser', width: 'thick' })).toBe(false);
+  });
+});
+
+describe('settings service', () => {
+  afterEach(async () => {
+    await Promise.all(databases.splice(0).map((database) => database.delete()));
+  });
+
+  it('answers at once once loaded, and keeps what is set for the next visit', async () => {
+    const database = openDatabase();
+    const onError = vi.fn();
+    const first = createSettingsService({ onError, repository: createSettingsRepository(database) });
+    await first.load();
+
+    first.set('locale', 'de');
+    expect(first.get('locale')).toBe('de');
+    await vi.waitFor(async () => {
+      const next = createSettingsService({ onError, repository: createSettingsRepository(database) });
+      await next.load();
+      expect(next.get('locale')).toBe('de');
+    });
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('says when a setting could not be written, and still answers with it', async () => {
+    const onError = vi.fn();
+    const service = createSettingsService({
+      onError,
+      repository: {
+        readAll: () => Promise.resolve({ ok: true, value: {} }),
+        write: () => Promise.resolve({ error: 'failed', ok: false }),
+      },
+    });
+
+    service.set('locale', 'de');
+
+    expect(service.get('locale')).toBe('de');
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith('failed'));
+  });
+});

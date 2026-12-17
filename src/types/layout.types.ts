@@ -54,4 +54,6 @@ export interface LayoutCommands {
 export interface LayoutService extends LayoutCommands {
   readonly bus: Bus<LayoutEvents>;
   current(): LayoutState;
+  /** Puts back the layout of an earlier visit, at start: apps never call it. */
+  restore(kept: LayoutState): void;
 }

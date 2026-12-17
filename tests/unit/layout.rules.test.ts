@@ -12,6 +12,7 @@ import {
   split,
   swap,
   unsplit,
+  withKnownApps,
 } from '../../src/services/layout/layout.rules';
 import { LAUNCHER_APP_ID } from '../../src/shared.constants';
 
@@ -244,5 +245,18 @@ describe('discardedPanes', () => {
     expect(discardedPanes(SPLIT, swap(SPLIT))).toEqual([]);
     expect(discardedPanes(SPLIT, focus(SPLIT, 'pane-1'))).toEqual([]);
     expect(discardedPanes(SINGLE, split(SINGLE, SCREEN))).toEqual([]);
+  });
+});
+
+describe('withKnownApps', () => {
+  it('keeps a layout whose apps all exist as it is', () => {
+    expect(withKnownApps(SPLIT, () => true)).toBe(SPLIT);
+  });
+
+  it('shows the launcher where an app no longer exists', () => {
+    expect(withKnownApps(SPLIT, (appId) => appId !== SCREEN).panes).toEqual([
+      { appId: WHITEBOARD, id: 'pane-1' },
+      { appId: LAUNCHER_APP_ID, id: 'pane-2' },
+    ]);
   });
 });
