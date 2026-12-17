@@ -1,0 +1,322 @@
+/* The timer's width, not the window's, sets its sizes: a split pane is a timer half as wide. */
+:host {
+  /* What the pane's header covers at the top: its gap to the edge and its chip, and a space under it. */
+  --header-clearance: calc(var(--jl-space-6) + var(--jl-control-sm) + 2 * var(--jl-space-2) + var(--jl-space-4));
+
+  display: block;
+  height: 100%;
+  container: timer / inline-size;
+}
+
+/*
+ * The rail at the top, under the pane's header; then the mode's stage, which takes what is left; then its buttons,
+ * above the dock. The stage never shrinks below a share of the width: a pane too short for it scrolls rather than
+ * cutting the digits.
+ */
+.timer {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  grid-template-rows: auto minmax(min-content, 1fr);
+  gap: var(--jl-space-5);
+  padding: var(--header-clearance) var(--jl-space-8) var(--wb-dock-clearance);
+  overflow: auto;
+  background: var(--jl-surface);
+  color: var(--jl-text);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jl-space-3) var(--jl-space-6);
+}
+
+.mode-panel {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1fr) auto auto;
+  justify-items: center;
+  gap: var(--jl-space-5);
+  min-height: 0;
+}
+
+/* The stopwatch and the clock have no durations: their stage takes that room too. */
+.stopwatch,
+.clock {
+  grid-template-rows: minmax(min-content, 1fr) auto;
+}
+
+.clock {
+  grid-template-rows: minmax(min-content, 1fr);
+}
+
+/* The digits are sized by the stage: the room the pane leaves them, never the window. */
+.stage {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  justify-self: stretch;
+  min-height: min(80cqi, 12rem);
+  container: stage / size;
+}
+
+/* The exclusive choices sit on a grey rail, as the dock's tools do: the chosen one black. */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--jl-space-1);
+  padding: var(--jl-space-1);
+  border-radius: var(--wb-radius-rail);
+  background: var(--jl-surface-2);
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--jl-control-md);
+  height: var(--jl-control-md);
+  padding: 0 var(--jl-space-4);
+  border: none;
+  border-radius: var(--wb-radius-control);
+  background: transparent;
+  color: var(--jl-text);
+  font: inherit;
+  font-size: var(--jl-font-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--jl-fast) var(--jl-ease);
+}
+
+.toggle:hover {
+  background: var(--jl-surface-3);
+}
+
+.toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
+}
+
+.toggle[aria-pressed="true"],
+.toggle[aria-pressed="true"]:hover,
+.toggle[aria-expanded="true"],
+.toggle[aria-expanded="true"]:hover {
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+}
+
+/*
+ * The sound's switch, as tall as the rail beside it, its track big enough for a finger. jl-switch lines its track up
+ * with its text's first line, 20px high: that line is centred in the rail's height, and the track with it.
+ */
+.sound {
+  --track-width: 52px;
+  --track-height: 30px;
+  --thumb: 24px;
+  --switch-line: 20px;
+}
+
+.sound::part(base) {
+  box-sizing: border-box;
+  min-height: var(--jl-control-md);
+  padding-top: calc((var(--jl-control-md) - var(--switch-line)) / 2);
+  gap: var(--jl-space-3);
+  font-size: var(--jl-font-sm);
+}
+
+/* The ring as big as the stage allows, a square in its middle; the time over its centre. */
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+}
+
+.ring-drawing {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.track,
+.arc {
+  fill: none;
+}
+
+.track {
+  stroke: var(--jl-accent-soft);
+}
+
+.arc {
+  stroke: var(--jl-accent);
+  stroke-linecap: round;
+  stroke-dasharray: var(--arc-length) var(--ring-length);
+}
+
+/* Empty, the round end of the arc would still draw a dot. */
+.ring.empty .arc {
+  visibility: hidden;
+}
+
+.readout {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: calc(min(100cqw, 100cqh) * 0.025);
+}
+
+/* Large tabular digits, whole on one line: they never wrap, and the ring leaves them room for "99:00". */
+.digits {
+  font-size: calc(min(100cqw, 100cqh) * 0.25);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.caption {
+  color: var(--jl-muted);
+  font-size: max(var(--jl-font-xs), calc(min(100cqw, 100cqh) * 0.055));
+  white-space: nowrap;
+}
+
+/* With no ring, the digits take the stage: "1:23:45" across its width, or most of its height. */
+.stopwatch .digits {
+  font-size: min(21cqw, 60cqh);
+}
+
+/* "14:05": five characters, a little larger. */
+.clock .digits {
+  font-size: min(30cqw, 65cqh);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jl-space-3);
+}
+
+.actions jl-button::part(base) {
+  gap: var(--jl-space-2);
+  min-width: var(--jl-control-lg);
+  padding: 0 var(--jl-space-6);
+  border-color: transparent;
+  border-radius: var(--wb-radius-control);
+  font-size: var(--jl-font-md);
+  font-weight: 600;
+}
+
+.actions jl-button[variant="secondary"]::part(base) {
+  background: var(--jl-surface-2);
+}
+
+.actions jl-button[variant="secondary"]::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+.decrease::part(base),
+.increase::part(base) {
+  padding: 0;
+}
+
+/* The minutes the stepper sets, between its − and +: as wide as "99 min", so the buttons do not move. */
+.custom-minutes {
+  min-width: 4.5ch;
+  font-size: var(--jl-font-2xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* The countdown has just ended: the time blinks three times, then stays. */
+.readout.blink {
+  animation: ended-blink 0.8s ease-in-out 3;
+}
+
+@keyframes ended-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .readout.blink {
+    animation: none;
+  }
+
+  .toggle {
+    transition: none;
+  }
+}
+
+/* Read by screen readers only: the − and + of the stepper show their icon alone. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A narrow pane: less room around, and the buttons show their icon alone, their names read only. */
+@container timer (max-width: 600px) {
+  .timer {
+    padding-inline: var(--jl-space-4);
+  }
+
+  .actions jl-button::part(base) {
+    height: var(--jl-control-md);
+    min-width: var(--jl-control-md);
+    padding: 0 var(--jl-space-4);
+  }
+
+  .actions .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .add-minute .name {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+  }
+
+  .toggle {
+    padding: 0 var(--jl-space-3);
+  }
+}
+
+/* A pane so narrow that its header takes two rows: the rail goes under both. */
+@container timer (max-width: 300px) {
+  .timer {
+    padding-top: calc(var(--header-clearance) + var(--wb-header-height) + var(--jl-space-3));
+  }
+}
+
+[hidden] {
+  display: none;
+}

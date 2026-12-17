@@ -94,8 +94,29 @@ describe('settings repository', () => {
 
     expect(read).toEqual({
       ok: true,
-      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined, recentColors: undefined },
+      value: {
+        boardOfPane: undefined,
+        ink: undefined,
+        layout: undefined,
+        locale: undefined,
+        recentColors: undefined,
+        timerOfPane: undefined,
+        timerSound: undefined,
+      },
     });
+  });
+
+  it('drops a broken timer, so its pane opens idle on the countdown', async () => {
+    const database = openDatabase();
+    await database.settings.put({
+      key: 'timerOfPane',
+      value: { 'pane-1': { countdown: { durationMs: -1, status: 'running' }, mode: 'countdown' } },
+    });
+    await database.settings.put({ key: 'timerSound', value: 'loud' });
+
+    const read = await createSettingsRepository(database).readAll();
+
+    expect(read.ok && [read.value.timerOfPane, read.value.timerSound]).toEqual([undefined, undefined]);
   });
 
   it('keeps the tool and width chosen with a colour the dock no longer has', async () => {

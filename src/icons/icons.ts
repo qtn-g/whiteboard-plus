@@ -13,15 +13,19 @@ import {
   Languages,
   LayoutGrid,
   Maximize2,
+  Minus,
+  Pause,
   Pen,
   Pencil,
   Play,
   Plus,
   Redo2,
   RefreshCw,
+  RotateCcw,
   ScreenShare,
   Snowflake,
   Square,
+  Timer,
   Trash2,
   Undo2,
   X,
@@ -31,6 +35,7 @@ import {
 
 import { LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
+import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../apps/whiteboard/whiteboard.constants';
 import { INK_ICON } from '../ink/ink.constants';
 import { SHELL_ICON } from '../shell/shell.constants';
@@ -42,6 +47,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [LAUNCHER_ICON]: LayoutGrid,
     [LAUNCHER_LANGUAGE_ICON]: Languages,
     [SCREEN_ICON]: ScreenShare,
+    [TIMER_ICON]: Timer,
     [WHITEBOARD_ICON]: Pen,
   },
   {
@@ -63,6 +69,13 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [BOARD_ICON.empty]: FolderOpen,
     [BOARD_ICON.list]: Folder,
     [BOARD_ICON.remove]: Trash2,
+  },
+  {
+    [TIMER_CONTROL_ICON.decrease]: Minus,
+    [TIMER_CONTROL_ICON.increase]: Plus,
+    [TIMER_CONTROL_ICON.pause]: Pause,
+    [TIMER_CONTROL_ICON.restart]: RotateCcw,
+    [TIMER_CONTROL_ICON.start]: Play,
   },
   {
     [INK_ICON.clear]: Trash2,

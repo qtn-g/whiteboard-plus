@@ -209,6 +209,27 @@ test('shares another window without stopping, then stops from the bar once the d
   await expect(bar.getByText('En direct')).toBeVisible();
 });
 
+test('opens the timer from the launcher, starts a preset, and finds it running after a reload', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Minuteur' }).click();
+  const timer = page.locator('wb-timer-app');
+  await expect(timer.getByRole('group', { name: 'Mode' }).getByRole('button', { name: 'Minuteur' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await timer.getByRole('button', { name: '10 minutes' }).click();
+
+  await expect(timer.getByText('sur 10 minutes')).toBeVisible();
+  await expect(timer.locator('.countdown .digits')).toHaveText(/^(10:00|9:\d\d)$/u);
+  await expect(page.locator('wb-pane').getByText('Minuteur · 10 min')).toBeVisible();
+  await expect(timer.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+  await page.reload();
+
+  await expect(page.locator('wb-timer-app').locator('.countdown .digits')).toHaveText(/^(10:00|9:\d\d)$/u);
+  await expect(page.locator('wb-timer-app').getByText('sur 10 minutes')).toBeVisible();
+});
+
 test('starts with no network once installed', async ({ context, page }) => {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

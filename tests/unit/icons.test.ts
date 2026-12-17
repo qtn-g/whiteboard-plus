@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LAUNCHER_ICON } from '../../src/apps/launcher/launcher.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../../src/apps/screen/screen.constants';
+import { TIMER_CONTROL_ICON, TIMER_ICON } from '../../src/apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../../src/apps/whiteboard/whiteboard.constants';
 import { registerAppIcons } from '../../src/icons/icons';
 import { INK_ICON } from '../../src/ink/ink.constants';
@@ -11,11 +12,13 @@ import { SHELL_ICON } from '../../src/shell/shell.constants';
 const ICON_NAMES: readonly string[] = [
   LAUNCHER_ICON,
   SCREEN_ICON,
+  TIMER_ICON,
   WHITEBOARD_ICON,
   ...Object.values(SHELL_ICON),
   ...Object.values(SCREEN_BAR_ICON),
   ...Object.values(BOARD_ICON),
   ...Object.values(INK_ICON),
+  ...Object.values(TIMER_CONTROL_ICON),
 ];
 
 describe('registerAppIcons', () => {

@@ -20,6 +20,8 @@ export const createSettingsRepository = (database: WbDatabase): SettingsReposito
         layout: validValue(records, 'layout'),
         locale: validValue(records, 'locale'),
         recentColors: validValue(records, 'recentColors'),
+        timerOfPane: validValue(records, 'timerOfPane'),
+        timerSound: validValue(records, 'timerSound'),
       };
     }),
   write: (setting) =>

@@ -1,6 +1,7 @@
 import type { InkColor, InkSettings, Stroke } from './ink.types';
 import type { LayoutState, PaneId } from './layout.types';
 import type { Result } from './result.types';
+import type { TimerState } from './timer.types';
 
 export type BoardId = string;
 
@@ -26,6 +27,10 @@ export interface Settings {
   readonly recentColors: readonly InkColor[];
   /** The board each pane showed, so a reload shows it again. */
   readonly boardOfPane: Readonly<Record<PaneId, BoardId>>;
+  /** The timer each pane runs, so a reload shows it still running, or ended. */
+  readonly timerOfPane: Readonly<Record<PaneId, TimerState>>;
+  /** Whether a countdown chimes at its end. */
+  readonly timerSound: boolean;
 }
 
 export type SettingKey = keyof Settings;
