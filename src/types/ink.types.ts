@@ -53,6 +53,12 @@ export interface InkSize {
   readonly height: number;
 }
 
+/** The room round a page fitted to its canvas's width, in CSS pixels: above it, and on either side of it. */
+export interface InkPageMargin {
+  readonly top: number;
+  readonly side: number;
+}
+
 /** Which way the dock's zoom buttons go. */
 export type ZoomDirection = 'in' | 'out';
 
@@ -97,7 +103,7 @@ export interface GestureStep {
   readonly strokes: readonly Stroke[];
 }
 
-/** An image under the ink, as big as the ink's own units say: the frozen frame of the shared screen. */
+/** An image under the ink, as big as the ink's own units say: the frozen frame of the shared screen, a PDF's page. */
 export interface InkBackground {
   readonly image: CanvasImageSource;
   readonly size: InkSize;

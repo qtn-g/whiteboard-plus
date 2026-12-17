@@ -2,7 +2,7 @@ import { Jadis } from '@jadis/core';
 
 import { followGestures } from '../services/touch-gesture/touch-gesture.service';
 import { BLANK_PAPER, DEFAULT_INK_SETTINGS } from './ink.constants';
-import { composeViewports, fitContain, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
+import { composeViewports, fitContain, fitWidth, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
 import { extendGesture, finishGesture, startGesture, startRuledGesture, visibleStrokes } from './ink-gesture';
 import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
 import { paintLiveStroke, paintPaper, paintScene } from './ink-render';
@@ -14,6 +14,7 @@ import type {
   InkBackground,
   InkGesture,
   InkHistory,
+  InkPageMargin,
   InkPaper,
   InkPoint,
   InkSettings,
@@ -45,7 +46,13 @@ export class WbInkSurface extends Jadis {
   /** Whether the view zooms and slides: the whiteboard's does; the ink over the shared screen stays on its picture. */
   zoomable = false;
 
-  /** The size of the ink's own units: the shared screen's, fitted into the canvas. None: CSS pixels. */
+  /**
+   * How the content fits the canvas: none, contained whole, as the shared screen is; margins, fitted to the canvas's
+   * width within them, from the top, as a worksheet's page on its ground. Set before the content.
+   */
+  pageMargin: InkPageMargin | undefined = undefined;
+
+  /** The size of the ink's own units: the shared screen's, a PDF's page, fitted into the canvas. None: CSS pixels. */
   readonly content = this.useChange<InkSize | undefined>(undefined, () => this.resize());
 
   /** What the page shows under the ink, such as the whiteboard's lines: it moves and zooms with the ink. */
@@ -151,6 +158,11 @@ export class WbInkSurface extends Jadis {
     this.applyView(IDENTITY_VIEWPORT);
   }
 
+  /** How many CSS pixels one of the ink's units takes with the view at 100 %: the content fitted to the canvas. */
+  fittedScale(): number {
+    return this._base.scale;
+  }
+
   /** How much the view is zoomed: 1 at the ink's own size. */
   zoom(): number {
     return this._view.scale;
@@ -231,8 +243,7 @@ export class WbInkSurface extends Jadis {
   /** The canvases follow the element's size and the screen's pixel density, and the ink is drawn again. */
   private resize(): void {
     const box = { height: this.clientHeight, width: this.clientWidth };
-    const content = this.content.get();
-    this._base = content ? fitContain(content, box) : IDENTITY_VIEWPORT;
+    this._base = this.fitContent(box);
     this.showViewport();
     this._pixelRatio = window.devicePixelRatio || 1;
     [this._refs.paper, this._refs.finished, this._refs.guide, this._refs.live].forEach((canvas) => {
@@ -243,6 +254,16 @@ export class WbInkSurface extends Jadis {
     this.paintFinished();
     this.paintGuide();
     this.paintLive();
+  }
+
+  /** Where the content lands without the teacher's view: contained, or fitted to the width within its margins. */
+  private fitContent(box: InkSize): InkViewport {
+    const content = this.content.get();
+    if (!content) {
+      return IDENTITY_VIEWPORT;
+    }
+    const margin = this.pageMargin;
+    return margin ? fitWidth(content, { box, margin }) : fitContain(content, box);
   }
 
   /**

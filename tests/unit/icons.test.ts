@@ -2,6 +2,7 @@ import { hasIcon } from '@syware/jlib';
 import { describe, expect, it } from 'vitest';
 
 import { LAUNCHER_ICON } from '../../src/apps/launcher/launcher.constants';
+import { PDF_CONTROL_ICON, PDF_ICON } from '../../src/apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../../src/apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../../src/apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../../src/apps/whiteboard/whiteboard.constants';
@@ -14,6 +15,8 @@ const ICON_NAMES: readonly string[] = [
   SCREEN_ICON,
   TIMER_ICON,
   WHITEBOARD_ICON,
+  PDF_ICON,
+  ...Object.values(PDF_CONTROL_ICON),
   ...Object.values(SHELL_ICON),
   ...Object.values(SCREEN_BAR_ICON),
   ...Object.values(BOARD_ICON),

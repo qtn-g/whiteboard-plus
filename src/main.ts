@@ -7,6 +7,7 @@ import './styles/board-mode.css';
 import { jlTexts } from '@syware/jlib';
 
 import { launcherApp } from './apps/launcher/launcher.manifest';
+import { pdfApp } from './apps/pdf/pdf.manifest';
 import { registerApps } from './apps/registry';
 import { screenApp } from './apps/screen/screen.manifest';
 import { timerApp } from './apps/timer/timer.manifest';
@@ -31,7 +32,7 @@ const startApp = async (): Promise<void> => {
   await i18n.setLocale(startLocale());
   await jlTexts.follow(i18n);
   registerAppIcons();
-  registerApps([launcherApp, whiteboardApp, screenApp, timerApp]);
+  registerApps([launcherApp, whiteboardApp, pdfApp, screenApp, timerApp]);
   keepLayout({ layout, settings, signal: new AbortController().signal });
   document.body.append(new WbShell());
   void askToKeepStorage();

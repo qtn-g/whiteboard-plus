@@ -124,17 +124,32 @@ export const paintLiveStroke = (context: CanvasRenderingContext2D, scene: InkSce
   paintPath(context, { path: new Path2D(outlinePath(strokeOutline(scene.live, false))), stroke: scene.live });
 };
 
-/** The background and the ink as one image, at the background's own size: what "Save" exports. */
-export const renderInkImage = (background: InkBackground, strokes: readonly Stroke[]): HTMLCanvasElement => {
+/**
+ * The background and the ink as one image, `scale` canvas pixels to each of the ink's units: what "Save" exports. A
+ * worksheet's page saves at its fitted width on the screen, its points scaled.
+ */
+export const renderScaledInkImage = ({
+  background,
+  scale,
+  strokes,
+}: {
+  readonly background: InkBackground;
+  readonly scale: number;
+  readonly strokes: readonly Stroke[];
+}): HTMLCanvasElement => {
   const canvas = document.createElement('canvas');
-  canvas.width = background.size.width;
-  canvas.height = background.size.height;
+  canvas.width = Math.round(background.size.width * scale);
+  canvas.height = Math.round(background.size.height * scale);
   const context = canvas.getContext('2d');
   if (context) {
-    paintScene(context, { background, pixelRatio: 1, strokes, viewport: IDENTITY_VIEWPORT });
+    paintScene(context, { background, pixelRatio: 1, strokes, viewport: { ...IDENTITY_VIEWPORT, scale } });
   }
   return canvas;
 };
+
+/** The background and the ink as one image, at the background's own size: the shared screen's frame, saved. */
+export const renderInkImage = (background: InkBackground, strokes: readonly Stroke[]): HTMLCanvasElement =>
+  renderScaledInkImage({ background, scale: 1, strokes });
 
 /** A copy of a video's current frame, at its own size: the frozen frame stays when the video moves on. */
 export const copyFrame = (video: HTMLVideoElement): InkBackground | undefined => {

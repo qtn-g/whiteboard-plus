@@ -1,0 +1,96 @@
+:host {
+  position: relative;
+  display: block;
+  height: 100%;
+}
+
+/* The light grey ground the page lies on, as the shared screen's. */
+.pdf {
+  position: relative;
+  height: 100%;
+  background: var(--jl-surface-2);
+}
+
+.library,
+.reader {
+  position: absolute;
+  inset: 0;
+}
+
+.reader {
+  display: grid;
+}
+
+/* The page and its ink: the surface fits the page to its width, under the pane's header, and draws the ground's margins clear. */
+.surface {
+  grid-area: 1 / 1;
+}
+
+/*
+ * The previous and next pages, on the left and right edges of the page, in the middle of what shows above the dock:
+ * as big as a hand.
+ */
+.turn {
+  position: absolute;
+  top: calc((100% - var(--wb-dock-clearance)) / 2);
+  transform: translateY(-50%);
+}
+
+.previous {
+  left: var(--jl-space-2);
+}
+
+.next {
+  right: var(--jl-space-2);
+}
+
+.turn::part(base) {
+  width: var(--jl-control-lg);
+  height: var(--jl-control-lg);
+  padding: 0;
+  border-color: var(--jl-line);
+  border-radius: 50%;
+  background: var(--jl-surface);
+  box-shadow: var(--jl-shadow-lg);
+}
+
+.turn::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+/* Disabled at the first and last page: still where it was, so the other does not seem to move. */
+.turn::part(base):disabled {
+  box-shadow: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A file dragged over the pane: the whole pane takes it. */
+.drop {
+  position: absolute;
+  z-index: 1;
+  inset: var(--jl-space-4);
+  display: none;
+  place-items: center;
+  border: 3px dashed var(--jl-accent);
+  border-radius: var(--wb-radius-rail);
+  background: color-mix(in srgb, var(--jl-surface) 85%, transparent);
+  font-size: var(--jl-font-xl);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+:host(.dropping) .drop {
+  display: grid;
+}
+
+[hidden] {
+  display: none;
+}

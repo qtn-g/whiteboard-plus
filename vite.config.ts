@@ -28,8 +28,8 @@ export default defineConfig({
       registerType: 'prompt',
       workbox: {
         cleanupOutdatedCaches: true,
-        // Every file the build makes, so a lesson runs with no network at all.
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,webmanifest,woff,woff2}'],
+        // Every file the build makes, so a lesson runs with no network at all: pdf.js's worker is an `.mjs`.
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,webmanifest,woff,woff2}'],
         navigateFallback: 'index.html',
       },
     }),

@@ -3,11 +3,16 @@ import {
   ArrowLeftRight,
   Blinds,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronsDown,
   ChevronUp,
   Columns2,
   Download,
   Eraser,
+  Files,
+  FileText,
+  FileUp,
   Folder,
   FolderOpen,
   Highlighter,
@@ -38,6 +43,7 @@ import {
 } from 'lucide';
 
 import { LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
+import { PDF_CONTROL_ICON, PDF_ICON } from '../apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../apps/whiteboard/whiteboard.constants';
@@ -51,6 +57,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
   {
     [LAUNCHER_ICON]: LayoutGrid,
     [LAUNCHER_LANGUAGE_ICON]: Languages,
+    [PDF_ICON]: FileText,
     [SCREEN_ICON]: ScreenShare,
     [TIMER_ICON]: Timer,
     [WHITEBOARD_ICON]: Pen,
@@ -78,6 +85,13 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [BOARD_ICON.empty]: FolderOpen,
     [BOARD_ICON.list]: Folder,
     [BOARD_ICON.remove]: Trash2,
+  },
+  {
+    [PDF_CONTROL_ICON.list]: Files,
+    [PDF_CONTROL_ICON.next]: ChevronRight,
+    [PDF_CONTROL_ICON.open]: FileUp,
+    [PDF_CONTROL_ICON.previous]: ChevronLeft,
+    [PDF_CONTROL_ICON.remove]: Trash2,
   },
   {
     [TIMER_CONTROL_ICON.decrease]: Minus,

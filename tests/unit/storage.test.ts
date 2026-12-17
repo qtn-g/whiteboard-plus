@@ -103,6 +103,7 @@ describe('settings repository', () => {
         recentColors: undefined,
         timerOfPane: undefined,
         timerSound: undefined,
+        worksheetOfPane: undefined,
       },
     });
   });

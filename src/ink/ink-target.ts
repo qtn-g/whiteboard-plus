@@ -4,10 +4,11 @@ import type { InkFrameMode, InkHistory } from '../types/ink.types';
 import type { InkPageState, InkTargetState } from '../types/ink-target.types';
 
 /**
- * What the dock shows of a surface's ink: what its history can undo, redo and clear, its frame, its zoom, and its page
- * when it has one.
+ * What the dock shows of a surface's ink: what its history can undo, redo and clear, its frame, its zoom, its page
+ * when it has one, and whether it saves with no frame.
  */
 export const inkStateOf = ({
+  canSave,
   frame,
   history,
   page,
@@ -17,6 +18,7 @@ export const inkStateOf = ({
   readonly history: InkHistory;
   readonly zoom: number | undefined;
   readonly page?: InkPageState;
+  readonly canSave?: boolean;
 }): InkTargetState => ({
   canRedo: canRedo(history),
   canUndo: canUndo(history),
@@ -24,4 +26,5 @@ export const inkStateOf = ({
   isEmpty: history.strokes.length === 0,
   zoom,
   ...(page ? { page } : {}),
+  ...(canSave === undefined ? {} : { canSave }),
 });

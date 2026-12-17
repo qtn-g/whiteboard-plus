@@ -2,7 +2,15 @@ import { getStroke } from 'perfect-freehand';
 
 import { INK_ZOOM, INK_ZOOM_STEP_TOLERANCE, INK_ZOOM_STEPS, SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
 
-import type { InkPoint, InkSize, InkTarget, InkViewport, Stroke, ZoomDirection } from '../types/ink.types';
+import type {
+  InkPageMargin,
+  InkPoint,
+  InkSize,
+  InkTarget,
+  InkViewport,
+  Stroke,
+  ZoomDirection,
+} from '../types/ink.types';
 import type { ViewChange } from '../types/touch-gesture.types';
 
 /** The ink's own units are CSS pixels, from the canvas's top left corner. */
@@ -19,6 +27,21 @@ export const fitContain = (content: InkSize, box: InkSize): InkViewport => {
     scale,
     top: (box.height - content.height * scale) / 2,
   };
+};
+
+/**
+ * Fits a page to a box's width, within its margins, from the top: a worksheet's page, as wide as its pane allows, its
+ * lower part reached by sliding the view.
+ */
+export const fitWidth = (
+  content: InkSize,
+  { box, margin }: { readonly box: InkSize; readonly margin: InkPageMargin },
+): InkViewport => {
+  const scale = (box.width - 2 * margin.side) / content.width;
+  if (!(Number.isFinite(scale) && scale > 0)) {
+    return IDENTITY_VIEWPORT;
+  }
+  return { left: margin.side, scale, top: margin.top };
 };
 
 /** A view over a viewport: the whiteboard zoomed and slid over its ink, as the teacher moved it. */

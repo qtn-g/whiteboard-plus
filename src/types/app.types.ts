@@ -3,6 +3,7 @@ import type { AppDescriptionKey, AppTitleKey } from './i18n.types';
 import type { InkTarget } from './ink-target.types';
 import type { LayoutCommands, PaneId } from './layout.types';
 import type { ScreenShareService } from './screen-share.types';
+import type { WorksheetStore } from './worksheets.types';
 
 export type AppId = string;
 
@@ -33,6 +34,7 @@ export interface AppContext {
   readonly layout: LayoutCommands;
   readonly screenShare: ScreenShareService;
   readonly boards: BoardStore;
+  readonly worksheets: WorksheetStore;
   /** Shows what the app says in its pane's header. */
   readonly showHeading: (heading: PaneHeading) => void;
   /**

@@ -11,6 +11,7 @@ import { boards } from '../../src/services/boards/boards.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { settings } from '../../src/services/settings/settings.service';
+import { worksheets } from '../../src/services/worksheets/worksheets.service';
 
 import type { JlButton, JlCard, JlMenu } from '@syware/jlib';
 import type { AppLocale } from '../../src/types/i18n.types';
@@ -75,6 +76,7 @@ describe('wb-launcher-app', () => {
       paneId: 'right',
       screenShare,
       showHeading: () => undefined,
+      worksheets,
     };
     document.body.append(launcher);
     await Jadis.settled();

@@ -442,6 +442,19 @@ describe('wb-dock', () => {
     waiting.abort();
   });
 
+  it('shows save alone, with nothing to freeze and no screen chip, for ink that saves its page', async () => {
+    const worksheet = fakeInk({ canSave: true });
+    inkTargets.attach(worksheet.target, attachment.signal);
+    const dock = await renderDock();
+
+    expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(false);
+    expect(buttonOf(dock, '.freeze')?.hidden).toBe(true);
+    expect(buttonOf(dock, '.save')?.disabled.get()).toBe(false);
+    expect(find<HTMLElement>(dock, '.screen-chip')?.hidden).toBe(true);
+    press(buttonOf(dock, '.save'));
+    expect(worksheet.commands).toEqual(['save']);
+  });
+
   it('offers the page’s background only for ink that has a page, its name beside its icon', async () => {
     inkTargets.attach(fakeInk().target, attachment.signal);
     const dock = await renderDock();

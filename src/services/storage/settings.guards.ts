@@ -69,6 +69,9 @@ export const withKnownInkColor = (value: unknown): unknown => {
 const isBoardOfPane = (value: unknown): value is Settings['boardOfPane'] =>
   isRecord(value) && Object.values(value).every((boardId) => typeof boardId === 'string');
 
+const isWorksheetOfPane = (value: unknown): value is Settings['worksheetOfPane'] =>
+  isRecord(value) && Object.values(value).every((worksheetId) => typeof worksheetId === 'string');
+
 const isLocale = (value: unknown): value is string => typeof value === 'string';
 
 const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
@@ -139,4 +142,5 @@ export const SETTING_GUARDS: SettingGuards = {
   recentColors: isRecentColors,
   timerOfPane: isTimerOfPane,
   timerSound: isTimerSound,
+  worksheetOfPane: isWorksheetOfPane,
 };
