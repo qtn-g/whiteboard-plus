@@ -80,7 +80,8 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
 - [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
       tap outside a menu, or Escape, closes it.
-- [ ] The eraser hides the colours and the widths; the pen shows them again.
+- [ ] The eraser greys the colour's and the width's menus, in their place: nothing else in the dock moves. The pen
+      gives them back.
 - [ ] A second finger on the board draws nothing: the stroke under way goes, and the two fingers move the view.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
 - [ ] Draw, then let go outside the window, or press Cmd-Tab mid-stroke: the stroke ends; the next tap draws normally.
