@@ -116,6 +116,7 @@ export default defineTranslations({
   },
   toolbar: {
     label: 'Barre d’outils',
+    language: 'Langue',
     presetHint: '{start} % à gauche, {end} % à droite',
     presets: 'Répartition',
     share: 'Partager l’écran',
