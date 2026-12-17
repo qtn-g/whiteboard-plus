@@ -92,6 +92,23 @@ Zoom, on the whiteboard only:
 - [ ] Open another board from "Tableaux": it shows at 100 %, from its top left corner.
 - [ ] Over the shared screen, the dock shows no zoom, and two fingers or the trackpad move nothing.
 
+Backgrounds, on the whiteboard only:
+
+- [ ] "Fond" in the dock (its icon alone on the MacBook's screen): "Fond de page" opens with 7 pictures, four to a
+      row, each as big as a finger with its name: Blanc, Points, Lignes 1P–2P, Lignes, Carreaux 5 mm, Carreaux 1 cm,
+      Portée. The board's own is ringed in black. One tap on another: the menu closes and the board shows it.
+- [ ] Writing on the lines with a finger: "Lignes 1P–2P", then write "Le chat dort." on the board with a finger.
+      Each row has its four lines, the baseline darker, the band between the x-height and the baseline lightly
+      shaded; a child's letters fit between them, read from the back of the room, and the ink reads above the lines.
+- [ ] Lines, squares and staves stay hairlines and light grey zoomed in to 400 % and out to 25 %; they move with the
+      ink and never slide past the board's top left corner. Only the dots thin out, zoomed far out.
+- [ ] Measure a square of "Carreaux 1 cm" on the board with a ruler: write down how big it is (40 px at 100 %), to
+      tune it.
+- [ ] Undo and "Tout effacer" leave the background as it is. Reload: each board shows its own background again. A new
+      board with only a background chosen is kept. A board kept before this version shows the dots.
+- [ ] "Tableaux": each board's picture shows its background behind its ink.
+- [ ] Over the shared screen, the dock shows no "Fond".
+
 ## 5. Drawing over the shared screen
 
 - [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The dock starts with a black "Écran" chip, shows

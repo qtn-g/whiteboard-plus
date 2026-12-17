@@ -5,21 +5,24 @@ import { WbInkSurface } from '../../ink/ink-surface';
 import { inkStateOf } from '../../ink/ink-target';
 import { inkTargets } from '../../services/ink-target/ink-target.service';
 import { warnStorageFailed } from '../../services/settings/settings.service';
+import { DEFAULT_BOARD_BACKGROUND } from '../../shared.constants';
 import { WbBoardList } from './board-list';
 import { boardName } from './board-name';
-import { BOARD_ICON } from './whiteboard.constants';
-import { chooseBoard, createBoard, gridScale } from './whiteboard.rules';
+import { BOARD_ICON, BOARD_PAPER } from './whiteboard.constants';
+import { backgroundOf, chooseBoard, createBoard } from './whiteboard.rules';
 import styles from './whiteboard-app.css?inline';
 
+import type { BoardBackground } from '../../shared.constants';
 import type { AppContext } from '../../types/app.types';
-import type { InkHolder, InkSettings, InkViewport, Stroke } from '../../types/ink.types';
+import type { InkHolder, InkSettings, Stroke } from '../../types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../types/ink-target.types';
 import type { Result } from '../../types/result.types';
 import type { Board, BoardId, StorageError } from '../../types/storage.types';
 
 /**
  * A board as big as its pane, drawn with the dock's tools, kept on the Mac as it is drawn: each stroke is written as
- * it ends, so a reload, or another app in the pane, loses nothing. Its ink is in CSS pixels: a narrower pane hides,
+ * it ends, and its background as it is chosen, so a reload, or another app in the pane, loses nothing. Its background
+ * (dots, lines, squares, staves) moves and zooms with the ink. Its ink is in CSS pixels: a narrower pane hides,
  * not shrinks. Two fingers, a trackpad or the dock zoom and slide it; each board opens at 100 %. Its pane's header
  * names the board, says it is kept, and opens the list of boards.
  */
@@ -36,6 +39,9 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
 
   /** The ink as it was last written, or read: nothing to write while the surface still has it. */
   private _writtenStrokes: readonly Stroke[] = [];
+
+  /** The background as it was last written, or read. */
+  private _writtenBackground: BoardBackground = DEFAULT_BOARD_BACKGROUND;
 
   /** Whether the Mac cannot keep boards: the database did not answer, or a write failed. Leaving then loses ink. */
   private _isStorageBroken = false;
@@ -56,7 +62,6 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   private readonly _refs = this.useRefs((ref) => ({
     boardList: ref(WbBoardList),
     surface: ref(WbInkSurface),
-    whiteboard: ref<HTMLDivElement>('.whiteboard'),
   }));
 
   constructor() {
@@ -71,7 +76,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
           class="surface"
           zoomable={true}
           onChange={() => this.inkChanged()}
-          onView={(view) => this.viewMoved(view)}
+          onView={() => this.viewMoved()}
         />
         <WbBoardList
           onCreate={() => this.show({ board: createBoard(Date.now()), isKept: false })}
@@ -109,7 +114,27 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   }
 
   inkState(): InkTargetState {
-    return inkStateOf({ frame: 'none', history: this._refs.surface.history(), zoom: this._refs.surface.zoom() });
+    return inkStateOf({
+      frame: 'none',
+      history: this._refs.surface.history(),
+      page: { background: this._board ? backgroundOf(this._board) : DEFAULT_BOARD_BACKGROUND },
+      zoom: this._refs.surface.zoom(),
+    });
+  }
+
+  /**
+   * The page on another background: written at once, as a stroke is, so a new board with only a background chosen is
+   * kept. Undo and redo do not go back to the one before: they are the ink's.
+   */
+  useBackground(background: BoardBackground): void {
+    const board = this._board;
+    if (!board || backgroundOf(board) === background) {
+      return;
+    }
+    this._board = { ...board, background };
+    this._refs.surface.paper.set(BOARD_PAPER[background]);
+    this.saveNow();
+    inkTargets.refresh(this);
   }
 
   useInkSettings(settings: InkSettings): void {
@@ -120,12 +145,8 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     this._commands[command]();
   }
 
-  /** The view moved: the grid moves with the ink, and the dock shows the zoom. */
-  private viewMoved(view: InkViewport): void {
-    const { style } = this._refs.whiteboard;
-    style.setProperty('--grid-scale', String(gridScale(view.scale)));
-    style.setProperty('--grid-left', `${view.left}px`);
-    style.setProperty('--grid-top', `${view.top}px`);
+  /** The view moved, the background with the ink: the dock shows the zoom. */
+  private viewMoved(): void {
     inkTargets.refresh(this);
   }
 
@@ -185,8 +206,11 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     this._board = board;
     this._isKept = isKept;
     this._writtenStrokes = board.strokes;
+    this._writtenBackground = backgroundOf(board);
     context.boards.claim({ boardId: board.id, paneId: context.paneId });
+    this._refs.surface.paper.set(BOARD_PAPER[backgroundOf(board)]);
     this._refs.surface.load(board.strokes);
+    inkTargets.refresh(this);
     this.toggleClass('ready', true);
     this.drawHeading();
   }
@@ -194,15 +218,22 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   private saveNow(): void {
     const board = this._board;
     const context = this.appContext;
-    const strokes = this._refs.surface.strokes();
-    // A board starts being kept once it holds ink: an empty new one is not worth a card in the list.
-    if (!(board && context) || strokes === this._writtenStrokes || (!this._isKept && strokes.length === 0)) {
+    if (!(board && context)) {
       return;
     }
-    const saved = { ...board, strokes, updatedAt: Date.now() };
+    const strokes = this._refs.surface.strokes();
+    const background = backgroundOf(board);
+    const isBackgroundWritten = background === this._writtenBackground;
+    const isWritten = strokes === this._writtenStrokes && isBackgroundWritten;
+    // A board starts being kept once it holds ink or another background: an empty new one is not worth a card.
+    if (isWritten || (!this._isKept && strokes.length === 0 && isBackgroundWritten)) {
+      return;
+    }
+    const saved = { ...board, background, strokes, updatedAt: Date.now() };
     this._board = saved;
     this._isKept = true;
     this._writtenStrokes = strokes;
+    this._writtenBackground = background;
     void context.boards.save(saved).then((written) => this.afterSave(written));
   }
 

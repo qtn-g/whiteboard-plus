@@ -183,6 +183,79 @@ fieldset {
   background: var(--ink);
 }
 
+/* A toggle with its icon and its name, as the page's: "Fond", "Géométrie", "Rideau". */
+.toggle.labelled-toggle {
+  gap: var(--jl-space-2);
+  width: auto;
+  padding: 0 var(--jl-space-5);
+  font: inherit;
+  font-weight: 500;
+}
+
+.labelled-toggle[aria-pressed="true"],
+.labelled-toggle[aria-pressed="true"]:hover {
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+}
+
+.labelled-toggle[aria-expanded="true"] {
+  background: var(--jl-surface-3);
+}
+
+/* The backgrounds' menu is wider than jl-popover's 360 pixels: four pictures to a row. */
+.background-picker::part(base) {
+  max-width: calc(100vw - 2 * var(--jl-space-4));
+}
+
+/* The backgrounds' menu: four to a row, each a picture as big as a finger with its name under it. */
+.background-choices {
+  display: grid;
+  grid-template-columns: repeat(4, var(--wb-background-width));
+  gap: var(--jl-space-4) var(--jl-space-3);
+  --wb-background-width: 112px;
+}
+
+.background {
+  display: flex;
+  flex-direction: column;
+  gap: var(--jl-space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--jl-text);
+  font: inherit;
+  font-size: var(--jl-font-xs);
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+}
+
+.background .thumbnail {
+  box-sizing: border-box;
+  width: var(--wb-background-width);
+  height: 72px;
+  border: 1px solid var(--jl-line);
+  border-radius: var(--jl-radius-lg);
+  background: var(--jl-surface);
+}
+
+/* The one chosen, ringed in black. */
+.background[aria-pressed="true"] {
+  font-weight: 600;
+}
+
+.background[aria-pressed="true"] .thumbnail {
+  border: 2px solid var(--jl-accent);
+}
+
+.background:focus-visible {
+  outline: none;
+}
+
+.background:focus-visible .thumbnail {
+  box-shadow: var(--jl-focus-ring);
+}
+
 /* jl-buttons, in the dock's shape: square with an icon alone, a finger's height. */
 jl-button::part(base) {
   gap: var(--jl-space-2);
@@ -256,12 +329,18 @@ jl-button[variant="ghost"]::part(base):hover {
  * variable.
  */
 @container (max-width: 1830px) {
-  .labelled .name {
+  .labelled .name,
+  .labelled-toggle .name {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .toggle.labelled-toggle {
+    width: var(--jl-control-md);
+    padding: 0;
   }
 
   .labelled::part(base) {
@@ -276,7 +355,8 @@ jl-button[variant="ghost"]::part(base):hover {
     height: var(--jl-control-sm);
   }
 
-  .toggle {
+  .toggle,
+  .toggle.labelled-toggle {
     width: var(--jl-control-sm);
   }
 

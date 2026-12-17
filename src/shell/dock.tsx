@@ -3,6 +3,7 @@ import { JlButton, JlIcon, JlPopover } from '@syware/jlib';
 
 import { SCREEN_APP_ID, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { WbShareDialog } from '../apps/screen/share-dialog';
+import { BOARD_PAPER } from '../apps/whiteboard/whiteboard.constants';
 import { i18n } from '../i18n/i18n';
 import {
   INK_COLOR_ORDER,
@@ -13,16 +14,18 @@ import {
   INK_WIDTH_ORDER,
   INK_ZOOM,
 } from '../ink/ink.constants';
+import { paintPaper } from '../ink/ink-render';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
 import { openApp, showApp, unsplit } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
-import { LAUNCHER_APP_ID } from '../shared.constants';
+import { BOARD_BACKGROUNDS, LAUNCHER_APP_ID } from '../shared.constants';
 import { nameIconButton } from './button-name';
 import styles from './dock.css?inline';
 import { nextFocusIndex } from './dock-focus';
 import {
+  DOCK_BACKGROUND_THUMBNAIL,
   DOCK_CHEVRON_SIZE,
   DOCK_ICON_SIZE,
   DOCK_LABELLED_ICON_SIZE,
@@ -30,23 +33,24 @@ import {
   SHELL_ICON,
 } from './shell.constants';
 
+import type { BoardBackground } from '../shared.constants';
 import type { DockButtonOptions } from '../types/dock.types';
 import type { InkColor, InkFrameMode, InkSettings, InkTool, InkWidth } from '../types/ink.types';
 import type { LayoutChange } from '../types/ink-guard.types';
-import type { InkDockView } from '../types/ink-target.types';
+import type { InkDockView, InkPageState } from '../types/ink-target.types';
 import type { LayoutState } from '../types/layout.types';
 
 /**
  * The one floating bar at the bottom of the board, with every action within a child's reach: the ink it drives
- * (tool, colour, width, undo, redo, clear, and the whiteboard's zoom), then sharing the screen, the split, and the
- * way home to the apps. The colour and the width are menus that show the one chosen, the colour with the two used
+ * (tool, colour, width, undo, redo, clear, and the whiteboard's zoom and background), then sharing the screen, the
+ * split, and the way home to the apps. The colour and the width are menus that show the one chosen, the colour with the two used
  * last beside it, one tap away. It shows only what applies now: no colours for the eraser, no ink controls without
  * ink, swap and full screen once split, "share" while nothing is shared; the share's own actions are in its window.
  * Drawing on the shared screen, it says so with "Écran" at its start, offers freeze and save, and its layout buttons
  * show their icon alone.
  *
- * The tool, colour and width are native toggle buttons: jl-button says nothing of being pressed, and these must
- * (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
+ * The tool, colour, width and background are native toggle buttons: jl-button says nothing of being pressed, and these
+ * must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
  */
 export class WbDock extends Jadis {
   static readonly selector = 'wb-dock';
@@ -70,7 +74,14 @@ export class WbDock extends Jadis {
 
   private readonly _widths = new Map<InkWidth, HTMLButtonElement>();
 
+  /** The backgrounds in their menu, each with its picture. */
+  private readonly _backgrounds = new Map<BoardBackground, HTMLButtonElement>();
+
   private readonly _refs = this.useRefs((ref) => ({
+    backgroundChoices: ref<HTMLFieldSetElement>('.background-choices'),
+    backgroundName: ref<HTMLSpanElement>('.background-trigger .name'),
+    backgroundPicker: ref<JlPopover>('.background-picker'),
+    backgroundTrigger: ref<HTMLButtonElement>('.background-trigger'),
     clear: ref<JlButton>('.clear'),
     colorPicker: ref<JlPopover>('.color-picker'),
     colors: ref<HTMLDivElement>('.colors'),
@@ -81,6 +92,7 @@ export class WbDock extends Jadis {
     freezeIcon: ref<JlIcon>('.freeze jl-icon'),
     home: ref<JlButton>('.home'),
     inkControls: ref<HTMLDivElement>('.ink-controls'),
+    page: ref<HTMLDivElement>('.page'),
     palette: ref<HTMLFieldSetElement>('.palette'),
     redo: ref<JlButton>('.redo'),
     save: ref<JlButton>('.save'),
@@ -114,6 +126,7 @@ export class WbDock extends Jadis {
     const swatches = INK_COLOR_ORDER.map((color) => this.createSwatch(color));
     const recentSwatches = Array.from({ length: INK_RECENT_COLOR_COUNT }, (_, index) => this.createRecentSwatch(index));
     const widths = INK_WIDTH_ORDER.map((width) => this.createWidth(width));
+    const backgrounds = BOARD_BACKGROUNDS.map((background) => this.createBackground(background));
     return (
       // The dialog beside the dock, not in it: its buttons are not the dock's.
       <div class="frame-of-dock">
@@ -170,6 +183,16 @@ export class WbDock extends Jadis {
                 onPress: () => inkTargets.run('zoomIn'),
               })}
               <span class="separator" aria-hidden="true" />
+            </div>
+            {/* The whiteboard's only: its page's background. */}
+            <div class="group page">
+              <JlPopover class="picker background-picker" placement="top" onOpen={() => this.paintBackgrounds()}>
+                <button slot="trigger" class="toggle labelled-toggle background-trigger" type="button">
+                  <JlIcon name={INK_ICON.background} size={DOCK_LABELLED_ICON_SIZE} />
+                  <span class="name" />
+                </button>
+                <fieldset class="background-choices">{backgrounds}</fieldset>
+              </JlPopover>
             </div>
           </div>
           {/* Over a picture only: the shared screen's. */}
@@ -301,6 +324,18 @@ export class WbDock extends Jadis {
     return button;
   }
 
+  /** A background is its picture, as big as a finger, and its name under it. */
+  private createBackground(background: BoardBackground): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class="background" type="button" onclick={() => this.chooseBackground(background)}>
+        <canvas class="thumbnail" />
+        <span class="name" />
+      </button>
+    );
+    this._backgrounds.set(background, button);
+    return button;
+  }
+
   /** A button with an icon alone: its name is read, not shown, and shows as a tooltip. */
   private createIconButton({ className, icon, onPress }: DockButtonOptions): JlButton {
     return (
@@ -335,6 +370,36 @@ export class WbDock extends Jadis {
   }): void {
     this.choose(change);
     (picker === 'color' ? this._refs.colorPicker : this._refs.widthPicker).hide();
+  }
+
+  /** One tap chooses a background, and closes its menu. */
+  private chooseBackground(background: BoardBackground): void {
+    inkTargets.chooseBackground(background);
+    this._refs.backgroundPicker.hide();
+  }
+
+  /**
+   * Each background's picture, as the board shows it from its top left corner, made smaller: drawn as the menu opens,
+   * at the pixel density of the screen the window is on then.
+   */
+  private paintBackgrounds(): void {
+    const pixelRatio = window.devicePixelRatio || 1;
+    const { height, scale, width } = DOCK_BACKGROUND_THUMBNAIL;
+    this._backgrounds.forEach((button, background) => {
+      const canvas = button.querySelector('canvas');
+      const context = canvas?.getContext('2d');
+      if (!(canvas && context)) {
+        return;
+      }
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      paintPaper(context, {
+        paper: BOARD_PAPER[background],
+        pixelRatio,
+        size: { height, width },
+        viewport: { left: 0, scale, top: 0 },
+      });
+    });
   }
 
   private chooseRecent(index: number): void {
@@ -414,6 +479,7 @@ export class WbDock extends Jadis {
     if (!target) {
       return;
     }
+    this.drawPage(target.page);
     this._refs.undo.disabled.set(!target.canUndo);
     this._refs.redo.disabled.set(!target.canRedo);
     this._refs.clear.disabled.set(target.isEmpty);
@@ -443,6 +509,15 @@ export class WbDock extends Jadis {
       button.style.setProperty('--swatch', INK_COLORS[color]);
       button.setAttribute('aria-label', i18n.t(`ink.colors.${color}`));
     });
+  }
+
+  /** The background's menu, for ink that says it has a page, the whiteboard's: the one chosen is ringed. */
+  private drawPage(page: InkPageState | undefined): void {
+    this._refs.page.hidden = !page;
+    if (!page) {
+      return;
+    }
+    markPressed(this._backgrounds, page.background);
   }
 
   /** The zoom, as a percentage that goes back to 100 % when tapped, between the buttons that zoom out and in. */
@@ -476,6 +551,21 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.freeze, i18n.t(frozen ? 'ink.unfreeze' : 'ink.freeze'));
   }
 
+  private writeBackgroundTexts(): void {
+    const { backgroundChoices, backgroundName, backgroundPicker, backgroundTrigger } = this._refs;
+    const name = i18n.t('dock.background');
+    backgroundName.textContent = name;
+    backgroundTrigger.title = name;
+    backgroundPicker.heading.set(i18n.t('dock.backgrounds.label'));
+    backgroundChoices.setAttribute('aria-label', i18n.t('dock.backgrounds.label'));
+    this._backgrounds.forEach((button, background) => {
+      const text = button.querySelector('.name');
+      if (text) {
+        text.textContent = i18n.t(`dock.backgrounds.${background}`);
+      }
+    });
+  }
+
   private writeTexts(): void {
     const { colorPicker, dock, palette, tools, widthChoices, widthPicker } = this._refs;
     dock.setAttribute('aria-label', i18n.t('dock.label'));
@@ -484,6 +574,7 @@ export class WbDock extends Jadis {
     palette.setAttribute('aria-label', i18n.t('ink.colors.label'));
     widthPicker.heading.set(i18n.t('ink.widths.label'));
     widthChoices.setAttribute('aria-label', i18n.t('ink.widths.label'));
+    this.writeBackgroundTexts();
     const view = this._ink.get();
     this.drawPickers({ recentColors: view.recentColors, settings: view.settings });
     this._tools.forEach((button, tool) => {

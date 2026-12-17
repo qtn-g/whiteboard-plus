@@ -1,17 +1,18 @@
 import { Jadis } from '@jadis/core';
 
 import { followGestures } from '../services/touch-gesture/touch-gesture.service';
-import { DEFAULT_INK_SETTINGS } from './ink.constants';
+import { BLANK_PAPER, DEFAULT_INK_SETTINGS } from './ink.constants';
 import { composeViewports, fitContain, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
 import { extendGesture, finishGesture, startGesture, visibleStrokes } from './ink-gesture';
 import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
-import { paintLiveStroke, paintScene } from './ink-render';
+import { paintLiveStroke, paintPaper, paintScene } from './ink-render';
 import styles from './ink-surface.css?inline';
 
 import type {
   InkBackground,
   InkGesture,
   InkHistory,
+  InkPaper,
   InkPoint,
   InkSettings,
   InkSize,
@@ -22,8 +23,9 @@ import type {
 import type { ViewChange } from '../types/touch-gesture.types';
 
 /**
- * The canvas ink is drawn on, with a finger or the board's pointer. Two canvases: the finished strokes, drawn again
- * only when they change, and the stroke under way on top, drawn again at each point. A zoomable surface, as the
+ * The canvas ink is drawn on, with a finger or the board's pointer. Three canvases: the page's pattern under the ink,
+ * drawn again only when the view moves; the finished strokes, drawn again only when they change; and the stroke under
+ * way on top, drawn again at each point. A zoomable surface, as the
  * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the strokes keep their own units, and
  * one drawn zoomed in is finer, as the pen's width is a width on the screen.
  */
@@ -40,6 +42,9 @@ export class WbInkSurface extends Jadis {
 
   /** The size of the ink's own units: the shared screen's, fitted into the canvas. None: CSS pixels. */
   readonly content = this.useChange<InkSize | undefined>(undefined, () => this.resize());
+
+  /** What the page shows under the ink, such as the whiteboard's lines: it moves and zooms with the ink. */
+  readonly paper = this.useChange<InkPaper>(BLANK_PAPER, () => this.paintPaper());
 
   /** An image under the ink, such as the frozen frame of the shared screen. */
   readonly background = this.useChange<InkBackground | undefined>(undefined, () => this.paintFinished());
@@ -67,11 +72,13 @@ export class WbInkSurface extends Jadis {
   private readonly _refs = this.useRefs((ref) => ({
     finished: ref<HTMLCanvasElement>('.finished'),
     live: ref<HTMLCanvasElement>('.live'),
+    paper: ref<HTMLCanvasElement>('.paper'),
   }));
 
   templateHtml(): Node {
     return (
       <>
+        <canvas class="paper" />
         <canvas class="finished" />
         <canvas class="live" />
       </>
@@ -187,6 +194,7 @@ export class WbInkSurface extends Jadis {
   private applyView(view: InkViewport): void {
     this._view = view;
     this.showViewport();
+    this.paintPaper();
     this.paintFinished();
     this.paintLive();
     this.events.emit('view', view);
@@ -203,10 +211,11 @@ export class WbInkSurface extends Jadis {
     this._base = content ? fitContain(content, box) : IDENTITY_VIEWPORT;
     this.showViewport();
     this._pixelRatio = window.devicePixelRatio || 1;
-    [this._refs.finished, this._refs.live].forEach((canvas) => {
+    [this._refs.paper, this._refs.finished, this._refs.live].forEach((canvas) => {
       canvas.width = Math.round(box.width * this._pixelRatio);
       canvas.height = Math.round(box.height * this._pixelRatio);
     });
+    this.paintPaper();
     this.paintFinished();
     this.paintLive();
   }
@@ -280,6 +289,19 @@ export class WbInkSurface extends Jadis {
       return;
     }
     this.paintLive();
+  }
+
+  private paintPaper(): void {
+    const context = this._refs.paper.getContext('2d');
+    if (!context) {
+      return;
+    }
+    paintPaper(context, {
+      paper: this.paper.get(),
+      pixelRatio: this._pixelRatio,
+      size: { height: this.clientHeight, width: this.clientWidth },
+      viewport: this._viewport,
+    });
   }
 
   private paintFinished(): void {

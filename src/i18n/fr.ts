@@ -104,6 +104,17 @@ export default defineTranslations({
     },
   },
   dock: {
+    background: 'Fond',
+    backgrounds: {
+      blank: 'Blanc',
+      dots: 'Points',
+      label: 'Fond de page',
+      lines: 'Lignes',
+      smallSquares: 'Carreaux 5 mm',
+      squares: 'Carreaux 1 cm',
+      staff: 'Portée',
+      writing: 'Lignes 1P–2P',
+    },
     home: 'Accueil',
     label: 'Actions',
     screen: 'Écran',

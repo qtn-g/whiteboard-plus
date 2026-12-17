@@ -107,6 +107,17 @@ export default defineTranslations(fr, {
     },
   },
   dock: {
+    background: 'Hintergrund',
+    backgrounds: {
+      blank: 'Weiss',
+      dots: 'Punkte',
+      label: 'Seitenhintergrund',
+      lines: 'Linien',
+      smallSquares: 'Häuschen 5 mm',
+      squares: 'Häuschen 1 cm',
+      staff: 'Notenlinien',
+      writing: 'Linien 1.–2. Kl.',
+    },
     home: 'Startseite',
     label: 'Aktionen',
     screen: 'Bildschirm',

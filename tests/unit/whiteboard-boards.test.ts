@@ -1,6 +1,7 @@
 import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { createBoard } from '../../src/apps/whiteboard/whiteboard.rules';
 import { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
 import { createBoardStore } from '../../src/services/boards/boards.service';
 import { layout } from '../../src/services/layout/layout.service';
@@ -281,7 +282,63 @@ describe('wb-whiteboard-app boards', () => {
 
     expect(save).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps each board’s own background, and shows it again with the board', async () => {
+    const boards = createMac();
+    const first = await openWhiteboard({ boards, paneId: 'pane-1' });
+
+    first.draw([10, 10]);
+    first.app.useBackground('writing');
+    await vi.waitFor(async () => expect(await keptBackgrounds(boards)).toEqual(['writing']));
+    first.app.remove();
+    const again = await openWhiteboard({ boards, paneId: 'pane-1' });
+
+    expect(again.app.inkState().page).toEqual({ background: 'writing' });
+    expect(again.surface.paper.get()).toMatchObject({ kind: 'ruled' });
+  });
+
+  it('opens a board kept before boards had a background on the dots', async () => {
+    const boards = createMac();
+    const { background: _none, ...old } = createBoard(1);
+    await boards.save({ ...old, strokes: [{ color: '#1f2328', points: [[1, 1]], size: 6, tool: 'pen' }] });
+
+    const { app, surface } = await openWhiteboard({ boards, paneId: 'pane-1' });
+    await vi.waitFor(() => expect(surface.strokes()).toHaveLength(1));
+
+    expect(app.inkState().page).toEqual({ background: 'dots' });
+    expect(surface.paper.get()).toEqual({ kind: 'dots', step: 32 });
+  });
+
+  it('keeps a new board with only a background chosen, written at once', async () => {
+    const boards = createMac();
+    const { app } = await openWhiteboard({ boards, paneId: 'pane-1' });
+    const save = vi.spyOn(boards, 'save');
+
+    app.useBackground('squares');
+
+    expect(save).toHaveBeenCalledTimes(1);
+    await vi.waitFor(async () => expect(await keptBackgrounds(boards)).toEqual(['squares']));
+  });
+
+  it('keeps the background through undo and clearing', async () => {
+    const boards = createMac();
+    const { app, draw } = await openWhiteboard({ boards, paneId: 'pane-1' });
+
+    draw([10, 10]);
+    app.useBackground('staff');
+    app.runInk('undo');
+    draw([10, 10]);
+    app.runInk('clear');
+
+    expect(app.inkState().page).toEqual({ background: 'staff' });
+    await vi.waitFor(async () => expect(await keptBackgrounds(boards)).toEqual(['staff']));
+  });
 });
+
+const keptBackgrounds = async (boards: BoardStore): Promise<(string | undefined)[]> => {
+  const listed = await boards.list();
+  return listed.ok ? listed.value.map((board) => board.background) : [];
+};
 
 const listIds = async (boards: BoardStore): Promise<string[]> => {
   const listed = await boards.list();

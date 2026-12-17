@@ -13,6 +13,7 @@ import { WbDock } from '../../src/shell/dock';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
 import type { JlButton } from '@syware/jlib';
+import type { BoardBackground } from '../../src/shared.constants';
 import type { InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
@@ -46,12 +47,14 @@ const renderDock = async (): Promise<WbDock> => {
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
+  const backgrounds: BoardBackground[] = [];
   const target: InkTarget = {
     inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, zoom: undefined, ...state }),
     runInk: (command) => commands.push(command),
+    useBackground: (background) => backgrounds.push(background),
     useInkSettings: (each) => chosen.push(each),
   };
-  return { chosen, commands, target };
+  return { backgrounds, chosen, commands, target };
 };
 
 // The dock follows the app's one layout service and its one ink target: each test starts from one pane, no ink.
@@ -433,5 +436,68 @@ describe('wb-dock', () => {
     press(buttonOf(dock, '.save'));
     expect(frozen.commands).toEqual(['unfreeze', 'save']);
     waiting.abort();
+  });
+
+  it('offers the page’s background only for ink that has a page, its name beside its icon', async () => {
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    const dock = await renderDock();
+    expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(true);
+
+    inkTargets.attach(fakeInk({ page: { background: 'dots' } }).target, attachment.signal);
+
+    expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(false);
+    expect(find(dock, '.background-trigger .name')?.textContent).toBe('Fond');
+  });
+
+  it('lists the seven backgrounds by name, rings the one chosen, and chooses another with one tap', async () => {
+    const ink = fakeInk({ page: { background: 'writing' } });
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    const menu = find<JlPopover>(dock, '.background-picker');
+    const hide = vi.spyOn(menu ?? new JlPopover(), 'hide');
+    const choices = [...(dock.shadowRoot?.querySelectorAll<HTMLButtonElement>('.background') ?? [])];
+
+    expect(menu?.heading.get()).toBe('Fond de page');
+    expect(choices.map((choice) => choice.textContent)).toEqual([
+      'Blanc',
+      'Points',
+      'Lignes 1P–2P',
+      'Lignes',
+      'Carreaux 5 mm',
+      'Carreaux 1 cm',
+      'Portée',
+    ]);
+    expect(choices.map((choice) => choice.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
+
+    choices[5]?.click();
+
+    expect(ink.backgrounds).toEqual(['squares']);
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the backgrounds in German', async () => {
+    inkTargets.attach(fakeInk({ page: { background: 'dots' } }).target, attachment.signal);
+    const dock = await renderDock();
+
+    await i18n.setLocale('de');
+
+    expect(find(dock, '.background-trigger .name')?.textContent).toBe('Hintergrund');
+    expect([...(dock.shadowRoot?.querySelectorAll('.background') ?? [])].map((choice) => choice.textContent)).toEqual([
+      'Weiss',
+      'Punkte',
+      'Linien 1.–2. Kl.',
+      'Linien',
+      'Häuschen 5 mm',
+      'Häuschen 1 cm',
+      'Notenlinien',
+    ]);
   });
 });

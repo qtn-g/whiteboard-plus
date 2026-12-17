@@ -1,7 +1,15 @@
-import { STROKE_OPACITY, THUMBNAIL_MIN_EXTENT, THUMBNAIL_SIZE } from './ink.constants';
+import {
+  PAPER_BAND_COLOR,
+  PAPER_DOT,
+  PAPER_TONES,
+  STROKE_OPACITY,
+  THUMBNAIL_MIN_EXTENT,
+  THUMBNAIL_SIZE,
+} from './ink.constants';
 import { fitContain, IDENTITY_VIEWPORT, inkExtent, outlinePath, strokeOutline } from './ink-geometry';
+import { paperMarks } from './ink-paper';
 
-import type { InkBackground, InkScene, Stroke } from '../types/ink.types';
+import type { InkBackground, InkPaper, InkScene, PaperDots, PaperView, Stroke } from '../types/ink.types';
 
 // A finished stroke never changes: its path is drawn once, in the ink's own units, whatever the viewport.
 const paths = new WeakMap<Stroke, Path2D>();
@@ -23,11 +31,76 @@ const paintPath = (context: CanvasRenderingContext2D, { path, stroke }: { path: 
   context.globalAlpha = 1;
 };
 
-/** Clears the canvas and draws a scene: the background, then the strokes, in the viewport. */
-export const paintScene = (context: CanvasRenderingContext2D, scene: InkScene): void => {
-  const { pixelRatio, viewport } = scene;
+const clearCanvas = (context: CanvasRenderingContext2D): void => {
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
+};
+
+/** Every dot that shows, as one path: there may be thousands, zoomed out on a big board. */
+const drawDots = (
+  context: CanvasRenderingContext2D,
+  { dots, pixelRatio }: { readonly dots: PaperDots; readonly pixelRatio: number },
+): void => {
+  const { height, width } = context.canvas;
+  const step = dots.step * pixelRatio;
+  const radius = PAPER_DOT.radius * pixelRatio;
+  const columns = Array.from(
+    { length: Math.ceil(width / step) + 1 },
+    (_, index) => (dots.left + index * dots.step) * pixelRatio,
+  );
+  const rows = Array.from(
+    { length: Math.ceil(height / step) + 1 },
+    (_, index) => (dots.top + index * dots.step) * pixelRatio,
+  );
+  context.beginPath();
+  rows.forEach((y) => {
+    columns.forEach((x) => {
+      context.moveTo(x + radius, y);
+      context.arc(x, y, radius, 0, 2 * Math.PI);
+    });
+  });
+  context.fillStyle = PAPER_DOT.color;
+  context.fill();
+};
+
+/**
+ * Draws a page's pattern, without clearing the canvas first. Each line falls on a whole pixel of the canvas, and is as
+ * thick as its tone says in those pixels, at any zoom: a line on the board stays a hairline zoomed in.
+ */
+const drawPaper = (
+  context: CanvasRenderingContext2D,
+  { pixelRatio, ...view }: PaperView & { pixelRatio: number },
+): void => {
+  const marks = paperMarks(view);
+  const { height, width } = context.canvas;
+  const pixel = (position: number): number => Math.round(position * pixelRatio);
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.fillStyle = PAPER_BAND_COLOR;
+  marks.bands.forEach(({ from, to }) => {
+    context.fillRect(0, pixel(from), width, pixel(to) - pixel(from));
+  });
+  marks.rows.forEach(({ position, tone }) => {
+    context.fillStyle = PAPER_TONES[tone].color;
+    context.fillRect(0, pixel(position), width, PAPER_TONES[tone].thickness);
+  });
+  marks.columns.forEach(({ position, tone }) => {
+    context.fillStyle = PAPER_TONES[tone].color;
+    context.fillRect(pixel(position), 0, PAPER_TONES[tone].thickness, height);
+  });
+  if (marks.dots) {
+    drawDots(context, { dots: marks.dots, pixelRatio });
+  }
+};
+
+/** Clears the canvas and draws a page's pattern on it, seen through the viewport. */
+export const paintPaper = (context: CanvasRenderingContext2D, view: PaperView & { pixelRatio: number }): void => {
+  clearCanvas(context);
+  drawPaper(context, view);
+};
+
+/** Draws a scene over what the canvas holds: the background, then the strokes, in the viewport. */
+const drawScene = (context: CanvasRenderingContext2D, scene: InkScene): void => {
+  const { pixelRatio, viewport } = scene;
   const scale = pixelRatio * viewport.scale;
   context.setTransform(scale, 0, 0, scale, pixelRatio * viewport.left, pixelRatio * viewport.top);
   if (scene.background) {
@@ -37,6 +110,12 @@ export const paintScene = (context: CanvasRenderingContext2D, scene: InkScene): 
   scene.strokes.forEach((stroke) => {
     paintPath(context, { path: pathOf(stroke), stroke });
   });
+};
+
+/** Clears the canvas and draws a scene: the background, then the strokes, in the viewport. */
+export const paintScene = (context: CanvasRenderingContext2D, scene: InkScene): void => {
+  clearCanvas(context);
+  drawScene(context, scene);
 };
 
 /** Draws a stroke still under way: its outline changes with each point, so it is not kept. */
@@ -70,8 +149,14 @@ export const copyFrame = (video: HTMLVideoElement): InkBackground | undefined =>
   return { image: canvas, size };
 };
 
-/** A board's picture for the board list: its ink from the top left corner, as the board shows it, made smaller. */
-export const paintThumbnail = (canvas: HTMLCanvasElement, strokes: readonly Stroke[]): void => {
+/**
+ * A board's picture for the board list: its page's pattern and its ink from the top left corner, as the board shows
+ * them, made smaller.
+ */
+export const paintThumbnail = (
+  canvas: HTMLCanvasElement,
+  { paper, strokes }: { readonly paper: InkPaper; readonly strokes: readonly Stroke[] },
+): void => {
   canvas.width = THUMBNAIL_SIZE.width;
   canvas.height = THUMBNAIL_SIZE.height;
   const context = canvas.getContext('2d');
@@ -84,5 +169,8 @@ export const paintThumbnail = (canvas: HTMLCanvasElement, strokes: readonly Stro
     width: Math.max(extent.width, THUMBNAIL_MIN_EXTENT.width),
   };
   const { scale } = fitContain(content, THUMBNAIL_SIZE);
-  paintScene(context, { background: undefined, pixelRatio: 1, strokes, viewport: { left: 0, scale, top: 0 } });
+  const viewport = { left: 0, scale, top: 0 };
+  clearCanvas(context);
+  drawPaper(context, { paper, pixelRatio: 1, size: THUMBNAIL_SIZE, viewport });
+  drawScene(context, { background: undefined, pixelRatio: 1, strokes, viewport });
 };

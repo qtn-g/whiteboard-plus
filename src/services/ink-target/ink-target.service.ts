@@ -121,6 +121,7 @@ export const createInkTargetService = ({
     attach,
     bus,
     choose,
+    chooseBackground: (background) => driven()?.useBackground?.(background),
     current,
     offer,
     refresh,

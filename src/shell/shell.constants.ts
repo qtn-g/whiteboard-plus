@@ -34,6 +34,12 @@ export const DOCK_WIDTH_DOT: Readonly<Record<InkWidth, number>> = {
   thin: 8,
 };
 
+/**
+ * A background's picture in the dock's menu, in CSS pixels, and the zoom it shows the pattern at: as big as a finger,
+ * a writing row whole in it, the squares and staves as the design draws them.
+ */
+export const DOCK_BACKGROUND_THUMBNAIL = { height: 72, scale: 0.4, width: 112 } as const;
+
 /** The split view's slots, left to right; a pane past them is kept but not shown. */
 export const PANE_SLOTS = ['start', 'end'] as const;
 

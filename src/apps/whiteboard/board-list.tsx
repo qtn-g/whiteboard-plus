@@ -6,15 +6,15 @@ import { paintThumbnail } from '../../ink/ink-render';
 import { notifier } from '../../services/notifier/notifier.service';
 import styles from './board-list.css?inline';
 import { boardName, formatBoardDate } from './board-name';
-import { BOARD_CREATE_ICON_SIZE, BOARD_ICON, BOARD_REMOVE_ICON_SIZE } from './whiteboard.constants';
-import { numberSameNames } from './whiteboard.rules';
+import { BOARD_CREATE_ICON_SIZE, BOARD_ICON, BOARD_PAPER, BOARD_REMOVE_ICON_SIZE } from './whiteboard.constants';
+import { backgroundOf, numberSameNames } from './whiteboard.rules';
 
 import type { BoardListing, BoardPlace } from '../../types/boards.types';
 import type { Board, BoardId } from '../../types/storage.types';
 
 /**
- * The boards kept on this Mac, as tiles of one size: a new board first, then each board by its picture, its name and
- * when it changed. A tap on a tile opens it; the bin beside its name removes it, after asking. The board shown here
+ * The boards kept on this Mac, as tiles of one size: a new board first, then each board by its picture (its
+ * background behind its ink), its name and when it changed. A tap on a tile opens it; the bin beside its name removes it, after asking. The board shown here
  * and the one shown beside say so on their picture: the one beside cannot be opened twice, nor removed.
  */
 export class WbBoardList extends Jadis {
@@ -81,7 +81,7 @@ export class WbBoardList extends Jadis {
     const place = placeOf({ boardId: board.id, listing: this._listing });
     const name = boardName({ board, number });
     const thumbnail: HTMLCanvasElement = <canvas class="thumbnail" />;
-    paintThumbnail(thumbnail, board.strokes);
+    paintThumbnail(thumbnail, { paper: BOARD_PAPER[backgroundOf(board)], strokes: board.strokes });
     const badge = BOARD_PLACE_BADGE[place];
     const tile: HTMLElement = (
       <div class={`board ${place}`}>

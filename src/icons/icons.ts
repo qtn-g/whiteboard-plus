@@ -22,6 +22,7 @@ import {
   Redo2,
   RefreshCw,
   RotateCcw,
+  Rows3,
   ScreenShare,
   Snowflake,
   Square,
@@ -78,6 +79,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [TIMER_CONTROL_ICON.start]: Play,
   },
   {
+    [INK_ICON.background]: Rows3,
     [INK_ICON.clear]: Trash2,
     [INK_ICON.eraser]: Eraser,
     [INK_ICON.freeze]: Snowflake,
