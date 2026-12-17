@@ -72,7 +72,6 @@ export default defineTranslations(fr, {
     },
   },
   dock: {
-    apps: 'Anwendungen',
     label: 'Aktionen',
     language: 'Sprache',
     languageCurrent: 'Sprache: {name}',
@@ -119,7 +118,6 @@ export default defineTranslations(fr, {
     text: 'Was in diesem Bereich gezeichnet wurde, geht verloren. Das kann nicht rückgängig gemacht werden.',
   },
   pane: {
-    changeApp: 'Wechseln',
     changeAppHint: 'Eine andere Anwendung in diesem Bereich öffnen',
     close: 'Diesen Bereich schliessen',
   },

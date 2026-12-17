@@ -52,15 +52,44 @@
 }
 
 .identity {
-  display: flex;
-  align-items: center;
-  gap: var(--jl-space-3);
   min-width: 0;
-  padding: var(--jl-space-2) var(--jl-space-5) var(--jl-space-2) var(--jl-space-2);
-  border: 1px solid var(--jl-line);
+  pointer-events: auto;
+}
+
+/* The chip is a button: tapped, it opens the apps in its pane. */
+.identity::part(base) {
+  justify-content: flex-start;
+  gap: var(--jl-space-3);
+  height: auto;
+  min-width: 0;
+  padding: var(--jl-space-2) var(--jl-space-4) var(--jl-space-2) var(--jl-space-2);
+  border-color: var(--jl-line);
   border-radius: var(--wb-radius-rail);
   background: var(--jl-surface);
   color: var(--jl-text);
+  font-weight: inherit;
+  line-height: normal;
+  text-align: start;
+}
+
+.identity::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+/* The launcher's chip only names it: it is the apps already. */
+.identity::part(base):disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.identity::part(base):disabled:hover {
+  background: var(--jl-surface);
+}
+
+.chevron {
+  flex: none;
+  margin-left: var(--jl-space-1);
+  color: var(--jl-muted);
 }
 
 /* One pane: the app's icon on a black tile, as the app's mark. */
@@ -104,11 +133,10 @@
 }
 
 /* Two panes: a compact chip with the app's name, black on the focused pane. */
-:host(.split) .identity {
+:host(.split) .identity::part(base) {
   height: var(--wb-header-height);
-  box-sizing: border-box;
   gap: var(--jl-space-2);
-  padding: 0 var(--jl-space-4) 0 var(--jl-space-3);
+  padding: 0 var(--jl-space-3);
   border-radius: var(--wb-radius-control);
 }
 
@@ -129,10 +157,22 @@
   font-weight: 600;
 }
 
-:host(.split.focused) .identity {
+:host(.split.focused) .identity::part(base) {
   border-color: transparent;
   background: var(--jl-accent);
   color: var(--jl-on-accent);
+}
+
+:host(.split.focused) .identity::part(base):hover {
+  background: var(--jl-accent-strong);
+}
+
+:host(.split.focused) .identity::part(base):disabled:hover {
+  background: var(--jl-accent);
+}
+
+:host(.split.focused) .chevron {
+  color: inherit;
 }
 
 .actions {

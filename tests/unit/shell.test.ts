@@ -118,19 +118,41 @@ describe('wb-shell', () => {
     expect(panesOf(shell).some((pane) => pane.pane.get()?.id === closed?.id)).toBe(false);
   });
 
-  it('shows "change" on an app, not on the launcher, and opens the launcher in that pane', async () => {
+  it("opens the apps from an app's chip, in its own pane; the launcher's chip only names it", async () => {
     layout.split();
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
-    const [left] = layout.current().panes;
+    const [left, right] = layout.current().panes;
     layout.openApp(whiteboardApp.id, left?.id);
+    layout.openApp(whiteboardApp.id, right?.id);
     const pane = paneById(shell, left?.id);
-    expect(barButtonOf(pane, '.change-app')?.hidden).toBe(false);
+    const chip = barButtonOf(pane, '.identity');
+    const chevron = (): boolean => pane?.shadowRoot?.querySelector<HTMLElement>('.chevron')?.hidden === true;
+    expect([chip?.disabled.get(), chevron(), chip?.hint.get()]).toEqual([
+      false,
+      false,
+      'Ouvrir une autre application dans ce panneau',
+    ]);
 
-    barButtonOf(pane, '.change-app')?.events.emit('press');
+    chip?.events.emit('press');
+    await flush();
 
-    expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
-    expect(barButtonOf(pane, '.change-app')?.hidden).toBe(true);
+    expect(layout.current().panes.map((each) => each.appId)).toEqual([launcherApp.id, whiteboardApp.id]);
+    expect([chip?.disabled.get(), chevron()]).toEqual([true, true]);
+  });
+
+  it('opens the apps from the chip with one pane too, and the dock has no button for them', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(whiteboardApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [pane] = panesOf(shell);
+
+    barButtonOf(pane, '.identity')?.events.emit('press');
+    await flush();
+
+    expect(layout.current().panes.map((each) => each.appId)).toEqual([launcherApp.id]);
+    expect(dockButtonOf(shell, '.apps')).toBeFalsy();
   });
 
   it('closes a pane from its bar, keeping the other one, and offers no close with one pane', async () => {
@@ -284,7 +306,12 @@ describe('wb-shell', () => {
     await Jadis.settled();
     const [pane] = panesOf(shell);
     const openLauncher = async (): Promise<void> => {
-      dockButtonOf(shell, '.apps')?.events.emit('press');
+      barButtonOf(pane, '.identity')?.events.emit('press');
+      await flush();
+    };
+    // The shared screen alone on the board draws its own bar, with no chip: "Arrêter" closes it.
+    const stopShare = async (): Promise<void> => {
+      screenButtonOf(pane, '.stop')?.events.emit('press');
       await flush();
     };
     const draw = (surface: Element | null | undefined): void => {
@@ -309,9 +336,9 @@ describe('wb-shell', () => {
     const layer = appOf(pane)?.shadowRoot?.querySelector<WbInkLayer>('wb-ink-layer');
     draw(layer?.shadowRoot?.querySelector('wb-ink-surface'));
 
-    await openLauncher();
+    await stopShare();
     expect(layout.current().panes[0]?.appId).toBe(screenApp.id);
-    await openLauncher();
+    await stopShare();
     expect(ask).toHaveBeenCalledTimes(2);
     expect(ask.mock.calls.map(([question]) => question.heading)).toEqual([
       'Arrêter le partage ?',
@@ -376,22 +403,22 @@ describe('wb-shell', () => {
       expect(screenShare.current()).toBeUndefined();
     });
 
-    it('with "Changer" on the screen pane', async () => {
+    it("with the screen pane's chip", async () => {
       const { screen, shell } = await shareBesideBoard();
 
-      barButtonOf(paneById(shell, screen?.id), '.change-app')?.events.emit('press');
+      barButtonOf(paneById(shell, screen?.id), '.identity')?.events.emit('press');
       await flush();
 
       expect(layout.current().panes[1]?.appId).toBe(launcherApp.id);
       expect(screenShare.current()).toBeUndefined();
     });
 
-    it('with "Applications" in the dock, the screen alone on the board', async () => {
+    it('with "Arrêter", the screen alone on the board', async () => {
       const { screen, shell } = await shareBesideBoard();
       layout.unsplit(screen?.id ?? '');
       expect(screenShare.current()).toBeDefined();
 
-      dockButtonOf(shell, '.apps')?.events.emit('press');
+      screenButtonOf(paneById(shell, screen?.id), '.stop')?.events.emit('press');
       await flush();
 
       expect(layout.current().panes.map((pane) => pane.appId)).toEqual([launcherApp.id]);

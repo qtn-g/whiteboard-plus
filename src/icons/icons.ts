@@ -1,6 +1,7 @@
 import { registerIcons } from '@syware/jlib';
 import {
   ArrowLeftRight,
+  ChevronDown,
   Columns2,
   Download,
   Eraser,
@@ -34,8 +35,7 @@ import { SHELL_ICON } from '../shell/shell.constants';
 const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
   { [LAUNCHER_ICON]: LayoutGrid, [SCREEN_ICON]: ScreenShare, [WHITEBOARD_ICON]: Pen },
   {
-    // The dock's "Applications" and a pane's "Change" open the launcher: one picture, one name.
-    [SHELL_ICON.apps]: LayoutGrid,
+    [SHELL_ICON.changeApp]: ChevronDown,
     [SHELL_ICON.close]: X,
     [SHELL_ICON.share]: ScreenShare,
     [SHELL_ICON.split]: Columns2,

@@ -96,21 +96,19 @@ describe('wb-dock', () => {
   it('splits from one pane, then offers swap and full screen in place of split', async () => {
     layout.openApp(WHITEBOARD);
     const dock = await renderDock();
-    expect(['.split', '.swap', '.unsplit', '.apps'].map((selector) => buttonOf(dock, selector)?.hidden)).toEqual([
+    expect(['.split', '.swap', '.unsplit'].map((selector) => buttonOf(dock, selector)?.hidden)).toEqual([
       false,
       true,
       true,
-      false,
     ]);
 
     press(buttonOf(dock, '.split'));
 
     expect(layout.current().mode).toBe('split');
-    expect(['.split', '.swap', '.unsplit', '.apps'].map((selector) => buttonOf(dock, selector)?.hidden)).toEqual([
+    expect(['.split', '.swap', '.unsplit'].map((selector) => buttonOf(dock, selector)?.hidden)).toEqual([
       true,
       false,
       false,
-      true,
     ]);
     expect(nameOf(buttonOf(dock, '.unsplit'))).toBe('Plein écran');
   });
@@ -138,16 +136,11 @@ describe('wb-dock', () => {
     expect(layout.current().panes.map((pane) => pane.id)).toEqual(ids.toReversed());
   });
 
-  it('opens the launcher in the focused pane, and offers no "Applications" on the launcher', async () => {
-    const dock = await renderDock();
-    expect(buttonOf(dock, '.apps')?.hidden).toBe(true);
+  it("has no button for the apps: each pane's chip opens them", async () => {
     layout.openApp(WHITEBOARD);
-    expect(buttonOf(dock, '.apps')?.hidden).toBe(false);
+    const dock = await renderDock();
 
-    press(buttonOf(dock, '.apps'));
-    await flush();
-
-    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([LAUNCHER_APP_ID]);
+    expect(dock.shadowRoot?.querySelector('.apps')).toBeNull();
   });
 
   it('shares the screen at once after a first share, and shows it on the left beside the app in use', async () => {

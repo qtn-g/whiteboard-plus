@@ -20,7 +20,9 @@ macOS reports the board's touch as one mouse pointer.
 
 - [ ] Every button works with one tap of a finger: no double tap, no long press, no hover needed.
 - [ ] The dock sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
-      name, "Changer" and its close button sit in a chip at the top of the pane.
+      chip (its app's name, with an arrow) and its close button sit at the top of the pane.
+- [ ] Tap the chip "Tableau blanc ⌄": the apps show in that pane, alone or split. On the apps, the chip has no
+      arrow and a tap on it does nothing. The dock has no "Applications".
 - [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the dock stays on one row,
       whole on the screen, its buttons showing their icon alone. A message ("Écran partagé"…) shows above the dock,
       never over it.
@@ -30,7 +32,7 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] With a keyboard: Tab into the dock; the arrows go from button to button, past hidden or greyed ones, Home and
       End to the first and the last.
 - [ ] Split: the pane last tapped has a black outline, and the dock's tools draw in that pane only.
-- [ ] A narrow pane (the divider near an end): "Changer" and the other header buttons shrink to their icons.
+- [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons; the chip keeps its name.
 
 ## 3. Screen sharing
 
@@ -44,7 +46,7 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] "Autre fenêtre", then "Annuler" in the picker: the same window shows again, with no message.
 - [ ] "Arrêter" in the bar: the share stops, the whiteboard takes the whole board, and a message says "Partage
       arrêté" with "Partager à nouveau", which shares again.
-- [ ] Close the screen's pane another way ("Plein écran" on the other pane, "Applications"): the share stops too
+- [ ] Close the screen's pane another way ("Plein écran" on the other pane): the share stops too
       (the browser's sharing bar goes), with the same message.
 - [ ] Share the entire screen while the board mirrors the Mac: the mirror loop shows, as the tip warned.
 - [ ] The browser's own "Stop sharing": the frame and the dot go grey, the bar says "Partage arrêté" with "Fermer",
@@ -79,8 +81,7 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] "Autre fenêtre" with ink over the screen: it asks "Effacer le dessin ?" first; once another window is
       chosen, the ink is gone. Cancelled in the picker, the ink stays.
 - [ ] "Arrêter" with ink over the screen: it asks "Arrêter le partage ?"; "Continuer le partage" keeps both,
-      "Arrêter et effacer" stops the share and says so. The same with "Applications" or "Plein écran" on the other
-      pane.
+      "Arrêter et effacer" stops the share and says so. The same with "Plein écran" on the other pane.
 
 ## 6. Boards are kept
 

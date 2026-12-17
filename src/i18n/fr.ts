@@ -69,7 +69,6 @@ export default defineTranslations({
     },
   },
   dock: {
-    apps: 'Applications',
     label: 'Actions',
     language: 'Langue',
     languageCurrent: 'Langue : {name}',
@@ -116,7 +115,6 @@ export default defineTranslations({
     text: 'Ce qui est dessiné dans ce panneau sera perdu. Cela ne peut pas être annulé.',
   },
   pane: {
-    changeApp: 'Changer',
     changeAppHint: 'Ouvrir une autre application dans ce panneau',
     close: 'Fermer ce panneau',
   },

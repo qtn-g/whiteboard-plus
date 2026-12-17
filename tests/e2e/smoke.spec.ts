@@ -55,6 +55,20 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   await expect.poll(() => strokeCounts(page)).toEqual([0]);
 });
 
+test("opens the apps from the pane's chip, in place of the app", async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+
+  await page
+    .locator('wb-pane')
+    .getByRole('button', { name: /Tableau blanc/u })
+    .click();
+
+  await expect(page.getByText('Choisissez une application')).toBeVisible();
+  await expect(
+    page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Applications' }),
+  ).toHaveCount(0);
+});
+
 test('keeps a whiteboard drawing across a reload', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   // The whiteboard takes ink once its board is read.

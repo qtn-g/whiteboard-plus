@@ -3,9 +3,8 @@ import type { InkWidth } from '../types/ink.types';
 
 /** The icon names the shell's own buttons write. */
 export const SHELL_ICON = {
-  apps: 'layout-grid',
-  // The same picture as the dock's "Applications", registered once.
-  changeApp: 'layout-grid',
+  // The pane's chip opens the apps: its arrow says it does.
+  changeApp: 'chevron-down',
   close: 'x',
   share: 'screen-share',
   split: 'columns-2',
@@ -21,6 +20,9 @@ export const DOCK_LABELLED_ICON_SIZE = 26;
 
 /** An icon in a pane's header. */
 export const PANE_ICON_SIZE = 22;
+
+/** The arrow at the end of a pane's chip, a little smaller than its icon. */
+export const PANE_CHEVRON_SIZE = 20;
 
 /** Each width's dot in the dock, in CSS pixels: the line it draws, drawn bigger to be seen. */
 export const DOCK_WIDTH_DOT: Readonly<Record<InkWidth, number>> = {

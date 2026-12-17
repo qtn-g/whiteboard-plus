@@ -7,11 +7,10 @@ import { i18n } from '../i18n/i18n';
 import { INK_COLOR_ORDER, INK_COLORS, INK_ICON, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../ink/ink.constants';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
-import { openApp, showApp, unsplit } from '../services/layout/layout.rules';
+import { showApp, unsplit } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
 import { settings } from '../services/settings/settings.service';
-import { LAUNCHER_APP_ID } from '../shared.constants';
 import { nameButton, nameIconButton } from './button-name';
 import styles from './dock.css?inline';
 import { nextFocusIndex } from './dock-focus';
@@ -34,7 +33,7 @@ import type { LayoutState } from '../types/layout.types';
 
 /**
  * The one floating bar at the bottom of the board, with every action within a child's reach: the ink it drives
- * (tool, colour, width, undo, redo, clear), then sharing the screen, the split, the apps, and the language. It shows
+ * (tool, colour, width, undo, redo, clear), then sharing the screen, the split, and the language; each pane's chip opens the apps. It shows
  * only what applies now: no colours for the eraser, no ink controls without ink, swap and full screen once split,
  * "share" while nothing is shared; the share's own actions are in its window. Drawing on the shared screen, it says
  * so with "Écran" at its start, offers freeze and save, and its layout buttons show their icon alone.
@@ -62,7 +61,6 @@ export class WbDock extends Jadis {
   private readonly _widths = new Map<InkWidth, HTMLButtonElement>();
 
   private readonly _refs = this.useRefs((ref) => ({
-    apps: ref<JlButton>('.apps'),
     clear: ref<JlButton>('.clear'),
     colors: ref<HTMLFieldSetElement>('.colors'),
     dock: ref<HTMLDivElement>('.dock'),
@@ -144,11 +142,6 @@ export class WbDock extends Jadis {
               className: 'unsplit',
               icon: SHELL_ICON.unsplit,
               onPress: () => void this.unsplit(),
-            })}
-            {this.createLabelledButton({
-              className: 'apps',
-              icon: SHELL_ICON.apps,
-              onPress: () => void this.openLauncher(),
             })}
           </div>
           <span class="separator" aria-hidden="true" />
@@ -293,16 +286,6 @@ export class WbDock extends Jadis {
     layout.unsplit(keep);
   }
 
-  /** The launcher in the focused pane: the app's ink goes with it, so a pane with ink asks first. */
-  private async openLauncher(): Promise<void> {
-    const request = { appId: LAUNCHER_APP_ID, paneId: layout.current().focusedPaneId };
-    const change: LayoutChange = (state) => openApp(state, request);
-    if (inkGuard.losesInk(change) && !(await inkGuard.askBefore(change))) {
-      return;
-    }
-    layout.openApp(request.appId, request.paneId);
-  }
-
   /** The language for every text, now and at the next visit. */
   private chooseLocale(locale: AppLocale): void {
     settings.set('locale', locale);
@@ -311,12 +294,10 @@ export class WbDock extends Jadis {
 
   private drawLayout(state: LayoutState): void {
     const isSplit = state.mode === 'split';
-    const { apps, split, swap, unsplit: toSingle } = this._refs;
+    const { split, swap, unsplit: toSingle } = this._refs;
     split.hidden = isSplit;
     swap.hidden = !isSplit;
     toSingle.hidden = !isSplit;
-    // Split, each pane's header has "Change" for its own app; and the launcher is no app to change.
-    apps.hidden = isSplit || showsLauncher(state);
   }
 
   private drawSharing(isSharing: boolean): void {
@@ -387,16 +368,12 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.share, i18n.t('dock.share'));
     nameIconButton(this._refs.split, i18n.t('dock.split'));
     nameIconButton(this._refs.unsplit, i18n.t('dock.unsplit'));
-    nameIconButton(this._refs.apps, i18n.t('dock.apps'));
     this._refs.screenChipName.textContent = i18n.t('dock.screen');
     languageCode.textContent = LOCALE_LABEL[i18n.locale];
     nameButton(this._refs.languageButton, i18n.t('dock.languageCurrent', { name: LOCALE_NAME[i18n.locale] }));
     language.label.set(i18n.t('dock.language'));
   }
 }
-
-const showsLauncher = (state: LayoutState): boolean =>
-  state.panes.some((pane) => pane.id === state.focusedPaneId && pane.appId === LAUNCHER_APP_ID);
 
 const isDisabled = (control: HTMLElement): boolean =>
   (control instanceof HTMLButtonElement && control.disabled) || (control instanceof JlButton && control.disabled.get());

@@ -13,7 +13,7 @@ import { screenShare } from '../services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
 import { nameButton, nameIconButton } from './button-name';
 import styles from './pane.css?inline';
-import { PANE_ICON_SIZE, SHELL_ICON } from './shell.constants';
+import { PANE_CHEVRON_SIZE, PANE_ICON_SIZE, SHELL_ICON } from './shell.constants';
 
 import type { PaneHeading } from '../types/app.types';
 import type { LayoutChange } from '../types/ink-guard.types';
@@ -26,9 +26,9 @@ import type { InkAttachment } from '../types/pane.types';
 const NO_HEADING: PaneHeading = { action: undefined, drawsOwnBar: false, status: '', subject: '' };
 
 /**
- * One pane: the app it shows, and over its top a header: the app's name and what it shows, the app's own action, and
- * once split, "change app" and "close". An app that draws its own bar, as the shared screen's window does, has no
- * header. The pane focused last that has ink gives it to the dock.
+ * One pane: the app it shows, and over its top a header: a chip with the app's name and what it shows, which opens the
+ * apps; the app's own action; and once split, "close". An app that draws its own bar, as the shared screen's window
+ * does, has no header. The pane focused last that has ink gives it to the dock.
  */
 export class WbPane extends Jadis {
   static readonly selector = 'wb-pane';
@@ -61,11 +61,11 @@ export class WbPane extends Jadis {
     appAction: ref<JlButton>('.app-action'),
     appActionIcon: ref<JlIcon>('.app-action jl-icon'),
     appTitle: ref('.app-title'),
-    changeApp: ref<JlButton>('.change-app'),
+    chevron: ref<JlIcon>('.chevron'),
     close: ref<JlButton>('.close'),
     header: ref<HTMLDivElement>('.header'),
-    icon: ref<JlIcon>('.identity jl-icon'),
-    identity: ref<HTMLDivElement>('.identity'),
+    icon: ref<JlIcon>('.tile jl-icon'),
+    identity: ref<JlButton>('.identity'),
     status: ref('.status'),
     subject: ref('.subject'),
   }));
@@ -80,7 +80,7 @@ export class WbPane extends Jadis {
       <div class="frame">
         <div class="app" />
         <div class="header">
-          <div class="identity">
+          <JlButton class="identity" onPress={() => void this.changeApp()}>
             <span class="tile">
               <JlIcon size={PANE_ICON_SIZE} />
             </span>
@@ -88,15 +88,12 @@ export class WbPane extends Jadis {
               <span class="app-title" />
               <span class="subject" />
             </span>
-          </div>
+            <JlIcon class="chevron" name={SHELL_ICON.changeApp} size={PANE_CHEVRON_SIZE} />
+          </JlButton>
           <div class="actions">
             <span class="status" />
             <JlButton class="app-action" onPress={() => this._heading.get().action?.run()}>
               <JlIcon size={PANE_ICON_SIZE} />
-              <span class="name wide" />
-            </JlButton>
-            <JlButton class="change-app" onPress={() => void this.changeApp()}>
-              <JlIcon name={SHELL_ICON.changeApp} size={PANE_ICON_SIZE} />
               <span class="name wide" />
             </JlButton>
             <JlButton class="close" onPress={() => void this.close()}>
@@ -146,7 +143,10 @@ export class WbPane extends Jadis {
     this.mountApp(pane);
     const app = findAppOrLauncher(pane.appId);
     this._refs.icon.name.set(app.icon);
-    this.drawSplit(this.split.get());
+    // The launcher is the apps already: its chip only names it.
+    const isLauncher = pane.appId === LAUNCHER_APP_ID;
+    this._refs.identity.disabled.set(isLauncher);
+    this._refs.chevron.hidden = isLauncher;
     this.writeTexts();
   }
 
@@ -191,11 +191,8 @@ export class WbPane extends Jadis {
   }
 
   private drawSplit(split: boolean): void {
-    const app = this.pane.get();
     this.toggleClass('split', split);
     this._refs.close.hidden = !split;
-    // One pane: the dock's "Applications" changes its app.
-    this._refs.changeApp.hidden = !split || app === undefined || app.appId === LAUNCHER_APP_ID;
   }
 
   private drawHeading(heading: PaneHeading): void {
@@ -243,8 +240,7 @@ export class WbPane extends Jadis {
   private writeTexts(): void {
     const pane = this.pane.get();
     this._refs.appTitle.textContent = pane ? i18n.t(findAppOrLauncher(pane.appId).titleKey) : '';
-    nameButton(this._refs.changeApp, i18n.t('pane.changeApp'));
-    this._refs.changeApp.hint.set(i18n.t('pane.changeAppHint'));
+    this._refs.identity.hint.set(i18n.t('pane.changeAppHint'));
     nameIconButton(this._refs.close, i18n.t('pane.close'));
   }
 
