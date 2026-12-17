@@ -1,0 +1,16 @@
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--jl-bg);
+  color: var(--jl-text);
+  font-family: var(--jl-font-sans);
+  font-size: var(--jl-font-md);
+  /* A finger dragging on the board must not select the page's text. */
+  -webkit-user-select: none;
+  user-select: none;
+}
