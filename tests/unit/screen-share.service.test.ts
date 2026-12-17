@@ -1,46 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createScreenShareService } from '../../src/services/screen-share/screen-share.service';
+import { fakeDevices, refusing, sharing } from './support/fake-capture';
 
-import type { DisplayCapture, ScreenCaptureOptions, ScreenShareService } from '../../src/types/screen-share.types';
-
-/** A captured track: `end()` does what the browser's "Stop sharing" does. */
-class FakeTrack extends EventTarget {
-  isStopped = false;
-
-  stop(): void {
-    this.isStopped = true;
-  }
-
-  end(): void {
-    this.dispatchEvent(new Event('ended'));
-  }
-}
-
-class FakeStream {
-  readonly track = new FakeTrack();
-
-  getTracks(): readonly FakeTrack[] {
-    return [this.track];
-  }
-}
-
-type Capture = (options: ScreenCaptureOptions) => Promise<FakeStream>;
-
-const fakeDevices = (
-  capture: Capture,
-  supported: MediaTrackSupportedConstraints = { displaySurface: true },
-): DisplayCapture<FakeStream> & { readonly getDisplayMedia: ReturnType<typeof vi.fn<Capture>> } => ({
-  getDisplayMedia: vi.fn<Capture>(capture),
-  getSupportedConstraints: () => supported,
-});
-
-const sharing = (): Capture => () => Promise.resolve(new FakeStream());
-
-const refusing =
-  (name: string): Capture =>
-  () =>
-    Promise.reject(new DOMException('Refused', name));
+import type { ScreenShareService } from '../../src/types/screen-share.types';
+import type { FakeStream } from './support/fake-capture';
 
 describe('screen-share service', () => {
   let controller = new AbortController();
@@ -65,7 +29,7 @@ describe('screen-share service', () => {
   };
 
   it('captures a window without sound or its own tab, and announces it', async () => {
-    const devices = fakeDevices(sharing());
+    const devices = fakeDevices(sharing);
     const service = createScreenShareService(() => devices);
     const heard = listen(service);
 
@@ -83,7 +47,7 @@ describe('screen-share service', () => {
   });
 
   it('asks for any video where the browser cannot choose the surface', async () => {
-    const devices = fakeDevices(sharing(), {});
+    const devices = fakeDevices(sharing, {});
     const service = createScreenShareService(() => devices);
 
     await service.start();
@@ -92,7 +56,7 @@ describe('screen-share service', () => {
   });
 
   it('never captures twice: a start while sharing, or while a capture is under way, gives the same stream', async () => {
-    const devices = fakeDevices(sharing());
+    const devices = fakeDevices(sharing);
     const service = createScreenShareService(() => devices);
 
     const [first, second] = await Promise.all([service.start(), service.start()]);
@@ -104,7 +68,7 @@ describe('screen-share service', () => {
   });
 
   it('ends when the browser stops the capture, and stops its tracks', async () => {
-    const service = createScreenShareService(() => fakeDevices(sharing()));
+    const service = createScreenShareService(() => fakeDevices(sharing));
     const heard = listen(service);
     await service.start();
     const stream = service.current();
@@ -117,7 +81,7 @@ describe('screen-share service', () => {
   });
 
   it('stops once, and hears nothing more from the stopped tracks', async () => {
-    const service = createScreenShareService(() => fakeDevices(sharing()));
+    const service = createScreenShareService(() => fakeDevices(sharing));
     const heard = listen(service);
     await service.start();
     const stream = service.current();
@@ -131,7 +95,7 @@ describe('screen-share service', () => {
   });
 
   it('captures again after a stop', async () => {
-    const devices = fakeDevices(sharing());
+    const devices = fakeDevices(sharing);
     const service = createScreenShareService(() => devices);
     await service.start();
     service.stop();
@@ -166,7 +130,7 @@ describe('screen-share service', () => {
     const service = createScreenShareService(() => devices);
 
     expect(await service.start()).toEqual({ error: 'failed', ok: false });
-    devices.getDisplayMedia.mockImplementation(sharing());
+    devices.getDisplayMedia.mockImplementation(sharing);
     expect((await service.start()).ok).toBe(true);
   });
 
