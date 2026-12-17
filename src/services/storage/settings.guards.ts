@@ -1,3 +1,4 @@
+import { MS_PER_MINUTE, TIMER_MINUTES, TIMER_MODES } from '../../apps/timer/timer.constants';
 import {
   DEFAULT_INK_SETTINGS,
   INK_COLOR_ORDER,
@@ -10,6 +11,7 @@ import { LAYOUT_RATIO } from '../layout/layout.constants';
 import type { InkColor, InkSettings } from '../../types/ink.types';
 import type { LayoutState, Pane } from '../../types/layout.types';
 import type { SettingGuards, Settings } from '../../types/storage.types';
+import type { CountdownState, StopwatchState, TimerState } from '../../types/timer.types';
 
 // What the database gives back is checked before the app uses it: an older version, or a broken write, may have left
 // something else.
@@ -69,10 +71,72 @@ const isBoardOfPane = (value: unknown): value is Settings['boardOfPane'] =>
 
 const isLocale = (value: unknown): value is string => typeof value === 'string';
 
+const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+
+const isWholeMinutes = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= TIMER_MINUTES.min && value <= TIMER_MINUTES.max;
+
+const isDuration = (value: unknown): value is number => isTime(value) && isWholeMinutes(value / MS_PER_MINUTE);
+
+/** Whether a value names one of a mapper's keys: a status, a mode. */
+const isKeyOf = <K extends string>(map: Readonly<Record<K, unknown>>, value: unknown): value is K =>
+  typeof value === 'string' && Object.hasOwn(map, value);
+
+const IS_COUNTDOWN_OF_STATUS: Readonly<
+  Record<CountdownState['status'], (value: Readonly<Record<string, unknown>>) => boolean>
+> = {
+  idle: () => true,
+  paused: ({ durationMs, remainingMs }) =>
+    isTime(remainingMs) && isTime(durationMs) && remainingMs >= 0 && remainingMs <= durationMs,
+  running: ({ endsAt }) => isTime(endsAt),
+};
+
+const isCountdownState = (value: unknown): value is CountdownState =>
+  isRecord(value) &&
+  isKeyOf(IS_COUNTDOWN_OF_STATUS, value.status) &&
+  isDuration(value.durationMs) &&
+  IS_COUNTDOWN_OF_STATUS[value.status](value);
+
+const IS_STOPWATCH_OF_STATUS: Readonly<
+  Record<StopwatchState['status'], (value: Readonly<Record<string, unknown>>) => boolean>
+> = {
+  idle: () => true,
+  paused: ({ elapsedMs }) => isTime(elapsedMs) && elapsedMs >= 0,
+  running: ({ startedAt }) => isTime(startedAt),
+};
+
+const isStopwatchState = (value: unknown): value is StopwatchState =>
+  isRecord(value) && isKeyOf(IS_STOPWATCH_OF_STATUS, value.status) && IS_STOPWATCH_OF_STATUS[value.status](value);
+
+/**
+ * One pane's timer, whole: a mode the app has, a countdown of whole minutes from 1 to 99 with its times, a stopwatch
+ * with its own, and the stepper's minutes. Anything else, and the pane's timer opens idle on the countdown.
+ */
+export const isTimerState = (value: unknown): value is TimerState =>
+  isRecord(value) &&
+  isOneOf(TIMER_MODES, value.mode) &&
+  isCountdownState(value.countdown) &&
+  isStopwatchState(value.stopwatch) &&
+  isWholeMinutes(value.customMinutes);
+
+const isTimerOfPane = (value: unknown): value is Settings['timerOfPane'] =>
+  isRecord(value) && Object.values(value).every(isTimerState);
+
+/**
+ * The panes' timers that can be read: a broken one is left out, so its pane opens idle, and the other panes keep
+ * theirs. Anything but a record is left for the guard to refuse.
+ */
+export const withReadableTimers = (value: unknown): unknown =>
+  isRecord(value) ? Object.fromEntries(Object.entries(value).filter(([, timer]) => isTimerState(timer))) : value;
+
+const isTimerSound = (value: unknown): value is boolean => typeof value === 'boolean';
+
 export const SETTING_GUARDS: SettingGuards = {
   boardOfPane: isBoardOfPane,
   ink: isInkSettings,
   layout: isLayoutState,
   locale: isLocale,
   recentColors: isRecentColors,
+  timerOfPane: isTimerOfPane,
+  timerSound: isTimerSound,
 };

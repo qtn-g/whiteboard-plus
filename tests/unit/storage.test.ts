@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_TIMER_STATE } from '../../src/apps/timer/timer.constants';
 import { createSettingsService } from '../../src/services/settings/settings.service';
 import { createBoardRepository } from '../../src/services/storage/board.repository';
 import { WbDatabase } from '../../src/services/storage/database';
@@ -94,8 +95,44 @@ describe('settings repository', () => {
 
     expect(read).toEqual({
       ok: true,
-      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined, recentColors: undefined },
+      value: {
+        boardOfPane: undefined,
+        ink: undefined,
+        layout: undefined,
+        locale: undefined,
+        recentColors: undefined,
+        timerOfPane: undefined,
+        timerSound: undefined,
+      },
     });
+  });
+
+  it("drops a broken timer, so its pane opens idle on the countdown, and keeps the other panes' timers", async () => {
+    const database = openDatabase();
+    await database.settings.put({
+      key: 'timerOfPane',
+      value: {
+        'pane-1': { countdown: { durationMs: -1, status: 'running' }, mode: 'countdown' },
+        'pane-2': DEFAULT_TIMER_STATE,
+      },
+    });
+    await database.settings.put({ key: 'timerSound', value: 'loud' });
+
+    const read = await createSettingsRepository(database).readAll();
+
+    expect(read.ok && [read.value.timerOfPane, read.value.timerSound]).toEqual([
+      { 'pane-2': DEFAULT_TIMER_STATE },
+      undefined,
+    ]);
+  });
+
+  it('drops timers kept as anything but one per pane', async () => {
+    const database = openDatabase();
+    await database.settings.put({ key: 'timerOfPane', value: 'running' });
+
+    const read = await createSettingsRepository(database).readAll();
+
+    expect(read.ok && read.value.timerOfPane).toBeUndefined();
   });
 
   it('keeps the tool and width chosen with a colour the dock no longer has', async () => {

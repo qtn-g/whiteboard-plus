@@ -122,20 +122,51 @@ Zoom, on the whiteboard only:
 - [ ] Remove a board with the bin beside its name: it asks first, and it is gone after a reload.
 - [ ] The tool, colour and width chosen last, and the two colours beside the menu, are the same after a reload.
 
-## 7. Languages
+## 7. The timer
+
+- [ ] "Minuteur" on the apps, with its icon and "Compte à rebours, chronomètre, horloge.": one tap opens it in that
+      pane; split, it opens beside the app in use.
+- [ ] Readable from the back: the timer full screen on the board, "10" in the durations. From the back of the room,
+      the digits and "sur 10 minutes" read without stepping closer, and the black ring empties as time passes.
+- [ ] Beside the whiteboard: split, the timer in one pane, the whiteboard in the other, the divider at 50 %, then
+      near either end. The digits stay whole on one line, never cut; a very narrow pane scrolls, its buttons show
+      their icon alone. Drawing on the whiteboard does not stop the countdown.
+- [ ] Every control is one tap of a finger: the modes, the durations, "Pause" then "Reprendre", "+1 min" (the time
+      left and "sur N minutes" grow), "Recommencer", "Autre" then − and + and "Démarrer". No keyboard needed.
+- [ ] Reload while running: start "5", wait a minute, reload (Cmd-R). The countdown shows the right time and goes
+      on. Pause it, reload: still paused on the same time. Swap the panes, split, full screen: the time is right.
+- [ ] Leave it in a background tab or behind another window for two minutes: back, the time is right at once.
+- [ ] The chime on the board's speakers: the Mac's sound out through the board (HDMI or USB-C), "1 min", wait. A soft
+      chime plays once, heard at the back of the room; the digits say 0:00 and "Temps écoulé", the ring is empty, and
+      it stays so until a duration, "Recommencer" or "+1 min" ("+1 min" starts a new minute).
+- [ ] Hidden for long: start "10", then cover the browser's window whole (Keynote or a video full screen) or open
+      another tab, and wait. The chime plays at 0:00, not up to a minute late.
+- [ ] Reload while "5" runs, then touch nothing: in the installed app, the chime plays at the end. In a browser tab
+      that refuses it, one tap anywhere in the timer (a mode, the pane) is enough for the chime to play.
+- [ ] Close the Mac's lid while "1 min" runs, open it two minutes later: "Temps écoulé", with no sound.
+- [ ] "Son" off: the end shows "Temps écoulé" with no sound. Still off after a reload.
+- [ ] Start "1 min", quit the browser, open it again two minutes later: "Temps écoulé", with no sound.
+- [ ] Start "3", go to "Chronomètre" and "Horloge" and back: the countdown went on, and chimed at its end. The
+      stopwatch counts, pauses and resets ("1:00:00" after an hour); the clock shows "14:05", 24 hours, no seconds.
+- [ ] The pane's header says "Minuteur · 10 min", "Chronomètre" or "Horloge".
+- [ ] macOS "Reduce motion" on (Accessibility → Display): at the end, nothing blinks.
+- [ ] "Deutsch": "Timer", "Stoppuhr", "Uhr", "von 10 Minuten", "Zeit abgelaufen", "Timer · 10 Min.", with no reload.
+- [ ] Close the timer's pane: nothing asks first. Open the timer again: a new countdown, not started.
+
+## 8. Languages
 
 - [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. "Deutsch", then "Français": French again.
 
-## 8. Without internet
+## 9. Without internet
 
 - [ ] Open Whiteboard+ once with internet, then turn Wi-Fi off and quit the browser.
-- [ ] Open it again: it starts, in both languages, and shares the screen and draws as before.
+- [ ] Open it again: it starts, in both languages, and shares the screen, draws and runs the timer as before.
 - [ ] Build a new version and serve it with internet back: "Nouvelle version disponible" shows and stays.
       Nothing reloads until "Mettre à jour" is tapped.
 
-## 9. A whole lesson
+## 10. A whole lesson
 
 - [ ] 45 minutes of use: switching apps, sharing, drawing, freezing, saving. Nothing slows down, nothing is lost.
