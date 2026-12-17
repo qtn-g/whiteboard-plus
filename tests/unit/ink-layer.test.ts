@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { fileStamp } from '../../src/ink/ink-download';
 import { WbInkLayer } from '../../src/ink/ink-layer';
+import { pointer } from './support/pointer';
 
 import type { JlButton } from '@syware/jlib';
 import type { WbInkSurface } from '../../src/ink/ink-surface';
@@ -83,14 +84,13 @@ describe('wb-ink-layer', () => {
     expect(surface?.background.get()).toBeUndefined();
   });
 
-  it('saves the frame and the ink as a PNG, at the screen’s own size, named by the date', async () => {
+  it('saves the frame and the ink as a PNG within the tap, at the screen’s own size, named by the date', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 17, 14, 30), toFake: ['Date'] });
     const sizes: number[][] = [];
-    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function toBlob(this: HTMLCanvasElement, done) {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockImplementation(function toDataURL(this: HTMLCanvasElement) {
       sizes.push([this.width, this.height]);
-      done(new Blob(['png'], { type: 'image/png' }));
+      return 'data:image/png;base64,';
     });
-    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:ink', revokeObjectURL: vi.fn() }));
     const saved: string[] = [];
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) {
       saved.push(this.download);
@@ -99,9 +99,79 @@ describe('wb-ink-layer', () => {
 
     press('.save');
 
+    // Synchronous: Safari downloads only from within the tap.
     expect(sizes).toEqual([[1600, 900]]);
     expect(saved).toEqual(['Whiteboard+ 2026-12-17 14.30.png']);
     vi.useRealTimers();
+  });
+
+  it('keeps the ink on the same picture when the screen is captured at twice its pixels', async () => {
+    const size = { height: 900, width: 1600 };
+    const video = videoOf(size);
+    const { surface } = await renderLayer(video);
+    const canvas = surface?.shadowRoot?.querySelector('.live');
+    if (!canvas) {
+      throw new Error('No canvas to draw on.');
+    }
+    // jsdom lays nothing out: the surface is 0 × 0, so its ink lands in the picture's own pixels from (0, 0).
+    pointer(canvas).down([100, 50]);
+    pointer(canvas).up([100, 50]);
+    const before = surface?.strokes()[0];
+
+    Object.assign(size, { height: 1800, width: 3200 });
+    video.dispatchEvent(new Event('resize'));
+
+    expect(surface?.strokes()[0]?.points).toEqual(before?.points.map(([x, y]) => [x * 2, y * 2]));
+    expect(surface?.strokes()[0]?.size).toBe((before?.size ?? 0) * 2);
+  });
+
+  it('leaves the ink alone when the screen changes shape: another picture', async () => {
+    const size = { height: 900, width: 1600 };
+    const video = videoOf(size);
+    const { surface } = await renderLayer(video);
+    const canvas = surface?.shadowRoot?.querySelector('.live');
+    if (!canvas) {
+      throw new Error('No canvas to draw on.');
+    }
+    pointer(canvas).down([100, 50]);
+    pointer(canvas).up([100, 50]);
+    const before = surface?.strokes();
+
+    Object.assign(size, { height: 900, width: 1200 });
+    video.dispatchEvent(new Event('resize'));
+
+    expect(surface?.strokes()).toBe(before);
+  });
+
+  it('masks the live screen around a frozen frame', async () => {
+    const { press, surface } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+
+    press('.freeze');
+    expect(surface?.classList.contains('frozen')).toBe(true);
+    press('.freeze');
+    expect(surface?.classList.contains('frozen')).toBe(false);
+  });
+
+  it('lets the app take the taps while there is nothing to draw on and nothing drawn', async () => {
+    const size = { height: 0, width: 0 };
+    const video = videoOf(size);
+    const { layer } = await renderLayer(video);
+    expect(layer.classList.contains('idle')).toBe(true);
+    expect(layer.hasInk()).toBe(false);
+
+    Object.assign(size, { height: 900, width: 1600 });
+    video.dispatchEvent(new Event('loadedmetadata'));
+
+    expect(layer.classList.contains('idle')).toBe(false);
+  });
+
+  it('holds ink once something is drawn, or a frame frozen', async () => {
+    const { layer, press } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    expect(layer.hasInk()).toBe(false);
+
+    press('.freeze');
+
+    expect(layer.hasInk()).toBe(true);
   });
 });
 

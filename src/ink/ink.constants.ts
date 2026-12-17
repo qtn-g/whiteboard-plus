@@ -82,5 +82,8 @@ export const INK_ICON = {
   unfreeze: 'play',
 } as const;
 
-/** How long a saved image's address lives, in milliseconds: long enough for the browser to start the download. */
-export const DOWNLOAD_URL_LIFETIME = 60_000;
+/**
+ * How far two shapes may differ and still be one picture at two pixel densities: captures round their sizes, so a
+ * 1441 × 901 window captured on a Retina screen is not exactly twice its size on the board.
+ */
+export const SAME_SHAPE_TOLERANCE = 0.01;

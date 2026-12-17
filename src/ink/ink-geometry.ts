@@ -1,6 +1,6 @@
 import { getStroke } from 'perfect-freehand';
 
-import { STROKE_OPTIONS } from './ink.constants';
+import { SAME_SHAPE_TOLERANCE, STROKE_OPTIONS } from './ink.constants';
 
 import type { InkPoint, InkSize, InkTarget, InkViewport, Stroke } from '../types/ink.types';
 
@@ -27,6 +27,26 @@ export const toInk = (viewport: InkViewport, point: InkPoint): InkPoint => [
 ];
 
 export const distance = (a: InkPoint, b: InkPoint): number => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+/**
+ * How much the ink's units grew from one content size to the next, when the content kept its shape: the same screen
+ * captured at another pixel density. None when nothing changed, or when the shape did and the picture is another one.
+ */
+export const rescaleFactor = (from: InkSize, to: InkSize): number | undefined => {
+  const factor = to.width / from.width;
+  const isSameShape = Math.abs(to.height / from.height / factor - 1) <= SAME_SHAPE_TOLERANCE;
+  if (!(Number.isFinite(factor) && factor > 0 && factor !== 1 && isSameShape)) {
+    return undefined;
+  }
+  return factor;
+};
+
+/** A stroke drawn in units `factor` times bigger: a new stroke, as strokes never change. */
+export const scaleStroke = (stroke: Stroke, factor: number): Stroke => ({
+  ...stroke,
+  points: stroke.points.map(([x, y]) => [x * factor, y * factor]),
+  size: stroke.size * factor,
+});
 
 const distanceToSegment = (point: InkPoint, [start, end]: readonly [InkPoint, InkPoint]): number => {
   const dx = end[0] - start[0];

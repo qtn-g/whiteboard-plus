@@ -89,3 +89,8 @@ export type InkFrameMode = 'none' | 'unavailable' | 'live' | 'frozen';
 export interface InkFrameSource {
   inkFrame(): HTMLVideoElement;
 }
+
+/** An app or a layer that holds ink: leaving it would lose what was drawn. */
+export interface InkHolder {
+  hasInk(): boolean;
+}

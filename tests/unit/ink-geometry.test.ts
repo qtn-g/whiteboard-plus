@@ -4,6 +4,8 @@ import {
   fitContain,
   IDENTITY_VIEWPORT,
   outlinePath,
+  rescaleFactor,
+  scaleStroke,
   strokeHits,
   strokeOutline,
   toInk,
@@ -90,5 +92,42 @@ describe('outline', () => {
         [2, 2],
       ]),
     ).toBe('');
+  });
+});
+
+describe('rescaleFactor', () => {
+  it('gives how much the units grew when the picture kept its shape', () => {
+    expect(rescaleFactor({ height: 900, width: 1600 }, { height: 1800, width: 3200 })).toBe(2);
+    expect(rescaleFactor({ height: 901, width: 1441 }, { height: 1802, width: 2880 })).toBeCloseTo(2880 / 1441);
+  });
+
+  it('gives nothing when nothing changed, or when the shape did', () => {
+    expect(rescaleFactor({ height: 900, width: 1600 }, { height: 900, width: 1600 })).toBeUndefined();
+    expect(rescaleFactor({ height: 900, width: 1600 }, { height: 900, width: 1200 })).toBeUndefined();
+    expect(rescaleFactor({ height: 0, width: 0 }, { height: 900, width: 1600 })).toBeUndefined();
+  });
+});
+
+describe('scaleStroke', () => {
+  it('scales the points and the size, in a new stroke', () => {
+    const stroke: Stroke = {
+      color: '#000',
+      points: [
+        [1, 2],
+        [3, 4],
+      ],
+      size: 6,
+      tool: 'pen',
+    };
+
+    expect(scaleStroke(stroke, 0.5)).toEqual({
+      ...stroke,
+      points: [
+        [0.5, 1],
+        [1.5, 2],
+      ],
+      size: 3,
+    });
+    expect(stroke.size).toBe(6);
   });
 });

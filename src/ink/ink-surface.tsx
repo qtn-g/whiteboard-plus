@@ -3,7 +3,7 @@ import { Jadis } from '@jadis/core';
 import { DEFAULT_INK_SETTINGS } from './ink.constants';
 import { fitContain, IDENTITY_VIEWPORT, toInk } from './ink-geometry';
 import { extendGesture, finishGesture, startGesture, visibleStrokes } from './ink-gesture';
-import { clear, createHistory, redo, undo } from './ink-history';
+import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
 import { paintLiveStroke, paintScene } from './ink-render';
 import styles from './ink-surface.css?inline';
 
@@ -101,6 +101,13 @@ export class WbInkSurface extends Jadis {
 
   clear(): void {
     this._history.set(clear(this._history.get()));
+  }
+
+  /** The ink's units change size, such as a shared screen captured at twice its pixels: the ink stays where it was. */
+  rescale(factor: number): void {
+    this.endGesture();
+    this._history.set(scaleHistory(this._history.get(), factor));
+    this.paintLive();
   }
 
   /**

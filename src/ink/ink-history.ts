@@ -1,4 +1,5 @@
 import { INK_HISTORY_LIMIT } from './ink.constants';
+import { scaleStroke } from './ink-geometry';
 
 import type { InkHistory, Stroke } from '../types/ink.types';
 
@@ -35,3 +36,22 @@ export const clear = (history: InkHistory): InkHistory =>
 export const canUndo = (history: InkHistory): boolean => history.past.length > 0;
 
 export const canRedo = (history: InkHistory): boolean => history.future.length > 0;
+
+/**
+ * Every step of the history in units `factor` times bigger, undo and redo included. A stroke kept by several steps
+ * stays one stroke, so erasing and undoing still find it.
+ */
+export const scaleHistory = (history: InkHistory, factor: number): InkHistory => {
+  const scaled = new Map<Stroke, Stroke>();
+  const scale = (strokes: readonly Stroke[]): readonly Stroke[] =>
+    strokes.map((stroke) => {
+      const known = scaled.get(stroke);
+      if (known) {
+        return known;
+      }
+      const next = scaleStroke(stroke, factor);
+      scaled.set(stroke, next);
+      return next;
+    });
+  return { future: history.future.map(scale), past: history.past.map(scale), strokes: scale(history.strokes) };
+};

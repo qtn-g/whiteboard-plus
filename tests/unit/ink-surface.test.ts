@@ -175,6 +175,19 @@ describe('wb-ink-surface', () => {
     vi.unstubAllGlobals();
   });
 
+  it('scales the whole history, a stroke kept by several steps staying one stroke', async () => {
+    const { canvas, surface } = await renderSurface();
+    pointer(canvas).down([10, 20]);
+    pointer(canvas).up([10, 20]);
+    pointer(canvas).down([30, 40]);
+    pointer(canvas).up([30, 40]);
+
+    surface.rescale(2);
+    surface.undo();
+
+    expect(surface.strokes().map((stroke) => stroke.points)).toEqual([[[20, 40]]]);
+  });
+
   it('keeps the page from selecting text under a stroke', async () => {
     const { canvas } = await renderSurface();
     const down = new PointerEvent('pointerdown', {
