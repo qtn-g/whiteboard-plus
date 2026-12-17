@@ -1,6 +1,6 @@
 # Every push to master and every pull request: the code checked as `npm run lint`, `npm test` and `npm run build`
-# check it on the teacher's Mac. The build type-checks first (`tsc`), so a type error fails it. Once master passes,
-# the app goes to GitHub Pages.
+# check it on the teacher's Mac, and the end-to-end tests in Chromium and WebKit, Safari's engine. The build
+# type-checks first (`tsc`), so a type error fails it. Once master passes both, the app goes to GitHub Pages.
 name: CI
 
 on:
@@ -41,11 +41,41 @@ jobs:
       - name: Build
         run: npm run build
 
+  # The production build in real browsers, as `npm run test:e2e` runs it: the service worker and the precache too.
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Install the browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Test
+        run: npm run test:e2e
+
+      # What each failed test saw, to read without running it again.
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-results
+          path: test-results/
+          retention-days: 7
+
   # The app as GitHub Pages serves it: under the repository's name, so every address the build writes starts there.
   pages-build:
     name: Build for GitHub Pages
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: check
+    needs: [check, e2e]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
