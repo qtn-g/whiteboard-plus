@@ -100,19 +100,6 @@
   display: none;
 }
 
-/* Live, the red dot stands for the app's mark. */
-.identity.live .tile {
-  display: none;
-}
-
-.live-dot {
-  flex: none;
-  width: var(--wb-dot-size);
-  height: var(--wb-dot-size);
-  border-radius: var(--jl-radius-pill);
-  background: var(--jl-danger);
-}
-
 /* Two panes: a compact chip with the app's name, black on the focused pane. */
 :host(.split) .identity {
   height: var(--wb-header-height);

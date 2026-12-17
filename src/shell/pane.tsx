@@ -3,12 +3,11 @@ import { JlButton, JlIcon } from '@syware/jlib';
 
 import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
-import { hasInkFrame, holdsInk, isInkTarget } from '../ink/ink-frame';
-import { WbInkLayer } from '../ink/ink-layer';
+import { holdsInk, isInkTarget } from '../ink/ink-frame';
 import { boards } from '../services/boards/boards.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
-import { findOtherPane, openApp, unsplit } from '../services/layout/layout.rules';
+import { closePane, openApp } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
@@ -22,11 +21,12 @@ import type { Pane } from '../types/layout.types';
 import type { InkAttachment } from '../types/pane.types';
 
 /** What a pane's header says before its app says anything. */
-const NO_HEADING: PaneHeading = { action: undefined, isLive: false, status: '', subject: '' };
+const NO_HEADING: PaneHeading = { action: undefined, drawsOwnBar: false, status: '', subject: '' };
 
 /**
- * One pane: the app it shows, ink over it on demand, and over its top a header: the app's name and what it shows,
- * the app's own action, "draw", and once split, "change app" and "close". The focused pane gives its ink to the dock.
+ * One pane: the app it shows, and over its top a header: the app's name and what it shows, the app's own action, and
+ * once split, "change app" and "close". An app that draws its own bar, as the shared screen's window does, has no
+ * header. The focused pane gives its app's ink to the dock.
  */
 export class WbPane extends Jadis {
   static readonly selector = 'wb-pane';
@@ -39,16 +39,14 @@ export class WbPane extends Jadis {
   /** Whether it shares the board with another pane: it may then be closed, and is outlined while focused. */
   readonly split = this.useChange(false, (split) => this.drawSplit(split), { immediate: true });
 
-  /** Whether the ink layer shows over the app. It keeps its ink while hidden, until the pane shows another app. */
-  private readonly _isDrawing = this.useChange(false, (isDrawing) => this.drawDrawing(isDrawing), { immediate: true });
-
   private readonly _heading = this.useChange<PaneHeading>(NO_HEADING, (heading) => this.drawHeading(heading), {
     immediate: true,
   });
 
   private _appElement: HTMLElement | undefined = undefined;
 
-  private _layer: WbInkLayer | undefined = undefined;
+  /** The ink the app offers, while it has some to offer. */
+  private _offeredInk: InkTarget | undefined = undefined;
 
   /** Aborts when the pane shows another app: what the last one says of itself is not heard any more. */
   private _mount: AbortController | undefined = undefined;
@@ -63,10 +61,9 @@ export class WbPane extends Jadis {
     appTitle: ref('.app-title'),
     changeApp: ref<JlButton>('.change-app'),
     close: ref<JlButton>('.close'),
-    draw: ref<JlButton>('.draw'),
+    header: ref<HTMLDivElement>('.header'),
     icon: ref<JlIcon>('.identity jl-icon'),
     identity: ref<HTMLDivElement>('.identity'),
-    live: ref<HTMLSpanElement>('.live-dot'),
     status: ref('.status'),
     subject: ref('.subject'),
   }));
@@ -85,7 +82,6 @@ export class WbPane extends Jadis {
             <span class="tile">
               <JlIcon size={PANE_ICON_SIZE} />
             </span>
-            <span class="live-dot" aria-hidden="true" />
             <span class="titles">
               <span class="app-title" />
               <span class="subject" />
@@ -95,10 +91,6 @@ export class WbPane extends Jadis {
             <span class="status" />
             <JlButton class="app-action" onPress={() => this._heading.get().action?.run()}>
               <JlIcon size={PANE_ICON_SIZE} />
-              <span class="name wide" />
-            </JlButton>
-            <JlButton class="draw" onPress={() => this._isDrawing.set(!this._isDrawing.get())}>
-              <JlIcon name={SHELL_ICON.draw} size={PANE_ICON_SIZE} />
               <span class="name wide" />
             </JlButton>
             <JlButton class="change-app" onPress={() => void this.changeApp()}>
@@ -130,10 +122,10 @@ export class WbPane extends Jadis {
     this.detachInk();
   }
 
-  /** Whether the pane holds ink: its app's own, or the layer drawn over it, even hidden. */
+  /** Whether the pane holds ink: its app's, even out of the dock's reach. */
   private hasInk(): boolean {
     const app = this._appElement;
-    return (this._layer?.hasInk() ?? false) || (app !== undefined && holdsInk(app) && app.hasInk());
+    return app !== undefined && holdsInk(app) && app.hasInk();
   }
 
   private drawPane(pane: Pane | undefined): void {
@@ -143,7 +135,6 @@ export class WbPane extends Jadis {
     this.mountApp(pane);
     const app = findAppOrLauncher(pane.appId);
     this._refs.icon.name.set(app.icon);
-    this._refs.draw.hidden = !app.canAnnotate;
     this.drawSplit(this.split.get());
     this.writeTexts();
   }
@@ -159,9 +150,17 @@ export class WbPane extends Jadis {
     const mount = new AbortController();
     this._mount = mount;
     this._heading.set(NO_HEADING);
+    this._offeredInk = undefined;
     this._appElement = findAppOrLauncher(pane.appId).create({
       boards,
       layout,
+      offerInk: (target) => {
+        if (mount.signal.aborted) {
+          return;
+        }
+        this._offeredInk = target;
+        this.drawInkTarget();
+      },
       paneId: pane.id,
       screenShare,
       showHeading: (heading) => {
@@ -172,26 +171,6 @@ export class WbPane extends Jadis {
       },
     });
     host.replaceChildren(this._appElement);
-    // Another app: the ink drawn over the last one goes with it.
-    this._layer = undefined;
-    this._isDrawing.set(false);
-    this.drawInkTarget();
-  }
-
-  /** The ink layer is made the first time it shows, over the app, with its picture if it has one. */
-  private drawDrawing(isDrawing: boolean): void {
-    if (isDrawing && !this._layer) {
-      const layer = new WbInkLayer();
-      const app = this._appElement;
-      layer.frameSource = app && hasInkFrame(app) ? app : undefined;
-      this._refs.app.append(layer);
-      this._layer = layer;
-    }
-    if (this._layer) {
-      this._layer.hidden = !isDrawing;
-    }
-    this._refs.draw.variant.set(isDrawing ? 'primary' : 'secondary');
-    this.writeTexts();
     this.drawInkTarget();
   }
 
@@ -209,20 +188,19 @@ export class WbPane extends Jadis {
   }
 
   private drawHeading(heading: PaneHeading): void {
-    const { appAction, appActionIcon, identity, live, status, subject } = this._refs;
+    const { appAction, appActionIcon, header, identity, status, subject } = this._refs;
+    header.hidden = heading.drawsOwnBar;
     subject.textContent = heading.subject;
     identity.classList.toggle('has-subject', heading.subject !== '');
     status.textContent = heading.status;
-    live.hidden = !heading.isLive;
-    identity.classList.toggle('live', heading.isLive);
     appAction.hidden = !heading.action;
     appActionIcon.name.set(heading.action?.icon ?? '');
     nameButton(appAction, heading.action?.label ?? '');
   }
 
   /**
-   * The dock drives the ink of the focused pane: the layer while it draws over the app, else the app's own ink, such
-   * as the whiteboard's. Nothing while another pane is focused.
+   * The dock drives the ink of the focused pane: the ink its app offers, such as the shared screen's while it draws,
+   * or the app itself when it is ink, as the whiteboard is. Nothing while another pane is focused.
    */
   private drawInkTarget(): void {
     const target = this.isConnected && this.focused.get() ? this.inkTarget() : undefined;
@@ -239,11 +217,8 @@ export class WbPane extends Jadis {
   }
 
   private inkTarget(): InkTarget | undefined {
-    if (this._layer && this._isDrawing.get()) {
-      return this._layer;
-    }
     const app = this._appElement;
-    return app && isInkTarget(app) ? app : undefined;
+    return this._offeredInk ?? (app && isInkTarget(app) ? app : undefined);
   }
 
   private detachInk(): void {
@@ -254,8 +229,6 @@ export class WbPane extends Jadis {
   private writeTexts(): void {
     const pane = this.pane.get();
     this._refs.appTitle.textContent = pane ? i18n.t(findAppOrLauncher(pane.appId).titleKey) : '';
-    nameButton(this._refs.draw, i18n.t(this._isDrawing.get() ? 'pane.stopDrawing' : 'pane.draw'));
-    this._refs.draw.hint.set(i18n.t('pane.drawHint'));
     nameButton(this._refs.changeApp, i18n.t('pane.changeApp'));
     this._refs.changeApp.hint.set(i18n.t('pane.changeAppHint'));
     nameIconButton(this._refs.close, i18n.t('pane.close'));
@@ -285,14 +258,13 @@ export class WbPane extends Jadis {
   /** Closing a pane keeps the other one; a pane with ink asks first. */
   private async close(): Promise<void> {
     const pane = this.pane.get();
-    const other = pane ? findOtherPane(layout.current(), pane.id) : undefined;
-    if (!other) {
+    if (!pane) {
       return;
     }
-    if (inkGuard.losesInk((state) => unsplit(state, other.id)) && !(await inkGuard.ask())) {
+    if (inkGuard.losesInk((state) => closePane(state, pane.id)) && !(await inkGuard.ask())) {
       return;
     }
-    layout.unsplit(other.id);
+    layout.close(pane.id);
   }
 }
 

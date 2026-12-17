@@ -107,6 +107,17 @@ export const unsplit = (state: LayoutState, keepPaneId: PaneId): LayoutState => 
   };
 };
 
+export const closePane = (state: LayoutState, paneId: PaneId): LayoutState => {
+  if (!hasPane(state, paneId)) {
+    return state;
+  }
+  const other = findOtherPane(state, paneId);
+  if (state.mode === 'split' && other) {
+    return unsplit(state, other.id);
+  }
+  return openApp(state, { appId: LAUNCHER_APP_ID, paneId });
+};
+
 export const swap = (state: LayoutState): LayoutState => {
   if (state.mode === 'single') {
     return state;

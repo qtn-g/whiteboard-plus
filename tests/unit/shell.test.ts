@@ -29,11 +29,12 @@ const paneById = (shell: WbShell, id: string | undefined): WbPane | undefined =>
 const barButtonOf = (pane: WbPane | undefined, selector: string): JlButton | null | undefined =>
   pane?.shadowRoot?.querySelector<JlButton>(selector);
 
-const nameOf = (button: JlButton | null | undefined): string | null | undefined =>
-  button?.querySelector('.name')?.textContent;
-
 const appOf = (pane: WbPane | undefined): Element | null | undefined =>
   pane?.shadowRoot?.querySelector('.app')?.firstElementChild;
+
+/** A button of the share window's bar, in the screen app a pane shows. */
+const screenButtonOf = (pane: WbPane | undefined, selector: string): JlButton | null | undefined =>
+  appOf(pane)?.shadowRoot?.querySelector<JlButton>(selector);
 
 const dockButtonOf = (shell: WbShell, selector: string): JlButton | null | undefined =>
   shell.shadowRoot?.querySelector<WbDock>('wb-dock')?.shadowRoot?.querySelector<JlButton>(selector);
@@ -208,59 +209,36 @@ describe('wb-shell', () => {
     expect(inkTargets.current().target).toEqual({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true });
   });
 
-  it('gives the dock the ink over the screen while drawing, with its frame', async () => {
+  it('gives the dock the ink over the screen while its window draws, with its frame', async () => {
     layout.unsplit(layout.current().focusedPaneId);
     layout.openApp(screenApp.id);
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
+    await screenShare.start();
     const [pane] = panesOf(shell);
     expect(inkTargets.current().target).toBeUndefined();
 
-    barButtonOf(pane, '.draw')?.events.emit('press');
+    screenButtonOf(pane, '.draw')?.events.emit('press');
     expect(inkTargets.current().target?.frame).toBe('unavailable');
 
-    barButtonOf(pane, '.draw')?.events.emit('press');
+    screenButtonOf(pane, '.draw')?.events.emit('press');
     expect(inkTargets.current().target).toBeUndefined();
   });
 
-  it('offers "draw" over the screen, not over the launcher nor the whiteboard', async () => {
+  it('hides the pane header while the screen draws its own window, and shows it otherwise', async () => {
     layout.unsplit(layout.current().focusedPaneId);
-    layout.openApp(launcherApp.id);
+    layout.openApp(whiteboardApp.id);
     layout.split(screenApp.id);
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
-    const [launcherPane, screenPane] = layout.current().panes.map((pane) => paneById(shell, pane.id));
+    const [boardPane, screenPane] = layout.current().panes.map((pane) => paneById(shell, pane.id));
+    const headerOf = (pane: WbPane | undefined): HTMLElement | null | undefined =>
+      pane?.shadowRoot?.querySelector<HTMLElement>('.header');
+    expect([headerOf(boardPane)?.hidden, headerOf(screenPane)?.hidden]).toEqual([false, false]);
 
-    expect(barButtonOf(launcherPane, '.draw')?.hidden).toBe(true);
-    expect(barButtonOf(screenPane, '.draw')?.hidden).toBe(false);
-    layout.openApp(whiteboardApp.id, layout.current().panes[0]?.id);
-    expect(barButtonOf(launcherPane, '.draw')?.hidden).toBe(true);
-  });
+    await screenShare.start();
 
-  it('draws over the screen with its video, stops drawing, and drops the ink with the app', async () => {
-    layout.unsplit(layout.current().focusedPaneId);
-    layout.openApp(screenApp.id);
-    const shell = document.body.appendChild(new WbShell());
-    await Jadis.settled();
-    const [pane] = panesOf(shell);
-    const layerOf = (): WbInkLayer | null | undefined => pane?.shadowRoot?.querySelector<WbInkLayer>('wb-ink-layer');
-    const draw = barButtonOf(pane, '.draw');
-
-    draw?.events.emit('press');
-    const layer = layerOf();
-    expect(layer?.hidden).toBe(false);
-    expect(layer?.frameSource).toBe(appOf(pane));
-    expect(nameOf(draw)).toBe('Terminer');
-
-    draw?.events.emit('press');
-    expect(layerOf()).toBe(layer);
-    expect(layer?.hidden).toBe(true);
-    expect(nameOf(draw)).toBe('Dessiner');
-
-    draw?.events.emit('press');
-    layout.openApp(launcherApp.id);
-    expect(layerOf()).toBeNull();
-    expect(nameOf(draw)).toBe('Dessiner');
+    expect([headerOf(boardPane)?.hidden, headerOf(screenPane)?.hidden]).toEqual([false, true]);
   });
 
   it('changes app at once from a drawn whiteboard, as it is kept, and asks before losing ink over the screen', async () => {
@@ -270,8 +248,8 @@ describe('wb-shell', () => {
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
     const [pane] = panesOf(shell);
-    const changeApp = async (): Promise<void> => {
-      barButtonOf(pane, '.change-app')?.events.emit('press');
+    const openLauncher = async (): Promise<void> => {
+      dockButtonOf(shell, '.apps')?.events.emit('press');
       await flush();
     };
     const draw = (surface: Element | null | undefined): void => {
@@ -283,24 +261,26 @@ describe('wb-shell', () => {
       pointer(canvas).up([10, 10]);
     };
 
-    draw(pane?.shadowRoot?.querySelector('wb-whiteboard-app')?.shadowRoot?.querySelector('wb-ink-surface'));
-    await changeApp();
+    draw(appOf(pane)?.shadowRoot?.querySelector('wb-ink-surface'));
+    await openLauncher();
     expect(ask).not.toHaveBeenCalled();
     expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
 
     layout.openApp(screenApp.id);
     await Jadis.settled();
-    barButtonOf(pane, '.draw')?.events.emit('press');
+    await screenShare.start();
+    screenButtonOf(pane, '.draw')?.events.emit('press');
     await Jadis.settled();
-    const layer = pane?.shadowRoot?.querySelector<WbInkLayer>('wb-ink-layer');
+    const layer = appOf(pane)?.shadowRoot?.querySelector<WbInkLayer>('wb-ink-layer');
     draw(layer?.shadowRoot?.querySelector('wb-ink-surface'));
 
-    await changeApp();
+    await openLauncher();
     expect(layout.current().panes[0]?.appId).toBe(screenApp.id);
-    await changeApp();
+    await openLauncher();
     expect(ask).toHaveBeenCalledTimes(2);
     expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
   });
+
   describe('stops the share whatever closes its pane', () => {
     it("with the pane's ×", async () => {
       const { screen, shell } = await shareBesideBoard();

@@ -4,10 +4,30 @@
 }
 
 .screen {
-  display: grid;
-  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  position: relative;
   height: 100%;
   background: var(--jl-surface-2);
+}
+
+/* Nothing shared: no window, the whole pane, under the pane's own header. */
+.window {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  container: window / inline-size;
+}
+
+.bar {
+  display: none;
+}
+
+.body {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
 }
 
 .video,
@@ -28,6 +48,125 @@
 .empty {
   align-self: end;
   padding-bottom: var(--wb-dock-clearance);
+}
+
+/* A share, or one just stopped: a window framed in black, its bar on top, its bottom clear of the dock. */
+.screen:not([data-view="idle"]) .window {
+  inset: var(--jl-space-4) var(--jl-space-4) var(--wb-dock-clearance);
+  overflow: hidden;
+  border: 2px solid var(--jl-accent);
+  border-radius: var(--wb-radius-rail);
+  background: var(--jl-surface);
+}
+
+.screen:not([data-view="idle"]) .bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--jl-space-2);
+  min-height: var(--wb-header-height);
+  padding: var(--jl-space-2) var(--jl-space-3) var(--jl-space-2) var(--jl-space-5);
+  border-bottom: 1px solid var(--jl-line);
+}
+
+.screen:not([data-view="idle"]) .empty {
+  align-self: center;
+  padding-bottom: 0;
+}
+
+.live-dot {
+  flex: none;
+  width: var(--wb-dot-size);
+  height: var(--wb-dot-size);
+  margin-right: var(--jl-space-1);
+  border-radius: var(--jl-radius-pill);
+  background: var(--jl-danger);
+}
+
+.titles {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.source {
+  overflow: hidden;
+  font-size: var(--jl-font-md);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.state {
+  color: var(--jl-muted);
+  font-size: var(--jl-font-sm);
+}
+
+.state:empty {
+  display: none;
+}
+
+.bar jl-button {
+  flex: none;
+}
+
+.bar jl-button::part(base) {
+  gap: var(--jl-space-2);
+  border-radius: var(--wb-radius-control);
+  font-weight: 500;
+}
+
+.bar jl-button[variant="secondary"]::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+/* Drawing: "Terminer" stays pressed. */
+.draw.pressed::part(base),
+.draw.pressed::part(base):hover {
+  border-color: var(--jl-accent);
+  background: var(--jl-accent-soft);
+}
+
+/* Another source being chosen: the current one shows, dimmed, until it is replaced. */
+.screen[data-view="picking"] .source {
+  color: var(--jl-muted);
+  font-weight: 400;
+}
+
+.screen[data-view="picking"] .video {
+  opacity: 0.4;
+}
+
+/* Stopped by the browser or macOS: the frame and the dot go grey. */
+.screen[data-view="ended"] .window {
+  border-color: var(--jl-faint);
+}
+
+.screen[data-view="ended"] .live-dot {
+  background: var(--jl-faint);
+}
+
+/* A narrow window: its buttons show their icon alone, their name read and shown as a tooltip. */
+@container window (max-width: 640px) {
+  .draw .name,
+  .change-source .name,
+  .stop .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .draw::part(base),
+  .change-source::part(base),
+  .stop::part(base) {
+    width: var(--jl-control-sm);
+    padding: 0;
+  }
 }
 
 [hidden] {

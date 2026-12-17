@@ -7,7 +7,6 @@ import { LauncherApp } from './launcher-app';
 import type { AppManifest } from '../../types/app.types';
 
 export const launcherApp: AppManifest = {
-  canAnnotate: false,
   create: (context) => createElement(LauncherApp, { props: { appContext: context } }),
   icon: LAUNCHER_ICON,
   id: LAUNCHER_APP_ID,

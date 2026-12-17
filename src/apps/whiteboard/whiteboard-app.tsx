@@ -263,7 +263,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
         label: i18n.t('apps.whiteboard.boards.list'),
         run: () => void this.showBoards(),
       },
-      isLive: false,
+      drawsOwnBar: false,
       status: this.storageStatus(),
       subject: board ? boardName({ board, number: undefined }) : '',
     });

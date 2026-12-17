@@ -1,5 +1,6 @@
 import type { BoardStore } from './boards.types';
 import type { AppTitleKey } from './i18n.types';
+import type { InkTarget } from './ink-target.types';
 import type { LayoutCommands, PaneId } from './layout.types';
 import type { ScreenShareService } from './screen-share.types';
 
@@ -18,8 +19,11 @@ export interface PaneHeading {
   readonly subject: string;
   /** A short state before the action: where the board is kept. Empty: nothing. */
   readonly status: string;
-  /** Whether what it shows is live, such as the shared screen: a red dot says so. */
-  readonly isLive: boolean;
+  /**
+   * Whether the app draws its own bar in place of this header, as the shared screen's window does: the header then
+   * does not show, and the app's bar holds what it needs, its way to close included.
+   */
+  readonly drawsOwnBar: boolean;
   readonly action: PaneAction | undefined;
 }
 
@@ -31,12 +35,15 @@ export interface AppContext {
   readonly boards: BoardStore;
   /** Shows what the app says in its pane's header. */
   readonly showHeading: (heading: PaneHeading) => void;
+  /**
+   * Gives the dock the app's ink to drive while its pane is focused, or takes it back: for ink that comes and goes,
+   * such as the shared screen's while it draws. An app that is ink itself, as the whiteboard is, needs not.
+   */
+  readonly offerInk: (target: InkTarget | undefined) => void;
 }
 
 export interface AppManifest {
   readonly id: AppId;
-  /** Whether its pane offers "Draw": an ink layer over the app. Not over the launcher, nor over a whiteboard. */
-  readonly canAnnotate: boolean;
   readonly titleKey: AppTitleKey;
   /** An icon's name, registered with all the others by `registerAppIcons`. */
   readonly icon: string;

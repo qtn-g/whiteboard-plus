@@ -14,16 +14,18 @@ import {
   Play,
   Plus,
   Redo2,
+  RefreshCw,
   ScreenShare,
   ScreenShareOff,
   Snowflake,
+  Square,
   Trash2,
   Undo2,
   X,
 } from 'lucide';
 
 import { LAUNCHER_ICON } from '../apps/launcher/launcher.constants';
-import { SCREEN_ICON } from '../apps/screen/screen.constants';
+import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../apps/whiteboard/whiteboard.constants';
 import { INK_ICON } from '../ink/ink.constants';
 import { SHELL_ICON } from '../shell/shell.constants';
@@ -36,12 +38,16 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     // The dock's "Applications" and a pane's "Change" open the launcher: one picture, one name.
     [SHELL_ICON.apps]: LayoutGrid,
     [SHELL_ICON.close]: X,
-    [SHELL_ICON.draw]: Pencil,
     [SHELL_ICON.share]: ScreenShare,
     [SHELL_ICON.split]: Columns2,
     [SHELL_ICON.stopShare]: ScreenShareOff,
     [SHELL_ICON.swap]: ArrowLeftRight,
     [SHELL_ICON.unsplit]: Maximize2,
+  },
+  {
+    [SCREEN_BAR_ICON.changeSource]: RefreshCw,
+    [SCREEN_BAR_ICON.draw]: Pencil,
+    [SCREEN_BAR_ICON.stop]: Square,
   },
   {
     [BOARD_ICON.create]: Plus,

@@ -6,7 +6,6 @@ import { LAUNCHER_APP_ID } from '../../src/shared.constants';
 import type { AppManifest } from '../../src/types/app.types';
 
 const manifestOf = (id: string): AppManifest => ({
-  canAnnotate: false,
   create: () => document.createElement('div'),
   icon: 'square',
   id,

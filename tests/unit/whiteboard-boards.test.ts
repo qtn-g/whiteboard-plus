@@ -58,7 +58,14 @@ const headings: PaneHeading[] = [];
 /** A whiteboard connected without waiting for its board. */
 const connectWhiteboard = ({ boards, paneId }: { boards: BoardStore; paneId: PaneId }): WbWhiteboardApp => {
   const app = new WbWhiteboardApp();
-  app.appContext = { boards, layout, paneId, screenShare, showHeading: (heading) => headings.push(heading) };
+  app.appContext = {
+    boards,
+    layout,
+    offerInk: () => undefined,
+    paneId,
+    screenShare,
+    showHeading: (heading) => headings.push(heading),
+  };
   document.body.append(app);
   return app;
 };
@@ -244,7 +251,7 @@ describe('wb-whiteboard-app boards', () => {
     }
     const showList = vi.spyOn(list, 'show');
     // A new board is kept once it holds ink: until then, the header says nothing of it.
-    expect(headings.at(-1)).toMatchObject({ isLive: false, status: '' });
+    expect(headings.at(-1)).toMatchObject({ drawsOwnBar: false, status: '' });
 
     draw([10, 10]);
     await vi.waitFor(() => expect(headings.at(-1)?.status).toBe('Enregistré sur ce Mac'));

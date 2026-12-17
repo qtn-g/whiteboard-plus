@@ -7,7 +7,6 @@ export const SHELL_ICON = {
   // The same picture as the dock's "Applications", registered once.
   changeApp: 'layout-grid',
   close: 'x',
-  draw: 'pencil',
   share: 'screen-share',
   split: 'columns-2',
   // "Stop sharing" on a narrow board, where it shows its icon alone.
