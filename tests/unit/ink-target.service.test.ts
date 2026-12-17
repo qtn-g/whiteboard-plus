@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { createInkTargetService } from '../../src/services/ink-target/ink-target.service';
 
-import type { InkSettings } from '../../src/types/ink.types';
+import type { InkColor, InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkDockView, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
@@ -24,20 +24,48 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
   return { chosen, commands, target };
 };
 
-const createService = (kept?: InkSettings) => {
+const createService = (kept?: InkSettings, keptRecent?: readonly InkColor[]) => {
   const written: InkSettings[] = [];
-  const service = createInkTargetService({ keep: (each) => written.push(each), kept: () => kept });
+  const recentWritten: (readonly InkColor[])[] = [];
+  const service = createInkTargetService({
+    keep: (each) => written.push(each),
+    keepRecentColors: (colors) => recentWritten.push(colors),
+    kept: () => kept,
+    keptRecentColors: () => keptRecent,
+  });
   const heard: InkDockView[] = [];
   service.bus.register('change', (view) => heard.push(view), new AbortController().signal);
-  return { heard, service, written };
+  return { heard, recentWritten, service, written };
 };
 
 describe('inkTargets', () => {
   it('starts on the settings of the last lesson, with no ink to drive', () => {
     const kept: InkSettings = { color: 'blue', tool: 'highlighter', width: 'thick' };
 
-    expect(createService(kept).service.current()).toEqual({ settings: kept, target: undefined });
+    expect(createService(kept, ['red']).service.current()).toEqual({
+      recentColors: ['red'],
+      settings: kept,
+      target: undefined,
+    });
     expect(createService().service.current().settings).toEqual(DEFAULT_INK_SETTINGS);
+  });
+
+  it("offers the palette's first colours beside the one chosen, until others are used", () => {
+    expect(createService().service.current().recentColors).toEqual(['blue', 'red']);
+  });
+
+  it('puts the colour given up first among the recent ones, and keeps them for the next lesson', () => {
+    const { recentWritten, service } = createService();
+
+    service.choose({ color: 'green' });
+    service.choose({ width: 'thick' });
+    service.choose({ color: 'blue' });
+
+    expect(service.current().recentColors).toEqual(['green', 'black']);
+    expect(recentWritten).toEqual([
+      ['black', 'blue'],
+      ['green', 'black'],
+    ]);
   });
 
   it('gives the focused ink the settings chosen, and drives it', () => {

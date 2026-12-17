@@ -71,9 +71,8 @@ export default defineTranslations(fr, {
     },
   },
   dock: {
+    home: 'Startseite',
     label: 'Aktionen',
-    language: 'Sprache',
-    languageCurrent: 'Sprache: {name}',
     screen: 'Bildschirm',
     share: 'Bildschirm freigeben',
     split: 'Teilen',
@@ -85,6 +84,7 @@ export default defineTranslations(fr, {
     colors: {
       black: 'Schwarz',
       blue: 'Blau',
+      current: 'Farbe: {name}',
       green: 'Grün',
       label: 'Farbe',
       orange: 'Orange',
@@ -104,6 +104,7 @@ export default defineTranslations(fr, {
     undo: 'Rückgängig',
     unfreeze: 'Fortsetzen',
     widths: {
+      current: 'Strichstärke: {name}',
       label: 'Strichstärke',
       medium: 'Mittel',
       thick: 'Dick',
@@ -118,6 +119,10 @@ export default defineTranslations(fr, {
     confirm: 'Zeichnung löschen',
     heading: 'Zeichnung löschen?',
     text: 'Was in diesem Bereich gezeichnet wurde, geht verloren. Das kann nicht rückgängig gemacht werden.',
+  },
+  language: {
+    current: 'Sprache: {name}',
+    label: 'Sprache',
   },
   pane: {
     changeAppHint: 'Eine andere Anwendung in diesem Bereich öffnen',

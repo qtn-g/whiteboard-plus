@@ -16,6 +16,14 @@
   background: var(--jl-surface-2);
 }
 
+/* The heading, and the language at its end: within reach, as the tiles are. */
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jl-space-4);
+}
+
 h2 {
   margin: 0;
   color: var(--jl-text);

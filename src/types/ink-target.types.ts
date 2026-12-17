@@ -1,5 +1,5 @@
 import type { Bus } from '@jadis/core';
-import type { InkFrameMode, InkSettings } from './ink.types';
+import type { InkColor, InkFrameMode, InkSettings } from './ink.types';
 
 /** What the dock asks of the ink it drives. */
 export type InkCommand =
@@ -26,6 +26,8 @@ export interface InkTarget {
 /** What the dock draws: the tool, colour and width chosen, and the focused pane's ink, when it has some. */
 export interface InkDockView {
   readonly settings: InkSettings;
+  /** The colours used before the one chosen, the last first, that the dock shows beside its colour menu. */
+  readonly recentColors: readonly InkColor[];
   readonly target: InkTargetState | undefined;
 }
 
@@ -39,6 +41,17 @@ export interface InkTargetDependencies {
   readonly kept: () => InkSettings | undefined;
   /** Keeps the settings chosen for the next lesson. */
   readonly keep: (settings: InkSettings) => void;
+  /** The colours used last at the last lesson. */
+  readonly keptRecentColors: () => readonly InkColor[] | undefined;
+  /** Keeps the colours used last for the next lesson. */
+  readonly keepRecentColors: (colors: readonly InkColor[]) => void;
+}
+
+/** A colour given up for another: it goes first among the recent ones. */
+export interface ColorChange {
+  readonly recent: readonly InkColor[];
+  readonly from: InkColor;
+  readonly to: InkColor;
 }
 
 /** An ink the dock may drive, until its signal aborts. */

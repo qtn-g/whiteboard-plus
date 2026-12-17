@@ -2,8 +2,9 @@ import { Bus } from '@jadis/core';
 
 import { DEFAULT_INK_SETTINGS } from '../../ink/ink.constants';
 import { settings } from '../settings/settings.service';
+import { rememberColor, shownRecentColors } from './ink-target.rules';
 
-import type { InkSettings } from '../../types/ink.types';
+import type { InkColor, InkSettings } from '../../types/ink.types';
 import type {
   AttachedInk,
   InkDockView,
@@ -18,18 +19,31 @@ import type {
  * it gains focus, or offers it behind the others while not focused; an ink that goes gives the dock back to the one
  * before it. The dock's tool, colour and width go to the ink driven, and to each ink as it is driven.
  */
-export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): InkTargetService => {
+export const createInkTargetService = ({
+  keep,
+  keepRecentColors,
+  kept,
+  keptRecentColors,
+}: InkTargetDependencies): InkTargetService => {
   const bus = new Bus<InkTargetEvents>();
   /** The inks attached, the one the dock drives last. */
   let attachments: readonly AttachedInk[] = [];
   let chosen: InkSettings | undefined;
+  let recent: readonly InkColor[] | undefined;
 
   // Read when first needed: the settings are loaded at start, after this module.
   const settingsNow = (): InkSettings => chosen ?? kept() ?? DEFAULT_INK_SETTINGS;
 
+  const recentNow = (): readonly InkColor[] =>
+    shownRecentColors({ chosen: settingsNow().color, recent: recent ?? keptRecentColors() });
+
   const driven = (): InkTarget | undefined => attachments.at(-1)?.target;
 
-  const current = (): InkDockView => ({ settings: settingsNow(), target: driven()?.inkState() });
+  const current = (): InkDockView => ({
+    recentColors: recentNow(),
+    settings: settingsNow(),
+    target: driven()?.inkState(),
+  });
 
   const announce = (): void => {
     bus.emit('change', current());
@@ -84,7 +98,12 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
   };
 
   const choose: InkTargetService['choose'] = (change) => {
-    const next = { ...settingsNow(), ...change };
+    const before = settingsNow();
+    const next = { ...before, ...change };
+    if (next.color !== before.color) {
+      recent = rememberColor({ from: before.color, recent: recentNow(), to: next.color });
+      keepRecentColors(recent);
+    }
     chosen = next;
     keep(next);
     driven()?.useInkSettings(next);
@@ -111,5 +130,7 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
 
 export const inkTargets: InkTargetService = createInkTargetService({
   keep: (chosen) => settings.set('ink', chosen),
+  keepRecentColors: (colors) => settings.set('recentColors', colors),
   kept: () => settings.get('ink'),
+  keptRecentColors: () => settings.get('recentColors'),
 });

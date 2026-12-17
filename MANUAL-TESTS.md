@@ -22,7 +22,9 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] The dock sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
       chip (its app's name, with an arrow) and its close button sit at the top of the pane.
 - [ ] Tap the chip "Tableau blanc ⌄": the apps show in that pane, alone or split. On the apps, the chip has no
-      arrow and a tap on it does nothing. The dock has no "Applications".
+      arrow and a tap on it does nothing.
+- [ ] The house at the end of the dock: the apps show in the focused pane (a pane with ink asks first). On the apps,
+      the house is greyed.
 - [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the dock stays on one row,
       whole on the screen, its buttons showing their icon alone. A message ("Écran partagé"…) shows above the dock,
       never over it.
@@ -59,7 +61,12 @@ macOS reports the board's touch as one mouse pointer.
 ## 4. Drawing
 
 - [ ] Whiteboard: draw fast circles and writing. The line follows the finger, with no lag and no gaps.
-- [ ] In the dock: pen, highlighter, eraser; the 6 colours; the 3 widths; undo, redo, "Tout effacer" then undo.
+- [ ] In the dock: pen, highlighter, eraser; the colour's menu (the colour chosen ⌃) and two colours beside it; the
+      width's menu (its dot ⌃); undo, redo, "Tout effacer" then undo.
+- [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
+      The colour given up is now first beside the menu, the older one second; a tap on either draws with it.
+- [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
+      tap outside a menu, or Escape, closes it.
 - [ ] The eraser hides the colours and the widths; the pen shows them again.
 - [ ] A second finger on the board draws nothing: the stroke under way goes, and the two fingers move the view.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
@@ -106,14 +113,14 @@ Zoom, on the whiteboard only:
 - [ ] Split, a whiteboard in each pane: the other pane's board says "Ouvert à côté", greyed, and cannot be opened or
       removed.
 - [ ] Two whiteboards side by side: they never show the same board.
-- [ ] Remove a board: it asks first, and it is gone after a reload.
-- [ ] The tool, colour and width chosen last are the first ones after a reload.
+- [ ] Remove a board with the bin beside its name: it asks first, and it is gone after a reload.
+- [ ] The tool, colour and width chosen last, and the two colours beside the menu, are the same after a reload.
 
 ## 7. Languages
 
-- [ ] "FR" at the end of the dock, then "Deutsch": every text in German, the browser's own texts too (dialogs,
-      toasts).
-- [ ] Reload: still German. "DE", then "Français": French again.
+- [ ] On the apps (the dock's house), "Français" beside "Choisissez une application", then "Deutsch": every text in
+      German, the browser's own texts too (dialogs, toasts).
+- [ ] Reload: still German. "Deutsch", then "Français": French again.
 
 ## 8. Without internet
 

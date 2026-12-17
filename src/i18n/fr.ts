@@ -68,9 +68,8 @@ export default defineTranslations({
     },
   },
   dock: {
+    home: 'Accueil',
     label: 'Actions',
-    language: 'Langue',
-    languageCurrent: 'Langue : {name}',
     screen: 'Écran',
     share: 'Partager l’écran',
     split: 'Diviser',
@@ -82,6 +81,7 @@ export default defineTranslations({
     colors: {
       black: 'Noir',
       blue: 'Bleu',
+      current: 'Couleur : {name}',
       green: 'Vert',
       label: 'Couleur',
       orange: 'Orange',
@@ -101,6 +101,7 @@ export default defineTranslations({
     undo: 'Annuler',
     unfreeze: 'Reprendre',
     widths: {
+      current: 'Épaisseur : {name}',
       label: 'Épaisseur',
       medium: 'Moyen',
       thick: 'Épais',
@@ -115,6 +116,10 @@ export default defineTranslations({
     confirm: 'Effacer le dessin',
     heading: 'Effacer le dessin ?',
     text: 'Ce qui est dessiné dans ce panneau sera perdu. Cela ne peut pas être annulé.',
+  },
+  language: {
+    current: 'Langue : {name}',
+    label: 'Langue',
   },
   pane: {
     changeAppHint: 'Ouvrir une autre application dans ce panneau',

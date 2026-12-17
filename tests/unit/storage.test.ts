@@ -94,7 +94,7 @@ describe('settings repository', () => {
 
     expect(read).toEqual({
       ok: true,
-      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined },
+      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined, recentColors: undefined },
     });
   });
 

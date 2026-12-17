@@ -12,6 +12,9 @@ export const INK_COLORS: Record<InkColor, string> = {
 
 export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
 
+/** How many colours used last the dock shows beside its colour menu, one tap away. */
+export const INK_RECENT_COLOR_COUNT = 2;
+
 export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser'];
 
 export const INK_WIDTH_ORDER: readonly InkWidth[] = ['thin', 'medium', 'thick'];
@@ -72,6 +75,8 @@ export const INK_ICON = {
   eraser: 'eraser',
   freeze: 'snowflake',
   highlighter: 'highlighter',
+  // The colour's and the width's menus open upwards, over the dock.
+  openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
   save: 'download',

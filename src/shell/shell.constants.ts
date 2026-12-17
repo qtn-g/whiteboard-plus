@@ -1,4 +1,3 @@
-import type { AppLocale } from '../types/i18n.types';
 import type { InkWidth } from '../types/ink.types';
 
 /** The icon names the shell's own buttons write. */
@@ -6,6 +5,7 @@ export const SHELL_ICON = {
   // The pane's chip opens the apps: its arrow says it does.
   changeApp: 'chevron-down',
   close: 'x',
+  home: 'house',
   share: 'screen-share',
   split: 'columns-2',
   swap: 'arrow-left-right',
@@ -23,6 +23,9 @@ export const PANE_ICON_SIZE = 22;
 
 /** The arrow at the end of a pane's chip, a little smaller than its icon. */
 export const PANE_CHEVRON_SIZE = 20;
+
+/** The arrow of the dock's colour and width menus: it says they open, and leaves the room to what they show. */
+export const DOCK_CHEVRON_SIZE = 18;
 
 /** Each width's dot in the dock, in CSS pixels: the line it draws, drawn bigger to be seen. */
 export const DOCK_WIDTH_DOT: Readonly<Record<InkWidth, number>> = {
@@ -49,18 +52,6 @@ export const SPLIT_KEY_STEP = 0.05;
 export const SPLIT_KEY_DIRECTION: Readonly<Record<string, number>> = {
   ArrowLeft: -1,
   ArrowRight: 1,
-};
-
-/** Each language by its own short name: a teacher finds theirs whatever the language shown. */
-export const LOCALE_LABEL: Readonly<Record<AppLocale, string>> = {
-  de: 'DE',
-  fr: 'FR',
-};
-
-/** Each language by its own name, in the language menu. */
-export const LOCALE_NAME: Readonly<Record<AppLocale, string>> = {
-  de: 'Deutsch',
-  fr: 'Français',
 };
 
 /** The keys that move the focus along the dock, as along any toolbar. */

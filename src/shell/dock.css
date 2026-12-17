@@ -111,6 +111,52 @@ fieldset {
   padding: 0 var(--jl-space-1);
 }
 
+/* The colour's and the width's menus: the one chosen, and an arrow that says the others are a tap away. */
+.toggle.picker-trigger {
+  gap: var(--jl-space-1);
+  width: auto;
+  padding: 0 var(--jl-space-2) 0 var(--jl-space-3);
+}
+
+.picker-trigger jl-icon {
+  color: var(--jl-muted);
+}
+
+.picker-trigger[aria-expanded="true"] {
+  background: var(--jl-surface-3);
+}
+
+/* The width's dot sits in a box as wide as the thickest: the arrow beside it does not move. */
+.dot-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wb-swatch-size);
+  height: var(--wb-swatch-size);
+}
+
+/* In a menu, every colour and every width as big as a finger. */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(3, var(--jl-control-md));
+  gap: var(--jl-space-2);
+}
+
+.palette .swatch {
+  width: var(--jl-control-md);
+  height: var(--jl-control-md);
+}
+
+.width-choices {
+  display: flex;
+  gap: var(--jl-space-2);
+}
+
+.width-choices .width {
+  width: var(--jl-control-md);
+  height: var(--jl-control-md);
+}
+
 .chip {
   width: var(--wb-swatch-size);
   height: var(--wb-swatch-size);
@@ -123,10 +169,6 @@ fieldset {
   box-shadow:
     0 0 0 3px var(--jl-surface),
     0 0 0 5px var(--jl-accent);
-}
-
-.width {
-  width: calc(var(--jl-control-sm) + var(--jl-space-1));
 }
 
 .width[aria-pressed="true"],
@@ -197,13 +239,6 @@ jl-button[variant="ghost"]::part(base):hover {
   padding: 0;
 }
 
-.language-button::part(base) {
-  min-width: var(--jl-control-md);
-  padding: 0 var(--jl-space-3);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-}
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -245,10 +280,6 @@ jl-button[variant="ghost"]::part(base):hover {
     width: var(--jl-control-sm);
   }
 
-  .width {
-    width: var(--jl-control-sm);
-  }
-
   .separator {
     margin: 0 var(--jl-space-1);
   }
@@ -271,10 +302,6 @@ jl-button[variant="ghost"]::part(base):hover {
   .zoom-out,
   .zoom-in {
     display: none;
-  }
-
-  .language-button::part(base) {
-    min-width: var(--jl-control-sm);
   }
 
   /* The chip keeps its black and its icon, which say the screen: its name is still read. */

@@ -1,4 +1,5 @@
 import { Jadis } from '@jadis/core';
+import { JlPopover } from '@syware/jlib';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '../../src/i18n/i18n';
@@ -7,13 +8,11 @@ import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
-import { settings } from '../../src/services/settings/settings.service';
 import { LAUNCHER_APP_ID } from '../../src/shared.constants';
 import { WbDock } from '../../src/shell/dock';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
-import type { JlButton, JlMenu } from '@syware/jlib';
-import type { AppLocale } from '../../src/types/i18n.types';
+import type { JlButton } from '@syware/jlib';
 import type { InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
@@ -248,23 +247,17 @@ describe('wb-dock', () => {
     tracking.abort();
   });
 
-  it('speaks German once chosen from its menu, and remembers it for the next visit', async () => {
-    // Watched, not written: the setting would stay German for the tests after this one.
-    const keep = vi.spyOn(settings, 'set').mockImplementation(() => undefined);
+  it('goes home to the apps in the focused pane; on the apps already, it can do nothing', async () => {
     const dock = await renderDock();
-    const language = find<JlMenu<AppLocale>>(dock, '.language');
-    expect(find(dock, '.language-code')?.textContent).toBe('FR');
-    expect(nameOf(buttonOf(dock, '.language-button'))).toBe('Langue : Français');
-    expect(language?.items.get().map((item) => ('label' in item ? item.label : ''))).toEqual(['Français', 'Deutsch']);
+    expect(buttonOf(dock, '.home')?.disabled.get()).toBe(true);
+    expect(nameOf(buttonOf(dock, '.home'))).toBe('Accueil');
 
-    language?.events.emit('select', 'de');
-    await vi.waitFor(() => expect(nameOf(buttonOf(dock, '.share'))).toBe('Bildschirm freigeben'));
+    layout.openApp(WHITEBOARD);
+    expect(buttonOf(dock, '.home')?.disabled.get()).toBe(false);
+    press(buttonOf(dock, '.home'));
+    await flush();
 
-    expect(keep).toHaveBeenCalledWith('locale', 'de');
-    expect(find(dock, '.language-code')?.textContent).toBe('DE');
-    expect(document.documentElement.lang).toBe('de');
-    await i18n.setLocale('fr');
-    expect(nameOf(buttonOf(dock, '.share'))).toBe('Partager l’écran');
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([LAUNCHER_APP_ID]);
   });
 
   it('shows no ink controls while the focused pane has no ink', async () => {
@@ -302,6 +295,43 @@ describe('wb-dock', () => {
     expect(toggleNamed(dock, 'Noir')?.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('shows the colour and the width chosen on their menus, and closes a menu once one is chosen in it', async () => {
+    const ink = fakeInk();
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    const colorMenu = find<JlPopover>(dock, '.color-picker');
+    const widthMenu = find<JlPopover>(dock, '.width-picker');
+    const hideColors = vi.spyOn(colorMenu ?? new JlPopover(), 'hide');
+    const hideWidths = vi.spyOn(widthMenu ?? new JlPopover(), 'hide');
+    expect(colorMenu?.heading.get()).toBe('Couleur');
+    expect(widthMenu?.heading.get()).toBe('Épaisseur');
+    expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Noir');
+
+    toggleNamed(dock, 'Vert')?.click();
+    toggleNamed(dock, 'Épais')?.click();
+
+    expect(ink.chosen.at(-1)).toEqual({ color: 'green', tool: 'pen', width: 'thick' });
+    expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Vert');
+    expect(find(dock, '.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
+    expect([hideColors, hideWidths].map((hide) => hide.mock.calls.length)).toEqual([1, 1]);
+  });
+
+  it('shows the two colours used last beside the menu, one tap away', async () => {
+    const ink = fakeInk();
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    toggleNamed(dock, 'Rouge')?.click();
+    toggleNamed(dock, 'Vert')?.click();
+    const recent = (): (string | null)[] =>
+      [...(dock.shadowRoot?.querySelectorAll('.recent') ?? [])].map((button) => button.getAttribute('aria-label'));
+    expect(recent()).toEqual(['Rouge', 'Noir']);
+
+    find<HTMLButtonElement>(dock, '.recent')?.click();
+
+    expect(ink.chosen.at(-1)?.color).toBe('red');
+    expect(recent()).toEqual(['Vert', 'Noir']);
+  });
+
   it('hides colours and widths for the eraser', async () => {
     inkTargets.attach(fakeInk().target, attachment.signal);
     const dock = await renderDock();
@@ -314,6 +344,7 @@ describe('wb-dock', () => {
   });
 
   it('moves the focus along its buttons with the arrows, past those hidden or that can do nothing now', async () => {
+    layout.openApp(WHITEBOARD);
     inkTargets.attach(fakeInk().target, attachment.signal);
     const dock = await renderDock();
     const focused = (): Element | null | undefined => dock.shadowRoot?.activeElement;
@@ -329,7 +360,7 @@ describe('wb-dock', () => {
     key('ArrowLeft');
     expect(focused()).toBe(toggleNamed(dock, 'Gomme'));
     key('End');
-    expect(focused()).toBe(buttonOf(dock, '.language-button'));
+    expect(focused()).toBe(buttonOf(dock, '.home'));
     key('ArrowRight');
     expect(focused()).toBe(toggleNamed(dock, 'Stylo'));
   });
