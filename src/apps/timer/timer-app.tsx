@@ -23,7 +23,9 @@ import {
   formatClock,
   formatCountdown,
   formatElapsed,
+  isChimeOnTime,
   minutesOf,
+  msToEnd,
   pauseCountdown,
   pauseStopwatch,
   remainingMs,
@@ -108,7 +110,8 @@ const writeText = (element: Element, text: string): void => {
  * A timer for the class, as big as its pane: a countdown whose ring empties, a stopwatch and the time of day, chosen on
  * a rail at the top. Every control is one tap, big enough for a finger at the board. The time is read from the end
  * or start time kept with the pane's settings, never counted, so a slowed background tab, a pane swapped or split,
- * and a reload all show the right time. At the end of a countdown, a soft chime plays once, unless the sound is off.
+ * and a reload all show the right time. At the end of a countdown, a soft chime plays once, unless the sound is off or
+ * the end is long past.
  * Its pane's header says the mode, and the countdown's duration.
  */
 export class WbTimerApp extends Jadis {
@@ -119,7 +122,10 @@ export class WbTimerApp extends Jadis {
   /** The chime at a countdown's end: the app's one, which tests replace. */
   chime: TimerChime = timerChime;
 
-  private readonly _state = this.useChange<TimerState>(restoreTimer(undefined), () => this.drawAll());
+  private readonly _state = this.useChange<TimerState>(restoreTimer(undefined), () => {
+    this.drawAll();
+    this.scheduleEnd();
+  });
 
   /** Whether the −/+ stepper shows, in place of the countdown's buttons. */
   private readonly _isPickingMinutes = this.useChange(false, () => this.drawAll());
@@ -129,6 +135,9 @@ export class WbTimerApp extends Jadis {
 
   /** The end time last chimed, or found already past: each end chimes once, and never on opening. */
   private _chimedEndsAt: number | undefined = undefined;
+
+  /** The timeout set for the running countdown's end. */
+  private _endTimeout: ReturnType<typeof setTimeout> | undefined = undefined;
 
   /** The phase the buttons were drawn for: the tick redraws them when the countdown ends. */
   private _drawnPhase: CountdownPhase | undefined = undefined;
@@ -175,10 +184,10 @@ export class WbTimerApp extends Jadis {
     const modes = TIMER_MODES.map((mode) => this.createMode(mode));
     const presets = TIMER_PRESET_MINUTES.map((minutes) => this.createPreset(minutes));
     return (
-      <div class="timer">
+      <div class="timer" onpointerup={() => this.chime.unlock()}>
         <div class="top">
           <fieldset class="rail modes">{modes}</fieldset>
-          <JlSwitch class="sound" onChange={(isOn) => settings.set('timerSound', isOn)} />
+          <JlSwitch class="sound" onChange={(isOn) => this.changeSound(isOn)} />
         </div>
         <section class="mode-panel countdown">
           <div class="stage">
@@ -257,9 +266,11 @@ export class WbTimerApp extends Jadis {
 
   onConnect(): void {
     this.restore();
+    this.scheduleEnd();
     const tick = setInterval(() => this.tick(), TIMER_TICK_MS);
     this.killSignal.addEventListener('abort', () => {
       clearInterval(tick);
+      clearTimeout(this._endTimeout);
       this.forget();
     });
     // Back from another tab: the time is right at once, not at the next tick.
@@ -281,8 +292,37 @@ export class WbTimerApp extends Jadis {
     }
     this._paneId = paneId;
     const state = restoreTimer(settings.get('timerOfPane')?.[paneId]);
-    this._chimedEndsAt = endToChime({ change: { now: Date.now(), state: state.countdown }, chimedEndsAt: undefined });
+    const now = Date.now();
+    this._chimedEndsAt = endToChime({ change: { now, state: state.countdown }, chimedEndsAt: undefined });
     this._state.set(state);
+    this.prepareChime({ now, state: state.countdown });
+  }
+
+  /**
+   * A countdown still under way after a reload chimes at its end, with no tap since: the audio is tried at once,
+   * which Chrome allows an installed app. Refused, it starts on the next tap in the timer.
+   */
+  private prepareChime(change: TimerChange<CountdownState>): void {
+    if (msToEnd(change) === undefined || !isSoundOn()) {
+      return;
+    }
+    this.chime.unlock();
+  }
+
+  /**
+   * A one-shot timeout at the countdown's end, beside the tick: after five minutes hidden, Chrome runs a page's
+   * repeated timers once a minute, a single timeout on time. The tick also catches an end the timeout missed.
+   */
+  private scheduleEnd(): void {
+    clearTimeout(this._endTimeout);
+    const delay = msToEnd({ now: Date.now(), state: this._state.get().countdown });
+    this._endTimeout = delay === undefined ? undefined : setTimeout(() => this.reachEnd(), delay);
+  }
+
+  /** The timeout at the end: the end drawn and chimed, or, fired a little early, set again. */
+  private reachEnd(): void {
+    this.tick();
+    this.scheduleEnd();
   }
 
   /** The pane's timer goes with its app: closing the pane, or opening another app in it, asks nothing. */
@@ -312,6 +352,15 @@ export class WbTimerApp extends Jadis {
   private changeMode(mode: TimerMode): void {
     this._isPickingMinutes.set(false);
     this.update({ ...this._state.get(), mode });
+  }
+
+  /** The sound turned on: a tap, so the audio can start now, ready for the end. */
+  private changeSound(isOn: boolean): void {
+    settings.set('timerSound', isOn);
+    if (!isOn) {
+      return;
+    }
+    this.chime.unlock();
   }
 
   /**
@@ -365,7 +414,10 @@ export class WbTimerApp extends Jadis {
     this.drawControls(now);
   }
 
-  /** The countdown has just ended: the chime, once, and the digits blink, unless motion is reduced. */
+  /**
+   * The countdown has just ended: the chime, once, and the digits blink, unless motion is reduced. An end long past, as
+   * in a page frozen or a Mac asleep, blinks with no sound.
+   */
   private chimeAtEnd(now: number): void {
     const end = endToChime({ change: { now, state: this._state.get().countdown }, chimedEndsAt: this._chimedEndsAt });
     if (end === undefined) {
@@ -373,7 +425,7 @@ export class WbTimerApp extends Jadis {
     }
     this._chimedEndsAt = end;
     this._refs.readout.classList.add('blink');
-    if (!isSoundOn()) {
+    if (!isSoundOn() || !isChimeOnTime({ endsAt: end, now })) {
       return;
     }
     this.chime.play();

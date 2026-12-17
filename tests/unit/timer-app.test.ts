@@ -39,6 +39,8 @@ const render = async (): Promise<Rendered> => {
     showHeading: (heading) => headings.push(heading),
   };
   document.body.append(app);
+  // Jadis connects in a timeout, which the clock below fakes.
+  await vi.advanceTimersByTimeAsync(0);
   await Jadis.settled();
   return { app, chime, headings };
 };
@@ -91,8 +93,8 @@ const caption = (app: WbTimerApp): string => text(app, '.countdown .caption');
 
 describe('wb-timer-app', () => {
   beforeEach(() => {
-    // Jadis waits on real tasks: only the clock and the ticks are faked.
-    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    // Jadis waits on real tasks: only the clock, the ticks and the timeouts are faked.
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'] });
     vi.setSystemTime(START);
     settings.set('timerOfPane', {});
     settings.set('timerSound', true);
@@ -190,6 +192,44 @@ describe('wb-timer-app', () => {
     expect([digits(app), caption(app)]).toEqual(['1:00', 'sur 1 minute']);
   });
 
+  it('chimes on time at the end when the ticks come late, as in a hidden tab', async () => {
+    const { app, chime } = await render();
+    // Off the ticks' beat: no tick falls on the end itself.
+    pass(TIMER_TICK_MS / 2);
+    tap(app, '1 minute');
+
+    pass(minutes(1) - 1);
+    expect(chime.play).not.toHaveBeenCalled();
+    pass(1);
+
+    expect(chime.play).toHaveBeenCalledTimes(1);
+    expect(caption(app)).toBe('Temps écoulé');
+  });
+
+  it('shows an end long past with no chime, as after a page frozen or a Mac asleep', async () => {
+    const { app, chime } = await render();
+    tap(app, '1 minute');
+
+    passInBackground(minutes(3));
+    pass(minutes(1));
+
+    expect(caption(app)).toBe('Temps écoulé');
+    expect(chime.play).not.toHaveBeenCalled();
+  });
+
+  it('starts the audio on any tap in the timer, and when the sound turns on', async () => {
+    const { app, chime } = await render();
+
+    part(app, '.clock').dispatchEvent(new Event('pointerup', { bubbles: true, composed: true }));
+    expect(chime.unlock).toHaveBeenCalledTimes(1);
+
+    const sound = part<JlSwitch>(app, '.sound');
+    sound.events.emit('change', false);
+    expect(chime.unlock).toHaveBeenCalledTimes(1);
+    sound.events.emit('change', true);
+    expect(chime.unlock).toHaveBeenCalledTimes(2);
+  });
+
   it('stays silent with the sound off, and remembers it', async () => {
     const { app, chime } = await render();
     const sound = part<JlSwitch>(app, '.sound');
@@ -279,6 +319,8 @@ describe('wb-timer-app', () => {
     const { app, chime } = await render();
 
     expect([digits(app), caption(app)]).toEqual(['4:00', 'sur 10 minutes']);
+    // No tap since the reload: the audio is tried at once.
+    expect(chime.unlock).toHaveBeenCalled();
     pass(minutes(4));
     expect(chime.play).toHaveBeenCalledTimes(1);
   });

@@ -10,6 +10,8 @@ import {
   formatClock,
   formatCountdown,
   formatElapsed,
+  isChimeOnTime,
+  msToEnd,
   pauseCountdown,
   pauseStopwatch,
   remainingMs,
@@ -98,6 +100,24 @@ describe('timer rules', () => {
         remainingMs: minutes(10),
         status: 'paused',
       });
+    });
+
+    it('says how long until the end, only while it runs', () => {
+      const state = tenMinutes();
+
+      expect(msToEnd({ now: wait(minutes(4)), state })).toBe(minutes(6));
+      expect(msToEnd({ now: wait(minutes(6)), state })).toBeUndefined();
+      expect(msToEnd({ now: Date.now(), state: pauseCountdown({ now: Date.now(), state: tenMinutes() }) })).toBe(
+        undefined,
+      );
+      expect(msToEnd({ now: Date.now(), state: DEFAULT_TIMER_STATE.countdown })).toBeUndefined();
+    });
+
+    it('chimes up to a minute after the end, and no later', () => {
+      const endsAt = Date.now();
+
+      expect(isChimeOnTime({ endsAt, now: endsAt + minutes(1) })).toBe(true);
+      expect(isChimeOnTime({ endsAt, now: endsAt + minutes(1) + 1 })).toBe(false);
     });
 
     it('does not pause what has ended, nor resume what runs', () => {

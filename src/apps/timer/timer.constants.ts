@@ -37,6 +37,12 @@ export const TIMER_ADDED_MS = MS_PER_MINUTE;
 /** How often the digits and the ring are drawn: often enough for the ring to empty smoothly, and to chime on time. */
 export const TIMER_TICK_MS = 250;
 
+/**
+ * How late the chime may still play after the end. A hidden page's timers can run up to a minute late; later than
+ * that, the page was frozen or the Mac asleep, and the chime would come as a surprise once the class sees the end.
+ */
+export const TIMER_CHIME_LATE_MS = MS_PER_MINUTE;
+
 /** What a pane's timer shows the first time, and when what was kept cannot be read. */
 export const DEFAULT_TIMER_STATE: TimerState = {
   countdown: { durationMs: TIMER_MINUTES.default * MS_PER_MINUTE, status: 'idle' },

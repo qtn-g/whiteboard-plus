@@ -139,6 +139,11 @@ Zoom, on the whiteboard only:
 - [ ] The chime on the board's speakers: the Mac's sound out through the board (HDMI or USB-C), "1 min", wait. A soft
       chime plays once, heard at the back of the room; the digits say 0:00 and "Temps écoulé", the ring is empty, and
       it stays so until a duration, "Recommencer" or "+1 min" ("+1 min" starts a new minute).
+- [ ] Hidden for long: start "10", then cover the browser's window whole (Keynote or a video full screen) or open
+      another tab, and wait. The chime plays at 0:00, not up to a minute late.
+- [ ] Reload while "5" runs, then touch nothing: in the installed app, the chime plays at the end. In a browser tab
+      that refuses it, one tap anywhere in the timer (a mode, the pane) is enough for the chime to play.
+- [ ] Close the Mac's lid while "1 min" runs, open it two minutes later: "Temps écoulé", with no sound.
 - [ ] "Son" off: the end shows "Temps écoulé" with no sound. Still off after a reload.
 - [ ] Start "1 min", quit the browser, open it again two minutes later: "Temps écoulé", with no sound.
 - [ ] Start "3", go to "Chronomètre" and "Horloge" and back: the countdown went on, and chimed at its end. The

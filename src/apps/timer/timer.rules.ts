@@ -5,6 +5,7 @@ import {
   MS_PER_SECOND,
   SECONDS_PER_MINUTE,
   TIMER_ADDED_MS,
+  TIMER_CHIME_LATE_MS,
   TIMER_MINUTES,
 } from './timer.constants';
 
@@ -74,6 +75,10 @@ export const resumeCountdown = ({ state, now }: TimerChange<CountdownState>): Co
   state.status === 'paused'
     ? { durationMs: state.durationMs, endsAt: now + state.remainingMs, status: 'running' }
     : state;
+
+/** How long until a countdown under way ends, in milliseconds. None when it is not under way. */
+export const msToEnd = ({ state, now }: TimerChange<CountdownState>): number | undefined =>
+  state.status === 'running' && state.endsAt > now ? state.endsAt - now : undefined;
 
 /** Whether "+1 min" still fits under the longest duration: an ended countdown always takes it, as a new one. */
 export const canAddMinute = (change: TimerChange<CountdownState>): boolean =>
@@ -150,3 +155,7 @@ export const endToChime = ({
   const { now, state } = change;
   return state.status === 'running' && state.endsAt <= now && state.endsAt !== chimedEndsAt ? state.endsAt : undefined;
 };
+
+/** Whether an end is recent enough to chime for: later, a sound would come as a surprise. */
+export const isChimeOnTime = ({ endsAt, now }: { readonly endsAt: number; readonly now: number }): boolean =>
+  now - endsAt <= TIMER_CHIME_LATE_MS;
