@@ -75,7 +75,10 @@ export class WbInkSurface extends Jadis {
     this.on(live, 'pointermove', (event) => this.move(event));
     this.on(live, 'pointerup', (event) => this.up(event));
     this.on(live, 'pointercancel', (event) => this.cancel(event));
+    // The pointer went elsewhere without coming up here, such as to another app: the stroke ends where it was.
+    this.on(live, 'lostpointercapture', (event) => this.up(event));
     this.resize();
+    this.watchPixelRatio();
     if (typeof ResizeObserver === 'undefined') {
       return;
     }
@@ -100,6 +103,24 @@ export class WbInkSurface extends Jadis {
     this._history.set(clear(this._history.get()));
   }
 
+  /**
+   * The window moved to a screen of another pixel density, such as from the board to the MacBook: the element keeps
+   * its size, so only this says the canvases must follow.
+   */
+  private watchPixelRatio(): void {
+    if (typeof window.matchMedia !== 'function') {
+      return;
+    }
+    window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`).addEventListener(
+      'change',
+      () => {
+        this.resize();
+        this.watchPixelRatio();
+      },
+      { once: true, signal: this.killSignal },
+    );
+  }
+
   /** The canvases follow the element's size and the screen's pixel density, and the ink is drawn again. */
   private resize(): void {
     const box = { height: this.clientHeight, width: this.clientWidth };
@@ -119,6 +140,8 @@ export class WbInkSurface extends Jadis {
     if (this._gesture || !event.isPrimary || event.button !== 0) {
       return;
     }
+    // A stroke selects no text and starts no drag on its way.
+    event.preventDefault();
     const rect = this._refs.live.getBoundingClientRect();
     this._origin = [rect.left, rect.top];
     this._pointerId = event.pointerId;
@@ -135,6 +158,11 @@ export class WbInkSurface extends Jadis {
   private move(event: PointerEvent): void {
     const gesture = this._gesture;
     if (!gesture || event.pointerId !== this._pointerId) {
+      return;
+    }
+    // No button pressed any more: the finger came up where this surface could not see it.
+    if (event.buttons === 0) {
+      this.up(event);
       return;
     }
     const next = extendGesture(gesture, { points: this.pointsOf(event), strokes: this.strokes() });

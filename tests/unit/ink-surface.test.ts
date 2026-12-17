@@ -123,4 +123,70 @@ describe('wb-ink-surface', () => {
     surface.undo();
     expect(surface.strokes()).toHaveLength(1);
   });
+
+  it('ends the stroke where it was when the pointer comes up out of sight', async () => {
+    const { canvas, surface } = await renderSurface();
+    const finger = pointer(canvas);
+
+    finger.down([10, 10]);
+    finger.move([20, 10]);
+    finger.hover([80, 80]);
+    finger.hover([90, 90]);
+
+    expect(surface.strokes().map((stroke) => stroke.points)).toEqual([
+      [
+        [10, 10],
+        [20, 10],
+      ],
+    ]);
+    finger.down([50, 50]);
+    finger.up([50, 50]);
+    expect(surface.strokes()).toHaveLength(2);
+  });
+
+  it('ends the stroke when the browser takes the pointer away, and draws again at the next touch', async () => {
+    const { canvas, surface } = await renderSurface();
+    const finger = pointer(canvas);
+
+    finger.down([10, 10]);
+    finger.move([20, 10]);
+    finger.lose([20, 10]);
+    finger.down([50, 50]);
+    finger.up([50, 50]);
+
+    expect(surface.strokes()).toHaveLength(2);
+  });
+
+  it('draws again at the new pixel density when the window moves to another screen', async () => {
+    const changes: Array<() => void> = [];
+    vi.stubGlobal('matchMedia', () => ({
+      addEventListener: (_type: string, listener: () => void) => changes.push(listener),
+    }));
+    const { surface } = await renderSurface();
+    Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 100 });
+    Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 50 });
+    vi.stubGlobal('devicePixelRatio', 2);
+
+    changes.forEach((change) => {
+      change();
+    });
+
+    expect(surface.shadowRoot?.querySelector('canvas')?.width).toBe(200);
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps the page from selecting text under a stroke', async () => {
+    const { canvas } = await renderSurface();
+    const down = new PointerEvent('pointerdown', {
+      bubbles: true,
+      button: 0,
+      buttons: 1,
+      cancelable: true,
+      isPrimary: true,
+    });
+
+    canvas.dispatchEvent(down);
+
+    expect(down.defaultPrevented).toBe(true);
+  });
 });

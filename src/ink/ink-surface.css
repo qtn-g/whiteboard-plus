@@ -2,6 +2,8 @@
   display: block;
   position: relative;
   overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 canvas {
