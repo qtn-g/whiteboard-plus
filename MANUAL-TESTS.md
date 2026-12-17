@@ -66,7 +66,9 @@ macOS reports the board's touch as one mouse pointer.
 ## 6. Boards are kept
 
 - [ ] Draw on the whiteboard, close the browser, open Whiteboard+ again: the same panes, the same board, the same ink.
-- [ ] The whiteboard's header shows the board's name and "Enregistré sur ce Mac". "Tableaux": the boards show by their picture; "Nouveau tableau" starts an empty one; open the earlier one.
+- [ ] The whiteboard's header shows the board's name, and "Enregistré sur ce Mac" once something is drawn on it (a
+      new, empty board is not kept). "Tableaux": the boards show by their picture; "Nouveau tableau" starts an empty
+      one; open the earlier one.
 - [ ] Two whiteboards side by side: they never show the same board.
 - [ ] Remove a board: it asks first, and it is gone after a reload.
 - [ ] The tool, colour and width chosen last are the first ones after a reload.

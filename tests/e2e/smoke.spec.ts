@@ -32,7 +32,8 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   // The whiteboard takes ink once its board is read.
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeVisible();
+  // A new board is kept once it holds ink: until then, its header says nothing of it.
+  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeHidden();
   const dock = page.getByRole('toolbar', { name: 'Actions' });
   await expect(dock.getByRole('button', { name: 'Stylo' })).toHaveAttribute('aria-pressed', 'true');
   await expectDockOnScreen(page);
@@ -47,6 +48,7 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
     [500, 260],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeVisible();
 
   await dock.getByRole('button', { name: 'Annuler' }).click();
 

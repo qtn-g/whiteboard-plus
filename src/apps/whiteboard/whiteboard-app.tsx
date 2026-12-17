@@ -264,9 +264,23 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
         run: () => void this.showBoards(),
       },
       isLive: false,
-      status: i18n.t(this._isStorageBroken ? 'apps.whiteboard.notSaved' : 'apps.whiteboard.saved'),
+      status: this.storageStatus(),
       subject: board ? boardName({ board, number: undefined }) : '',
     });
+  }
+
+  /**
+   * Where the board is kept, said only once it is true: nothing while it is read, nor for a new board, kept once it
+   * holds ink. Not kept whenever the Mac failed to keep it.
+   */
+  private storageStatus(): string {
+    if (this._isStorageBroken) {
+      return i18n.t('apps.whiteboard.notSaved');
+    }
+    if (!(this._board && this._isKept)) {
+      return '';
+    }
+    return i18n.t('apps.whiteboard.saved');
   }
 
   private writeTexts(): void {

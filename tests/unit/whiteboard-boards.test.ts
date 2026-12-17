@@ -235,17 +235,21 @@ describe('wb-whiteboard-app boards', () => {
     expect(app.hasInk()).toBe(true);
   });
 
-  it('names its board in the pane’s header, says it is kept, and opens the list from there', async () => {
+  it('names its board in the pane’s header, says it is kept once it is, and opens the list from there', async () => {
     const boards = createMac();
-    const { app } = await openWhiteboard({ boards, paneId: 'pane-1' });
+    const { app, draw } = await openWhiteboard({ boards, paneId: 'pane-1' });
     const list = app.shadowRoot?.querySelector<WbBoardList>('wb-board-list');
     if (!list) {
       throw new Error('The whiteboard has no board list.');
     }
     const showList = vi.spyOn(list, 'show');
+    // A new board is kept once it holds ink: until then, the header says nothing of it.
+    expect(headings.at(-1)).toMatchObject({ isLive: false, status: '' });
+
+    draw([10, 10]);
+    await vi.waitFor(() => expect(headings.at(-1)?.status).toBe('Enregistré sur ce Mac'));
     const heading = headings.at(-1);
 
-    expect(heading).toMatchObject({ isLive: false, status: 'Enregistré sur ce Mac' });
     expect(heading?.subject).toMatch(/^Tableau du /u);
     expect(heading?.action?.label).toBe('Tableaux');
     heading?.action?.run();
