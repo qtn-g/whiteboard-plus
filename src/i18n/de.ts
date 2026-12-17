@@ -87,6 +87,13 @@ export default defineTranslations(fr, {
     drawHint: 'Über dieser Anwendung zeichnen',
     stopDrawing: 'Fertig',
   },
+  pwa: {
+    offlineHeading: 'Offline bereit',
+    offlineText: 'Whiteboard+ funktioniert jetzt ohne Internet.',
+    update: 'Aktualisieren',
+    updateHeading: 'Neue Version verfügbar',
+    updateText: 'Aktualisieren Sie, wenn es die Lektion erlaubt: Die Seite wird neu geladen.',
+  },
   shareDialog: {
     blocked: {
       heading: 'Die Bildschirmfreigabe hat nicht begonnen',

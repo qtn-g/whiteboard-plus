@@ -84,6 +84,13 @@ export default defineTranslations({
     drawHint: 'Dessiner par-dessus cette application',
     stopDrawing: 'Terminer',
   },
+  pwa: {
+    offlineHeading: 'Prêt hors ligne',
+    offlineText: 'Whiteboard+ fonctionne maintenant sans internet.',
+    update: 'Mettre à jour',
+    updateHeading: 'Nouvelle version disponible',
+    updateText: 'Mettez à jour quand la leçon le permet : la page se recharge.',
+  },
   shareDialog: {
     blocked: {
       heading: 'Le partage d’écran n’a pas démarré',
