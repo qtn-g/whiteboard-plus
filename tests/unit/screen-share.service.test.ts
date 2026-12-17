@@ -1,10 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { createScreenShareService } from '../../src/services/screen-share/screen-share.service';
-import { fakeDevices, refusing, sharing } from './support/fake-capture';
+import { FakeStream, fakeDevices, refusing, sharing } from './support/fake-capture';
 
 import type { ScreenShareService } from '../../src/types/screen-share.types';
-import type { FakeStream } from './support/fake-capture';
 
 describe('screen-share service', () => {
   let controller = new AbortController();
@@ -15,9 +14,16 @@ describe('screen-share service', () => {
 
   afterEach(() => controller.abort());
 
-  const listen = (service: ScreenShareService<FakeStream>): { started: FakeStream[]; ended: number } => {
-    const heard: { started: FakeStream[]; ended: number } = { ended: 0, started: [] };
+  const listen = (
+    service: ScreenShareService<FakeStream>,
+  ): { started: FakeStream[]; changed: FakeStream[]; ended: number } => {
+    const heard: { started: FakeStream[]; changed: FakeStream[]; ended: number } = {
+      changed: [],
+      ended: 0,
+      started: [],
+    };
     service.bus.register('started', (stream) => heard.started.push(stream), controller.signal);
+    service.bus.register('changed', (stream) => heard.changed.push(stream), controller.signal);
     service.bus.register(
       'ended',
       () => {
@@ -155,5 +161,110 @@ describe('screen-share service', () => {
     const service = createScreenShareService<FakeStream>(() => undefined);
 
     expect(await service.start()).toEqual({ error: 'unsupported', ok: false });
+  });
+  describe('switch', () => {
+    /** A picker the test answers: the browser's, open until a source is chosen or it is cancelled. */
+    const openPicker = () => {
+      const answers: { choose: (stream: FakeStream) => void; cancel: () => void }[] = [];
+      const devices = fakeDevices(sharing);
+      const service = createScreenShareService(() => devices);
+      const pick = () => {
+        devices.getDisplayMedia.mockImplementationOnce(
+          () =>
+            new Promise((resolve, reject) => {
+              answers.push({ cancel: () => reject(new DOMException('Cancelled', 'NotAllowedError')), choose: resolve });
+            }),
+        );
+        return service.switch();
+      };
+      return { answers, devices, pick, service };
+    };
+
+    it('asks the browser again within the tap, and keeps the current source until another is chosen', async () => {
+      const { answers, devices, pick, service } = openPicker();
+      await service.start();
+      const first = service.current();
+      const heard = listen(service);
+
+      const switching = pick();
+
+      expect(devices.getDisplayMedia).toHaveBeenCalledTimes(2);
+      expect(service.current()).toBe(first);
+      expect(first?.track.isStopped).toBe(false);
+      const second = new FakeStream();
+      answers[0]?.choose(second);
+      expect(await switching).toEqual({ ok: true, value: second });
+      expect(service.current()).toBe(second);
+      expect(first?.track.isStopped).toBe(true);
+      expect(heard).toEqual({ changed: [second], ended: 0, started: [] });
+    });
+
+    it('changes nothing when the picker is cancelled', async () => {
+      const { answers, pick, service } = openPicker();
+      await service.start();
+      const first = service.current();
+      const heard = listen(service);
+
+      const switching = pick();
+      answers[0]?.cancel();
+
+      expect(await switching).toEqual({ error: 'blocked', ok: false });
+      expect(service.current()).toBe(first);
+      expect(first?.track.isStopped).toBe(false);
+      expect(heard).toEqual({ changed: [], ended: 0, started: [] });
+    });
+
+    it('follows the new source only: the old one ending says nothing, the new one ending ends the share', async () => {
+      const { answers, pick, service } = openPicker();
+      await service.start();
+      const first = service.current();
+      const switching = pick();
+      const second = new FakeStream();
+      answers[0]?.choose(second);
+      await switching;
+      const heard = listen(service);
+
+      first?.track.end();
+      expect(heard.ended).toBe(0);
+      second.track.end();
+
+      expect(heard.ended).toBe(1);
+      expect(service.current()).toBeUndefined();
+    });
+
+    it('opens one picker for two taps', async () => {
+      const { devices, pick, service } = openPicker();
+      await service.start();
+
+      const [first, second] = [pick(), service.switch()];
+
+      expect(devices.getDisplayMedia).toHaveBeenCalledTimes(2);
+      expect(second).toBe(first);
+    });
+
+    it('starts a share when nothing is shared', async () => {
+      const service = createScreenShareService(() => fakeDevices(sharing));
+      const heard = listen(service);
+
+      const result = await service.switch();
+
+      expect(result.ok && result.value).toBe(service.current());
+      expect(heard.started).toEqual([service.current()]);
+    });
+
+    it('begins again with the source chosen when the share ended while the picker showed', async () => {
+      const { answers, pick, service } = openPicker();
+      await service.start();
+      const switching = pick();
+      service.current()?.track.end();
+      const heard = listen(service);
+
+      const second = new FakeStream();
+      answers[0]?.choose(second);
+      await switching;
+
+      expect(heard).toEqual({ changed: [], ended: 0, started: [second] });
+      expect(service.current()).toBe(second);
+    });
   });
 });
