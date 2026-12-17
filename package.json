@@ -4,6 +4,7 @@
     "@lunchbox-tools/branch": "1.2.0",
     "@lunchbox-tools/commit": "1.2.0",
     "@playwright/test": "1.66.0",
+    "fake-indexeddb": "6.2.9",
     "jsdom": "29.1.1",
     "typescript": "7.0.2",
     "vite": "8.4.4",
