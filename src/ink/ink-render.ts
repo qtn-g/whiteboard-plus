@@ -1,5 +1,5 @@
-import { STROKE_OPACITY } from './ink.constants';
-import { IDENTITY_VIEWPORT, outlinePath, strokeOutline } from './ink-geometry';
+import { STROKE_OPACITY, THUMBNAIL_MIN_EXTENT, THUMBNAIL_SIZE } from './ink.constants';
+import { fitContain, IDENTITY_VIEWPORT, inkExtent, outlinePath, strokeOutline } from './ink-geometry';
 
 import type { InkBackground, InkScene, Stroke } from '../types/ink.types';
 
@@ -68,4 +68,21 @@ export const copyFrame = (video: HTMLVideoElement): InkBackground | undefined =>
   canvas.height = size.height;
   canvas.getContext('2d')?.drawImage(video, 0, 0, size.width, size.height);
   return { image: canvas, size };
+};
+
+/** A board's picture for the board list: its ink from the top left corner, as the board shows it, made smaller. */
+export const paintThumbnail = (canvas: HTMLCanvasElement, strokes: readonly Stroke[]): void => {
+  canvas.width = THUMBNAIL_SIZE.width;
+  canvas.height = THUMBNAIL_SIZE.height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    return;
+  }
+  const extent = inkExtent(strokes);
+  const content = {
+    height: Math.max(extent.height, THUMBNAIL_MIN_EXTENT.height),
+    width: Math.max(extent.width, THUMBNAIL_MIN_EXTENT.width),
+  };
+  const { scale } = fitContain(content, THUMBNAIL_SIZE);
+  paintScene(context, { background: undefined, pixelRatio: 1, strokes, viewport: { left: 0, scale, top: 0 } });
 };

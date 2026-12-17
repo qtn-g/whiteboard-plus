@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { WbScreenApp } from '../../src/apps/screen/screen-app';
+import { boards } from '../../src/services/boards/boards.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { createScreenShareService, screenShare } from '../../src/services/screen-share/screen-share.service';
 import { fakeDevices, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
@@ -11,7 +12,7 @@ import type { ScreenShareService } from '../../src/types/screen-share.types';
 
 const renderScreen = async (service: ScreenShareService = screenShare): Promise<WbScreenApp> => {
   const app = new WbScreenApp();
-  app.appContext = { layout, paneId: 'pane-1', screenShare: service };
+  app.appContext = { boards, layout, paneId: 'pane-1', screenShare: service };
   document.body.append(app);
   await Jadis.settled();
   return app;

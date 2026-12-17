@@ -12,7 +12,6 @@ import { flush } from './support/fake-capture';
 import { pointer } from './support/pointer';
 
 import type { JlButton, JlSplitView } from '@syware/jlib';
-import type { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
 import type { WbInkLayer } from '../../src/ink/ink-layer';
 import type { WbPane } from '../../src/shell/pane';
 
@@ -179,7 +178,7 @@ describe('wb-shell', () => {
     expect(draw?.label.get()).toBe('Dessiner');
   });
 
-  it('changes app at once without a drawing, and asks before losing one', async () => {
+  it('changes app at once from a drawn whiteboard, as it is kept, and asks before losing ink over the screen', async () => {
     const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     layout.unsplit(layout.current().focusedPaneId);
     layout.openApp(whiteboardApp.id);
@@ -190,27 +189,29 @@ describe('wb-shell', () => {
       barButtonOf(pane, '.change-app')?.events.emit('press');
       await flush();
     };
-    const boardOf = (): WbWhiteboardApp | null | undefined =>
-      pane?.shadowRoot?.querySelector<WbWhiteboardApp>('wb-whiteboard-app');
+    const draw = (surface: Element | null | undefined): void => {
+      const canvas = surface?.shadowRoot?.querySelector('.live');
+      if (!canvas) {
+        throw new Error('No canvas to draw on.');
+      }
+      pointer(canvas).down([10, 10]);
+      pointer(canvas).up([10, 10]);
+    };
 
+    draw(pane?.shadowRoot?.querySelector('wb-whiteboard-app')?.shadowRoot?.querySelector('wb-ink-surface'));
     await changeApp();
     expect(ask).not.toHaveBeenCalled();
     expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
 
-    layout.openApp(whiteboardApp.id);
+    layout.openApp(screenApp.id);
     await Jadis.settled();
-    const board = boardOf();
-    const canvas = board?.shadowRoot?.querySelector('wb-ink-surface')?.shadowRoot?.querySelector('.live');
-    if (!canvas) {
-      throw new Error('No canvas to draw on.');
-    }
-    pointer(canvas).down([10, 10]);
-    pointer(canvas).up([10, 10]);
-    expect(board?.hasInk()).toBe(true);
+    barButtonOf(pane, '.draw')?.events.emit('press');
+    await Jadis.settled();
+    const layer = pane?.shadowRoot?.querySelector<WbInkLayer>('wb-ink-layer');
+    draw(layer?.shadowRoot?.querySelector('wb-ink-surface'));
 
     await changeApp();
-    expect(boardOf()).toBe(board);
-
+    expect(layout.current().panes[0]?.appId).toBe(screenApp.id);
     await changeApp();
     expect(ask).toHaveBeenCalledTimes(2);
     expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);

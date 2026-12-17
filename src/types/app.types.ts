@@ -1,3 +1,4 @@
+import type { BoardStore } from './boards.types';
 import type { AppTitleKey } from './i18n.types';
 import type { LayoutCommands, PaneId } from './layout.types';
 import type { ScreenShareService } from './screen-share.types';
@@ -9,6 +10,7 @@ export interface AppContext {
   readonly paneId: PaneId;
   readonly layout: LayoutCommands;
   readonly screenShare: ScreenShareService;
+  readonly boards: BoardStore;
 }
 
 export interface AppManifest {
