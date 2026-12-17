@@ -320,6 +320,28 @@ describe('wb-pdf-app', () => {
     await vi.waitFor(() => expect(library.shadowRoot?.querySelectorAll('.worksheet')).toHaveLength(0));
   });
 
+  it('does not remove a worksheet the other pane opened since the list showed', async () => {
+    const worksheets = createMac();
+    const list = await openApp({ worksheets });
+    list.pick(pdfFile());
+    await list.showsPage(1);
+    list.heading()?.action?.run();
+    await vi.waitFor(() => expect(list.library.shadowRoot?.querySelectorAll('.worksheet')).toHaveLength(1));
+    const listed = await worksheets.list();
+    const worksheetId = listed.ok ? listed.value[0]?.id : undefined;
+    if (!worksheetId) {
+      throw new Error('No worksheet kept.');
+    }
+    worksheets.claim({ paneId: 'pane-2', worksheetId });
+
+    list.library.events.emit('remove', worksheetId);
+
+    await vi.waitFor(() =>
+      expect(list.library.shadowRoot?.querySelector('.worksheet')?.classList.contains('elsewhere')).toBe(true),
+    );
+    expect(await keptPages(worksheets)).toEqual([[0, 0, 0, 0]]);
+  });
+
   it('says to reload when the PDF library did not load, and takes files again', async () => {
     vi.mocked(openPdf).mockResolvedValueOnce({ error: 'notLoaded', ok: false });
     const worksheets = createMac();
@@ -335,6 +357,36 @@ describe('wb-pdf-app', () => {
     pick(pdfFile());
 
     await showsPage(1);
+  });
+
+  it('asks before leaving when the Mac could not keep the ink of a page turned from', async () => {
+    const worksheets = createMac();
+    const { app, draw, pick, press, showsPage } = await openApp({ worksheets });
+    pick(pdfFile());
+    await showsPage(1);
+    vi.spyOn(worksheets, 'save').mockResolvedValue({ error: 'failed', ok: false });
+    draw([10, 10]);
+    press('next');
+    await showsPage(2);
+
+    await vi.waitFor(() => expect(app.hasInk()).toBe(true));
+  });
+
+  it('asks before a dropped PDF replaces a worksheet whose ink the Mac could not keep', async () => {
+    vi.mocked(notifier.confirm).mockResolvedValueOnce(false);
+    const worksheets = createMac();
+    const { app, draw, pick, showsPage } = await openApp({ worksheets });
+    pick(pdfFile());
+    await showsPage(1);
+    vi.spyOn(worksheets, 'save').mockResolvedValue({ error: 'failed', ok: false });
+    draw([10, 10]);
+    await vi.waitFor(() => expect(app.hasInk()).toBe(true));
+
+    pick(pdfFile('Les angles.pdf'));
+
+    await vi.waitFor(() => expect(vi.mocked(notifier.confirm)).toHaveBeenCalled());
+    await showsPage(1);
+    expect(vi.mocked(openPdf)).toHaveBeenCalledTimes(1);
   });
 
   it.each([

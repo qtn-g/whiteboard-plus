@@ -196,9 +196,16 @@ export class WbPdfApp extends Jadis implements InkHolder {
     void this.openFirst(context);
   }
 
-  /** Whether leaving would lose ink: only when the Mac could not keep it. */
+  /**
+   * Whether leaving would lose ink: only when the Mac could not keep it. Any page's, not only the one shown: the ink of
+   * the pages turned from is then in memory alone.
+   */
   hasInk(): boolean {
-    return this._isStorageBroken && this._open !== undefined && this._refs.surface.strokes().length > 0;
+    const open = this._open;
+    if (!(this._isStorageBroken && open)) {
+      return false;
+    }
+    return this._refs.surface.strokes().length > 0 || open.worksheet.pages.some((strokes) => strokes.length > 0);
   }
 
   private inkState(): InkTargetState {
@@ -231,9 +238,14 @@ export class WbPdfApp extends Jadis implements InkHolder {
     await this.showLibrary();
   }
 
+  /** A file from the Finder, in place of what the pane shows: after asking, as leaving does, if its ink would be lost. */
   private async importFile(file: File): Promise<void> {
     const context = this.appContext;
     if (!context || this._isImporting) {
+      return;
+    }
+    // A second file dropped while the first one's question waits is not read twice.
+    if (!(await this.mayLeave()) || this._isImporting) {
       return;
     }
     const imported = await this.importBusy({ context, file });
@@ -384,9 +396,18 @@ export class WbPdfApp extends Jadis implements InkHolder {
     });
   }
 
+  /** Removes a worksheet from the Mac, unless the other pane opened it since the list showed: the list shows it so. */
   private async removeWorksheet(worksheetId: WorksheetId): Promise<void> {
-    const removed = await this.appContext?.worksheets.remove(worksheetId);
-    if (!removed?.ok) {
+    const context = this.appContext;
+    if (!context) {
+      return;
+    }
+    if (context.worksheets.takenFrom(context.paneId).has(worksheetId)) {
+      await this.showLibrary();
+      return;
+    }
+    const removed = await context.worksheets.remove(worksheetId);
+    if (!removed.ok) {
       warnStorageFailed();
       return;
     }
@@ -406,7 +427,8 @@ export class WbPdfApp extends Jadis implements InkHolder {
     this._pageRequest += 1;
     const request = this._pageRequest;
     const size = await this.pageSizeOf(page);
-    if (!(request === this._pageRequest && this._open === open && this.isConnected)) {
+    // The same worksheet, though its record may have been written meanwhile: each write makes a new one.
+    if (!(request === this._pageRequest && this._open?.document === open.document && this.isConnected)) {
       return;
     }
     if (!size) {
@@ -419,7 +441,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
     surface.content.set(size);
     const drawn = renders.drawn(page);
     surface.background.set(drawn ? { image: drawn, size } : undefined);
-    surface.load(pageStrokes(open.worksheet, page));
+    surface.load(pageStrokes(this._open.worksheet, page));
     renders.keep(pagesAround(page, open.document.pageCount));
     this.keepPageShown(page);
     this._refs.library.hidden = true;
@@ -601,7 +623,8 @@ export class WbPdfApp extends Jadis implements InkHolder {
 
   /**
    * "Save": the whole page shown, at its width in the pane times the screen's density, whatever the zoom, with its ink,
-   * as a PNG named as the shared screen's are. Synchronous: Safari downloads only within the tap.
+   * as a PNG named as the shared screen's are; never larger than a canvas holds, as the page's own renders. Synchronous:
+   * Safari downloads only within the tap.
    */
   private savePicture(): void {
     const page = this._shownPage;
@@ -612,7 +635,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
     }
     const canvas = renderScaledInkImage({
       background,
-      scale: this.fittedScaleOf(size) * pixelRatio(),
+      scale: pageRenderScale({ fittedScale: this.fittedScaleOf(size), pixelRatio: pixelRatio(), size, zoom: 1 }),
       strokes: this._refs.surface.strokes(),
     });
     downloadCanvas(canvas, `${i18n.t('ink.fileName', { stamp: fileStamp(new Date()) })}.png`);
