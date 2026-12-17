@@ -73,20 +73,23 @@ export class WbToolbar extends Jadis {
   templateHtml(): Node {
     const presets = LAYOUT_RATIO_PRESETS.map((preset) => this.createPreset(preset));
     return (
-      <div class="toolbar" role="toolbar">
-        <div class="share-controls">
-          <JlButton class="share" icon={SHELL_ICON.share} onPress={() => this.share()} />
-          <JlButton
-            class="stop-share"
-            icon={SHELL_ICON.stopShare}
-            onPress={() => screenShare.stop()}
-            variant="danger"
-          />
-        </div>
-        <JlButton class="split-toggle" onPress={() => this.toggleSplit()} />
-        <div class="split-controls">
-          <div class="presets">{presets}</div>
-          <JlButton class="swap" icon={SHELL_ICON.swap} onPress={() => layout.swap()} />
+      // The dialog beside the toolbar, not in it: its buttons are not the toolbar's.
+      <div>
+        <div class="toolbar" role="toolbar">
+          <div class="share-controls">
+            <JlButton class="share" icon={SHELL_ICON.share} onPress={() => this.share()} />
+            <JlButton
+              class="stop-share"
+              icon={SHELL_ICON.stopShare}
+              onPress={() => screenShare.stop()}
+              variant="danger"
+            />
+          </div>
+          <JlButton class="split-toggle" onPress={() => this.toggleSplit()} />
+          <div class="split-controls">
+            <div class="presets">{presets}</div>
+            <JlButton class="swap" icon={SHELL_ICON.swap} onPress={() => layout.swap()} />
+          </div>
         </div>
         <WbShareDialog />
       </div>
