@@ -320,6 +320,23 @@ describe('wb-pdf-app', () => {
     await vi.waitFor(() => expect(library.shadowRoot?.querySelectorAll('.worksheet')).toHaveLength(0));
   });
 
+  it('says to reload when the PDF library did not load, and takes files again', async () => {
+    vi.mocked(openPdf).mockResolvedValueOnce({ error: 'notLoaded', ok: false });
+    const worksheets = createMac();
+    const { pick, showsPage } = await openApp({ worksheets });
+
+    pick(pdfFile());
+    await vi.waitFor(() =>
+      expect(vi.mocked(notifier.notify)).toHaveBeenCalledWith(
+        expect.objectContaining({ text: expect.stringContaining('Rechargez la page') }),
+      ),
+    );
+    expect(await keptPages(worksheets)).toEqual([]);
+    pick(pdfFile());
+
+    await showsPage(1);
+  });
+
   it.each([
     [
       'a file that is not a PDF',

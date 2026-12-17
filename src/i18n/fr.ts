@@ -32,6 +32,7 @@ export default defineTranslations({
         heading: 'Fiche non ouverte',
         locked: 'Ce PDF est protégé par un mot de passe. Enregistrez-le sans mot de passe, puis ouvrez-le ici.',
         notKept: 'Ce navigateur ne garde pas les fiches sur ce Mac. Ouvrez Whiteboard+ hors navigation privée.',
+        notLoaded: 'Le lecteur de PDF ne s’est pas chargé. Rechargez la page (Cmd-R), puis rouvrez la fiche.',
         notPdf: 'Ce fichier n’est pas un PDF. Choisissez une fiche en PDF.',
         tooLarge: 'Ce PDF dépasse {limit} Mo. Choisissez un fichier plus petit.',
       },

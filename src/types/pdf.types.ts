@@ -1,8 +1,11 @@
 import type { InkSize } from './ink.types';
 import type { Result } from './result.types';
 
-/** Why a file did not open as a PDF: it is damaged, or not a PDF at all, or it asks for a password. */
-export type PdfOpenError = 'damaged' | 'locked';
+/**
+ * Why a file did not open as a PDF: it is damaged, or not a PDF at all, or it asks for a password; or the PDF library
+ * itself did not load, as when an update of the app replaced it.
+ */
+export type PdfOpenError = 'damaged' | 'locked' | 'notLoaded';
 
 /** Why a page did not render: another page was asked for first, or the file could not draw it. */
 export type PdfRenderError = 'cancelled' | 'failed';

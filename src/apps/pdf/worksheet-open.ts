@@ -82,5 +82,8 @@ export const openKeptWorksheet = async ({
     return { error: 'missing', ok: false };
   }
   const opened = await openPdf(bytes);
-  return opened.ok ? { ok: true, value: { document: opened.value, worksheet } } : { error: 'damaged', ok: false };
+  if (!opened.ok) {
+    return { error: opened.error === 'notLoaded' ? 'notLoaded' : 'damaged', ok: false };
+  }
+  return { ok: true, value: { document: opened.value, worksheet } };
 };

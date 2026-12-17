@@ -48,6 +48,7 @@ const REFUSAL_TEXT: Readonly<Record<WorksheetImportError, TextKey>> = {
   damaged: 'apps.pdf.refused.damaged',
   locked: 'apps.pdf.refused.locked',
   notKept: 'apps.pdf.refused.notKept',
+  notLoaded: 'apps.pdf.refused.notLoaded',
   notPdf: 'apps.pdf.refused.notPdf',
   tooLarge: 'apps.pdf.refused.tooLarge',
 };
@@ -110,6 +111,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
   private readonly _openFailures: Readonly<Record<WorksheetOpenError, () => void>> = {
     damaged: () => this.refuse('damaged'),
     missing: () => undefined,
+    notLoaded: () => this.refuse('notLoaded'),
     unavailable: () => this.noteStorageBroken(),
   };
 
@@ -234,11 +236,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
     if (!context || this._isImporting) {
       return;
     }
-    this._isImporting = true;
-    this._refs.library.showBusy(true);
-    const imported = await importWorksheet({ file, now: Date.now(), repository: context.worksheets });
-    this._isImporting = false;
-    this._refs.library.showBusy(false);
+    const imported = await this.importBusy({ context, file });
     if (!imported.ok) {
       this.refuse(imported.error);
       return;
@@ -249,6 +247,24 @@ export class WbPdfApp extends Jadis implements InkHolder {
       return;
     }
     this.present(imported.value);
+  }
+
+  /** Reads and keeps the file while the open button spins: it stops, and the pane takes files again, whatever comes. */
+  private async importBusy({
+    context,
+    file,
+  }: {
+    readonly context: AppContext;
+    readonly file: File;
+  }): Promise<Result<OpenWorksheet, WorksheetImportError>> {
+    this._isImporting = true;
+    this._refs.library.showBusy(true);
+    try {
+      return await importWorksheet({ file, now: Date.now(), repository: context.worksheets });
+    } finally {
+      this._isImporting = false;
+      this._refs.library.showBusy(false);
+    }
   }
 
   private refuse(error: WorksheetImportError): void {

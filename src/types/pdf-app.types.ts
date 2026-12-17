@@ -2,11 +2,17 @@ import type { InkSize, Stroke } from './ink.types';
 import type { PdfDocument } from './pdf.types';
 import type { Worksheet } from './storage.types';
 
-/** Why a file was not opened: not a PDF, over the size limit, unreadable, locked by a password, or not kept. */
-export type WorksheetImportError = 'notPdf' | 'tooLarge' | 'damaged' | 'locked' | 'notKept';
+/**
+ * Why a file was not opened: not a PDF, over the size limit, unreadable, locked by a password, not kept, or the PDF
+ * library did not load.
+ */
+export type WorksheetImportError = 'notPdf' | 'tooLarge' | 'damaged' | 'locked' | 'notKept' | 'notLoaded';
 
-/** Why a kept worksheet did not open again: its file is gone, unreadable, or the Mac could not read it. */
-export type WorksheetOpenError = 'missing' | 'damaged' | 'unavailable';
+/**
+ * Why a kept worksheet did not open again: its file is gone, unreadable, the Mac could not read it, or the PDF library
+ * did not load.
+ */
+export type WorksheetOpenError = 'missing' | 'damaged' | 'unavailable' | 'notLoaded';
 
 /** A file as the picker or a drop gives it: what can be checked before reading it. */
 export interface WorksheetFileFacts {

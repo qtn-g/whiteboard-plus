@@ -21,11 +21,18 @@ import type { Result } from '../../types/result.types';
 const isNamed = (error: unknown, name: string): boolean =>
   typeof error === 'object' && error !== null && 'name' in error && error.name === name;
 
-/** The library, loaded the first time a worksheet opens: the launcher and the other apps never wait for it. */
-const loadLibrary = async (): Promise<typeof import('pdfjs-dist/legacy/build/pdf.mjs')> => {
-  const library = await import('pdfjs-dist/legacy/build/pdf.mjs');
-  library.GlobalWorkerOptions.workerSrc = workerUrl;
-  return library;
+/**
+ * The library, loaded the first time a worksheet opens: the launcher and the other apps never wait for it. It may not
+ * load, as when an update of the app replaced it on the server and in the cache.
+ */
+const loadLibrary = async (): Promise<Result<typeof import('pdfjs-dist/legacy/build/pdf.mjs'), 'notLoaded'>> => {
+  try {
+    const library = await import('pdfjs-dist/legacy/build/pdf.mjs');
+    library.GlobalWorkerOptions.workerSrc = workerUrl;
+    return { ok: true, value: library };
+  } catch {
+    return { error: 'notLoaded', ok: false };
+  }
 };
 
 /** A folder of the files pdf.js fetches by name, as a whole address: the worker resolves none against the page. */
@@ -107,7 +114,10 @@ const wrapDocument = (pdf: PDFDocumentProxy): PdfDocument => {
  */
 export const openPdf = async (bytes: ArrayBuffer): Promise<Result<PdfDocument, PdfOpenError>> => {
   const library = await loadLibrary();
-  const task = library.getDocument({
+  if (!library.ok) {
+    return library;
+  }
+  const task = library.value.getDocument({
     data: new Uint8Array(bytes.slice(0)),
     iccUrl: assetFolderUrl(PDF_ASSET_FOLDER.icc),
     standardFontDataUrl: assetFolderUrl(PDF_ASSET_FOLDER.standardFonts),
