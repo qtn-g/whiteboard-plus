@@ -1,4 +1,5 @@
 import { INK_COLOR_ORDER, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../../ink/ink.constants';
+import { LAYOUT_RATIO } from '../layout/layout.constants';
 
 import type { InkSettings } from '../../types/ink.types';
 import type { LayoutState, Pane } from '../../types/layout.types';
@@ -17,7 +18,7 @@ const isPane = (value: unknown): value is Pane =>
 
 const PANE_COUNT_IS_VALID: Readonly<Record<LayoutState['mode'], (count: number) => boolean>> = {
   single: (count) => count === 1,
-  split: (count) => count >= 2,
+  split: (count) => count === 2,
 };
 
 export const isLayoutState = (value: unknown): value is LayoutState => {
@@ -29,7 +30,8 @@ export const isLayoutState = (value: unknown): value is LayoutState => {
     panes.every(isPane) &&
     PANE_COUNT_IS_VALID[value.mode](panes.length) &&
     typeof value.ratio === 'number' &&
-    Number.isFinite(value.ratio) &&
+    value.ratio >= LAYOUT_RATIO.min &&
+    value.ratio <= LAYOUT_RATIO.max &&
     panes.some((pane) => isPane(pane) && pane.id === value.focusedPaneId)
   );
 };

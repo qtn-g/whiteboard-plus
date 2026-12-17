@@ -107,6 +107,12 @@ describe('setting guards', () => {
     expect(isLayoutState({ ...LAYOUT, ratio: Number.NaN })).toBe(false);
   });
 
+  it('refuses a divider the teacher could not have set, and a third pane', () => {
+    expect(isLayoutState({ ...LAYOUT, ratio: 0 })).toBe(false);
+    expect(isLayoutState({ ...LAYOUT, ratio: 5 })).toBe(false);
+    expect(isLayoutState({ ...LAYOUT, panes: [...LAYOUT.panes, { appId: 'launcher', id: 'pane-3' }] })).toBe(false);
+  });
+
   it('accepts the tools, colours and widths the toolbox offers, and nothing else', () => {
     expect(isInkSettings({ color: 'red', tool: 'highlighter', width: 'thick' })).toBe(true);
     expect(isInkSettings({ color: 'red', tool: 'laser', width: 'thick' })).toBe(false);
