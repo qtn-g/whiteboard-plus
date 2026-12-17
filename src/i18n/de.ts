@@ -49,7 +49,6 @@ export default defineTranslations(fr, {
     whiteboard: {
       boards: {
         changed: 'Geändert am {date}',
-        close: 'Schliessen',
         create: 'Neue Tafel',
         emptyHeading: 'Keine gespeicherte Tafel',
         emptyText: 'Was auf einer Tafel gezeichnet wird, wird auf diesem Mac gespeichert und erscheint hier.',
@@ -57,13 +56,13 @@ export default defineTranslations(fr, {
         list: 'Tafeln',
         name: 'Tafel vom {date}',
         nameNumbered: 'Tafel vom {date} ({number})',
-        open: 'Öffnen',
         openElsewhere: 'Daneben geöffnet',
         openHere: 'Hier geöffnet',
         remove: 'Löschen',
         removeCancel: 'Behalten',
         removeConfirm: 'Tafel löschen',
         removeHeading: 'Diese Tafel löschen?',
+        removeNamed: '„{name}“ löschen',
         removeText: 'Sie wird von diesem Mac gelöscht. Das kann nicht rückgängig gemacht werden.',
       },
       notSaved: 'Nicht auf diesem Mac gespeichert',

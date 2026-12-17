@@ -46,7 +46,6 @@ export default defineTranslations({
     whiteboard: {
       boards: {
         changed: 'Modifié le {date}',
-        close: 'Fermer',
         create: 'Nouveau tableau',
         emptyHeading: 'Aucun tableau enregistré',
         emptyText: 'Ce qui est dessiné sur un tableau est enregistré sur ce Mac et se retrouve ici.',
@@ -54,13 +53,13 @@ export default defineTranslations({
         list: 'Tableaux',
         name: 'Tableau du {date}',
         nameNumbered: 'Tableau du {date} ({number})',
-        open: 'Ouvrir',
         openElsewhere: 'Ouvert à côté',
         openHere: 'Ouvert ici',
         remove: 'Supprimer',
         removeCancel: 'Garder',
         removeConfirm: 'Supprimer le tableau',
         removeHeading: 'Supprimer ce tableau ?',
+        removeNamed: 'Supprimer « {name} »',
         removeText: 'Il sera effacé de ce Mac. Cela ne peut pas être annulé.',
       },
       notSaved: 'Pas enregistré sur ce Mac',

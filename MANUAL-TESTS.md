@@ -100,8 +100,11 @@ Zoom, on the whiteboard only:
 
 - [ ] Draw on the whiteboard, close the browser, open Whiteboard+ again: the same panes, the same board, the same ink.
 - [ ] The whiteboard's header shows the board's name, and "Enregistré sur ce Mac" once something is drawn on it (a
-      new, empty board is not kept). "Tableaux": the boards show by their picture; "Nouveau tableau" starts an empty
-      one; open the earlier one.
+      new, empty board is not kept). "Tableaux": tiles of one size, "Nouveau tableau" first, then each board by its
+      picture, name and date, in line. The board shown here is ringed, "Ouvert ici"; a tap on it only closes the list.
+      "Nouveau tableau" starts an empty one; a tap on the earlier one's tile opens it.
+- [ ] Split, a whiteboard in each pane: the other pane's board says "Ouvert à côté", greyed, and cannot be opened or
+      removed.
 - [ ] Two whiteboards side by side: they never show the same board.
 - [ ] Remove a board: it asks first, and it is gone after a reload.
 - [ ] The tool, colour and width chosen last are the first ones after a reload.

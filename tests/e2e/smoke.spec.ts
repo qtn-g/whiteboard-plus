@@ -104,7 +104,7 @@ test('keeps a whiteboard drawing across a reload', async ({ page }) => {
 
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
   await page.getByRole('button', { name: 'Tableaux' }).click();
-  await expect(page.locator('wb-board-list jl-card')).toHaveCount(1);
+  await expect(page.locator('wb-board-list .board')).toHaveCount(1);
 });
 
 test('keeps the split layout and the language across a reload', async ({ page }) => {

@@ -36,3 +36,6 @@ export interface BoardListing {
   readonly currentId: BoardId | undefined;
   readonly taken: ReadonlySet<BoardId>;
 }
+
+/** Where a board is shown: in this pane, in the other one, or nowhere. */
+export type BoardPlace = 'here' | 'elsewhere' | 'free';
