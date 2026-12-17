@@ -133,6 +133,44 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
   expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+ \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.png$/);
 });
 
+test('shares another window without stopping, then stops from the bar once the drawing may go', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await page.getByRole('button', { name: 'Partager l’écran' }).click();
+  await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
+  const bar = page.locator('wb-screen-app .bar');
+  await expect(bar.getByText('En direct')).toBeVisible();
+  // Sharing: the dock offers to share no more, the window's bar stops it.
+  await expect(
+    page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Partager l’écran' }),
+  ).toHaveCount(0);
+
+  await bar.getByRole('button', { name: 'Autre fenêtre' }).click();
+  await expect(bar.getByText('En direct')).toBeVisible();
+  await expect(page.locator('wb-screen-app video')).toHaveJSProperty('videoWidth', 1600);
+
+  await bar.getByRole('button', { name: 'Dessiner' }).click();
+  const layer = await page.locator('wb-ink-layer').boundingBox();
+  if (!layer) {
+    throw new Error('No ink layer.');
+  }
+  const middle: readonly [number, number] = [layer.x + layer.width / 2, layer.y + layer.height / 3];
+  await drawStroke(page, [middle, [middle[0] + 120, middle[1] + 40]]);
+
+  await bar.getByRole('button', { name: 'Arrêter' }).click();
+  await expect(page.getByText('Arrêter le partage ?')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuer le partage' }).click();
+  await expect(page.locator('wb-pane')).toHaveCount(2);
+
+  await bar.getByRole('button', { name: 'Arrêter' }).click();
+  await page.getByRole('button', { name: 'Arrêter et effacer' }).click();
+
+  await expect(page.locator('wb-pane')).toHaveCount(1);
+  await expect(page.getByText('Le Mac n’enregistre plus la fenêtre.')).toBeVisible();
+  await page.getByRole('button', { name: 'Partager à nouveau' }).click();
+  await expect(page.locator('wb-pane')).toHaveCount(2);
+  await expect(bar.getByText('En direct')).toBeVisible();
+});
+
 test('starts with no network once installed', async ({ context, page }) => {
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
