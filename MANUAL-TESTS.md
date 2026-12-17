@@ -27,6 +27,8 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] The divider moves under a finger, between 15 % and 85 %, showing "42 / 58" while it moves. A double tap puts
       it back at 50 / 50. "Inverser les panneaux" works with one tap.
 - [ ] With a keyboard: Tab to the divider; the arrows move it by 5 %, Home and End to either end.
+- [ ] With a keyboard: Tab into the dock; the arrows go from button to button, past hidden or greyed ones, Home and
+      End to the first and the last.
 - [ ] Split: the pane last tapped has a black outline, and the dock's tools draw in that pane only.
 - [ ] A narrow pane (the divider near an end): "Changer" and the other header buttons shrink to their icons.
 

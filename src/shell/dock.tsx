@@ -14,6 +14,7 @@ import { settings } from '../services/settings/settings.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
 import { nameButton, nameIconButton } from './button-name';
 import styles from './dock.css?inline';
+import { nextFocusIndex } from './dock-focus';
 import {
   DOCK_ICON_SIZE,
   DOCK_LABELLED_ICON_SIZE,
@@ -177,6 +178,30 @@ export class WbDock extends Jadis {
     this.onBus(screenShare.bus, 'ended', () => this._isSharing.set(false));
     this._ink.set(inkTargets.current());
     this.onBus(inkTargets.bus, 'change', (view) => this._ink.set(view));
+    this.on(this._refs.dock, 'keydown', (event) => this.moveFocus(event));
+  }
+
+  /**
+   * The arrows, Home and End move the focus along the dock, as along any toolbar. Tab still stops on each button:
+   * jl-button takes no tabindex, so the dock cannot be one stop (to be raised on jlib's issues).
+   */
+  private moveFocus(event: KeyboardEvent): void {
+    const controls = this.focusableControls();
+    // A key pressed elsewhere, such as in the language menu's list, is not the dock's.
+    const index = event.target instanceof HTMLElement ? controls.indexOf(event.target) : -1;
+    const next = index < 0 ? undefined : nextFocusIndex({ count: controls.length, index, key: event.key });
+    if (next === undefined) {
+      return;
+    }
+    event.preventDefault();
+    controls[next]?.focus();
+  }
+
+  /** The dock's buttons that take the focus, in order: not those hidden, nor those that can do nothing now. */
+  private focusableControls(): HTMLElement[] {
+    return [...this._refs.dock.querySelectorAll<HTMLElement>('button, jl-button')].filter(
+      (control) => control.closest('[hidden]') === null && !isDisabled(control),
+    );
   }
 
   // The tools, colours and widths are native toggles: jl-button has no pressed state to say which one is chosen,
@@ -321,7 +346,13 @@ export class WbDock extends Jadis {
     freeze.variant.set(mode === 'frozen' ? 'primary' : 'ghost');
     freeze.disabled.set(mode === 'unavailable');
     save.disabled.set(mode === 'unavailable');
-    this.writeTexts();
+    this.nameFreeze();
+  }
+
+  /** "Freeze", or "Resume" once frozen: the one name that follows the ink. */
+  private nameFreeze(): void {
+    const frozen = this._ink.get().target?.frame === 'frozen';
+    nameIconButton(this._refs.freeze, i18n.t(frozen ? 'ink.unfreeze' : 'ink.freeze'));
   }
 
   private writeTexts(): void {
@@ -343,10 +374,7 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.redo, i18n.t('ink.redo'));
     nameIconButton(this._refs.clear, i18n.t('ink.clear'));
     nameIconButton(this._refs.swap, i18n.t('dock.swap'));
-    nameIconButton(
-      this._refs.freeze,
-      i18n.t(this._ink.get().target?.frame === 'frozen' ? 'ink.unfreeze' : 'ink.freeze'),
-    );
+    this.nameFreeze();
     nameIconButton(this._refs.save, i18n.t('ink.save'));
     nameIconButton(this._refs.share, i18n.t('dock.share'));
     nameIconButton(this._refs.split, i18n.t('dock.split'));
@@ -361,6 +389,9 @@ export class WbDock extends Jadis {
 
 const showsLauncher = (state: LayoutState): boolean =>
   state.panes.some((pane) => pane.id === state.focusedPaneId && pane.appId === LAUNCHER_APP_ID);
+
+const isDisabled = (control: HTMLElement): boolean =>
+  (control instanceof HTMLButtonElement && control.disabled) || (control instanceof JlButton && control.disabled.get());
 
 /** Says which of a group's toggles is the one chosen. */
 const markPressed = <Value,>(buttons: ReadonlyMap<Value, HTMLButtonElement>, chosen: Value): void => {

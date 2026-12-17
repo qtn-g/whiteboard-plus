@@ -296,6 +296,27 @@ describe('wb-dock', () => {
     expect(find<HTMLElement>(dock, '.widths')?.hidden).toBe(true);
   });
 
+  it('moves the focus along its buttons with the arrows, past those hidden or that can do nothing now', async () => {
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    const dock = await renderDock();
+    const focused = (): Element | null | undefined => dock.shadowRoot?.activeElement;
+    const key = (name: string): void => {
+      focused()?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, composed: true, key: name }));
+    };
+    toggleNamed(dock, 'Gomme')?.click();
+    toggleNamed(dock, 'Gomme')?.focus();
+
+    // The eraser hides the colours and widths; nothing is drawn, so undo, redo and clear can do nothing.
+    key('ArrowRight');
+    expect(focused()).toBe(buttonOf(dock, '.share'));
+    key('ArrowLeft');
+    expect(focused()).toBe(toggleNamed(dock, 'Gomme'));
+    key('End');
+    expect(focused()).toBe(buttonOf(dock, '.language-button'));
+    key('ArrowRight');
+    expect(focused()).toBe(toggleNamed(dock, 'Stylo'));
+  });
+
   it('undoes, redoes and clears the focused ink, as far as its history allows', async () => {
     const ink = fakeInk({ canUndo: true, isEmpty: false });
     inkTargets.attach(ink.target, attachment.signal);

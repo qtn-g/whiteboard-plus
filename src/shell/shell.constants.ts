@@ -63,3 +63,8 @@ export const LOCALE_NAME: Readonly<Record<AppLocale, string>> = {
   de: 'Deutsch',
   fr: 'Français',
 };
+
+/** The keys that move the focus along the dock, as along any toolbar. */
+export const DOCK_FOCUS_KEYS = ['ArrowLeft', 'ArrowRight', 'Home', 'End'] as const;
+
+export type DockFocusKey = (typeof DOCK_FOCUS_KEYS)[number];
