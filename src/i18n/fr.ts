@@ -52,6 +52,12 @@ export default defineTranslations({
       thin: 'Fin',
     },
   },
+  inkGuard: {
+    cancel: 'Garder le dessin',
+    confirm: 'Effacer le dessin',
+    heading: 'Effacer le dessin ?',
+    text: 'Ce qui est dessiné dans ce panneau sera perdu. Cela ne peut pas être annulé.',
+  },
   pane: {
     changeApp: 'Changer',
     changeAppHint: 'Ouvrir une autre application dans ce panneau',

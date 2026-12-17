@@ -5,10 +5,14 @@ import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
 import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
+import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { WbShell } from '../../src/shell/shell';
+import { flush } from './support/fake-capture';
+import { pointer } from './support/pointer';
 
 import type { JlButton, JlSplitView } from '@syware/jlib';
+import type { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
 import type { WbInkLayer } from '../../src/ink/ink-layer';
 import type { WbPane } from '../../src/shell/pane';
 
@@ -34,6 +38,7 @@ describe('wb-shell', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     document.body.replaceChildren();
   });
 
@@ -172,5 +177,42 @@ describe('wb-shell', () => {
     layout.openApp(launcherApp.id);
     expect(layerOf()).toBeNull();
     expect(draw?.label.get()).toBe('Dessiner');
+  });
+
+  it('changes app at once without a drawing, and asks before losing one', async () => {
+    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(whiteboardApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [pane] = panesOf(shell);
+    const changeApp = async (): Promise<void> => {
+      barButtonOf(pane, '.change-app')?.events.emit('press');
+      await flush();
+    };
+    const boardOf = (): WbWhiteboardApp | null | undefined =>
+      pane?.shadowRoot?.querySelector<WbWhiteboardApp>('wb-whiteboard-app');
+
+    await changeApp();
+    expect(ask).not.toHaveBeenCalled();
+    expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
+
+    layout.openApp(whiteboardApp.id);
+    await Jadis.settled();
+    const board = boardOf();
+    const canvas = board?.shadowRoot?.querySelector('wb-ink-surface')?.shadowRoot?.querySelector('.live');
+    if (!canvas) {
+      throw new Error('No canvas to draw on.');
+    }
+    pointer(canvas).down([10, 10]);
+    pointer(canvas).up([10, 10]);
+    expect(board?.hasInk()).toBe(true);
+
+    await changeApp();
+    expect(boardOf()).toBe(board);
+
+    await changeApp();
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
   });
 });

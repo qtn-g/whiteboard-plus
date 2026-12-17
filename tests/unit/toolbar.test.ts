@@ -1,6 +1,7 @@
 import { Jadis } from '@jadis/core';
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../../src/shared.constants';
@@ -46,6 +47,7 @@ describe('wb-toolbar', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     screenShare.stop();
     document.body.replaceChildren();
   });
@@ -145,5 +147,43 @@ describe('wb-toolbar', () => {
 
     expect(screenShare.current()).toBeUndefined();
     expect(buttonOf(toolbar, '.stop-share')?.hidden).toBe(true);
+  });
+
+  it('asks before the screen replaces a pane with ink, and shares nothing when the teacher keeps it', async () => {
+    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValue(false);
+    await screenShare.start();
+    screenShare.stop();
+    layout.openApp(WHITEBOARD);
+    layout.split(WHITEBOARD);
+    const [drawn] = layout.current().panes;
+    const tracking = new AbortController();
+    inkGuard.track({ hasInk: () => true, paneId: () => drawn?.id }, tracking.signal);
+    layout.focus(layout.current().panes[1]?.id ?? '');
+    const toolbar = await renderToolbar();
+
+    press(buttonOf(toolbar, '.share'));
+    await flush();
+
+    expect(ask).toHaveBeenCalledOnce();
+    expect(screenShare.current()).toBeUndefined();
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, WHITEBOARD]);
+    tracking.abort();
+  });
+
+  it('asks before unsplitting drops a pane with ink, and unsplits once the teacher agrees', async () => {
+    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValue(true);
+    layout.openApp(WHITEBOARD);
+    layout.split(SCREEN);
+    const [drawn] = layout.current().panes;
+    const tracking = new AbortController();
+    inkGuard.track({ hasInk: () => true, paneId: () => drawn?.id }, tracking.signal);
+    const toolbar = await renderToolbar();
+
+    press(buttonOf(toolbar, '.split-toggle'));
+    await flush();
+
+    expect(ask).toHaveBeenCalledOnce();
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([SCREEN]);
+    tracking.abort();
   });
 });

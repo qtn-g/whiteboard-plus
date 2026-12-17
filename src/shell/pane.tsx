@@ -4,9 +4,10 @@ import { LayoutGrid, Pencil, X } from 'lucide';
 
 import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
-import { hasInkFrame } from '../ink/ink-frame';
+import { hasInkFrame, holdsInk } from '../ink/ink-frame';
 import { WbInkLayer } from '../ink/ink-layer';
-import { findOtherPane } from '../services/layout/layout.rules';
+import { inkGuard } from '../services/ink-guard/ink-guard.service';
+import { findOtherPane, openApp, unsplit } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
@@ -74,6 +75,13 @@ export class WbPane extends Jadis {
   onConnect(): void {
     // Capture: a tap anywhere in the pane focuses it, even one an app stops.
     this.addEventListener('pointerdown', () => this.focusPane(), { capture: true, signal: this.killSignal });
+    inkGuard.track({ hasInk: () => this.hasInk(), paneId: () => this.pane.get()?.id }, this.killSignal);
+  }
+
+  /** Whether the pane holds ink: its app's own, or the layer drawn over it, even hidden. */
+  private hasInk(): boolean {
+    const app = this._appElement;
+    return (this._layer?.hasInk() ?? false) || (app !== undefined && holdsInk(app) && app.hasInk());
   }
 
   private drawPane(pane: Pane | undefined): void {
@@ -140,19 +148,27 @@ export class WbPane extends Jadis {
     layout.focus(pane.id);
   }
 
-  private changeApp(): void {
+  /** The launcher in place of the app: its ink goes with it, so a pane with ink asks first. */
+  private async changeApp(): Promise<void> {
     const pane = this.pane.get();
     if (!pane) {
       return;
     }
-    layout.openApp(LAUNCHER_APP_ID, pane.id);
+    const request = { appId: LAUNCHER_APP_ID, paneId: pane.id };
+    if (inkGuard.losesInk((state) => openApp(state, request)) && !(await inkGuard.ask())) {
+      return;
+    }
+    layout.openApp(request.appId, request.paneId);
   }
 
-  /** Closing a pane keeps the other one. */
-  private close(): void {
+  /** Closing a pane keeps the other one; a pane with ink asks first. */
+  private async close(): Promise<void> {
     const pane = this.pane.get();
     const other = pane ? findOtherPane(layout.current(), pane.id) : undefined;
     if (!other) {
+      return;
+    }
+    if (inkGuard.losesInk((state) => unsplit(state, other.id)) && !(await inkGuard.ask())) {
       return;
     }
     layout.unsplit(other.id);

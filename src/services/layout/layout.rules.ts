@@ -19,6 +19,12 @@ export const hasPane = (state: LayoutState, paneId: PaneId): boolean => state.pa
 export const findOtherPane = (state: LayoutState, paneId: PaneId): Pane | undefined =>
   state.panes.find((pane) => pane.id !== paneId);
 
+/** The panes a change takes away from the board: closed, or showing another app, so their app and its state go. */
+export const discardedPanes = (before: LayoutState, after: LayoutState): readonly PaneId[] =>
+  before.panes
+    .filter((pane) => after.panes.find((next) => next.id === pane.id)?.appId !== pane.appId)
+    .map((pane) => pane.id);
+
 /** The smallest `pane-N` no pane uses: among n + 1 candidates, one is always free. */
 const nextPaneId = (panes: readonly Pane[]): PaneId => {
   const used = new Set(panes.map((pane) => pane.id));

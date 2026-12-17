@@ -5,7 +5,9 @@ import { ArrowLeftRight, Columns2, Maximize2, ScreenShare, ScreenShareOff } from
 import { SCREEN_APP_ID } from '../apps/screen/screen.constants';
 import { WbShareDialog } from '../apps/screen/share-dialog';
 import { i18n } from '../i18n/i18n';
+import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { LAYOUT_RATIO_PRESETS } from '../services/layout/layout.constants';
+import { showApp, unsplit } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
 import { PERCENT } from '../shared.constants';
@@ -108,8 +110,14 @@ export class WbToolbar extends Jadis {
     this.onBus(screenShare.bus, 'ended', () => this._isSharing.set(false));
   }
 
-  /** Shares the screen if it is not, then shows it beside the app in use. */
-  private share(): void {
+  /**
+   * Shares the screen if it is not, then shows it beside the app in use. A pane with ink it would replace asks first;
+   * otherwise the browser is asked within the tap, as it requires.
+   */
+  private async share(): Promise<void> {
+    if (inkGuard.losesInk((state) => showApp(state, SCREEN_APP_ID)) && !(await inkGuard.ask())) {
+      return;
+    }
     this._refs.shareDialog.capture({ onShared: () => layout.showApp(SCREEN_APP_ID), service: screenShare });
   }
 
@@ -133,13 +141,18 @@ export class WbToolbar extends Jadis {
     this.writeTexts();
   }
 
-  private toggleSplit(): void {
+  /** Back to one pane keeps the focused one: the other's ink goes with it, so it asks first. */
+  private async toggleSplit(): Promise<void> {
     const state = layout.current();
-    if (state.mode === 'split') {
-      layout.unsplit(state.focusedPaneId);
+    if (state.mode === 'single') {
+      layout.split();
       return;
     }
-    layout.split();
+    const keep = state.focusedPaneId;
+    if (inkGuard.losesInk((current) => unsplit(current, keep)) && !(await inkGuard.ask())) {
+      return;
+    }
+    layout.unsplit(keep);
   }
 
   private writeTexts(): void {
