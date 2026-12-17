@@ -7,6 +7,12 @@ import type { Page } from '@playwright/test';
 /** A worksheet of four A4 pages, "Fiche 1 / 4" to "Fiche 4 / 4", with lines to fill in. */
 const FIXTURE = new URL('./fixtures/worksheet.pdf', import.meta.url).pathname;
 
+/**
+ * A page as a school's copier scans it: one black-and-white image, CCITT Group 4, "Fiche scannée" over three lines and a
+ * black box. pdf.js decodes such images only with its wasm decoders, or their fallbacks.
+ */
+const SCANNED = new URL('./fixtures/scanned-worksheet.pdf', import.meta.url).pathname;
+
 /** A text file named as a PDF: the name says PDF, the bytes do not. */
 const NOT_A_PDF = new URL('./fixtures/not-a-worksheet.pdf', import.meta.url).pathname;
 
@@ -18,15 +24,24 @@ const openPdfApp = async (page: Page): Promise<void> => {
   await expect(page.getByRole('button', { name: 'Ouvrir une fiche PDF' })).toBeVisible();
 };
 
-const pickWorksheet = async (page: Page): Promise<void> => {
+const pickWorksheet = async (page: Page, file = FIXTURE): Promise<void> => {
   const chooser = page.waitForEvent('filechooser');
   await page.getByRole('button', { name: 'Ouvrir une fiche PDF' }).click();
-  await (await chooser).setFiles(FIXTURE);
+  await (await chooser).setFiles(file);
 };
 
 /** The pane's header, once it shows the page: the worksheet's name and where it is in it. */
 const expectPage = async (page: Page, shown: number): Promise<void> => {
   await expect(page.locator('wb-pane .subject')).toHaveText(`worksheet · ${shown} / 4`);
+};
+
+/** The service worker controls the page: what it precached answers with no network. */
+const controlBySw = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 };
 
 /** Whether the page shown is drawn: the canvas under the ink holds the page's dark text, not a blank. */
@@ -116,11 +131,7 @@ test('precaches the PDF worker, and opens a worksheet with no network', async ({
     return /pdf\.worker\.min-[\w-]+\.mjs/u.test(script);
   });
   expect(worker).toBe(true);
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await controlBySw(page);
   await openPdfApp(page);
   await pickWorksheet(page);
   await expectPage(page, 1);
@@ -132,5 +143,16 @@ test('precaches the PDF worker, and opens a worksheet with no network', async ({
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
   await page.getByRole('button', { name: 'Page suivante' }).click();
   await expectPage(page, 2);
+  await expect.poll(() => pageIsDrawn(page)).toBe(true);
+});
+
+test('draws a black-and-white scan from the copier, with no network', async ({ context, page }) => {
+  await controlBySw(page);
+  await context.setOffline(true);
+  await openPdfApp(page);
+
+  await pickWorksheet(page, SCANNED);
+
+  await expect(page.locator('wb-pane .subject')).toHaveText('scanned-worksheet · 1 / 1');
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
 });

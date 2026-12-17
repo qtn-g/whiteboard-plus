@@ -8,3 +8,16 @@ export const PDF_PICTURE_TYPE = 'image/jpeg';
 
 /** A picture's JPEG quality, from 0 to 1: small in the database, still readable on a tile. */
 export const PDF_PICTURE_QUALITY = 0.8;
+
+/**
+ * Where the build serves the files pdf.js fetches by name as it reads a page, under the app's base: never hashed, as
+ * the library asks for them by their own names.
+ */
+export const PDF_ASSETS_PATH = 'pdfjs/';
+
+/**
+ * pdf.js's folders of such files in `pdfjs-dist`, served under the same names: the image decoders a scan needs (CCITT
+ * and JBIG2, as school copiers write them, and JPEG 2000), the colour profiles, and the standard fonts a PDF may name
+ * without carrying them.
+ */
+export const PDF_ASSET_FOLDER = { icc: 'iccs', standardFonts: 'standard_fonts', wasm: 'wasm' } as const;

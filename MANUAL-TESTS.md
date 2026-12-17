@@ -195,8 +195,9 @@ The set square, on the whiteboard only:
 
 ## 8. PDF worksheets
 
-Have at hand: a scanned worksheet of about 10 MB (several pages, scanned at 300 dpi), a worksheet exported from Word
-or Pages, a PDF protected by a password, a PDF over 30 MB, and a photo.
+Have at hand: a scanned worksheet of about 10 MB (several pages, scanned at 300 dpi), a worksheet scanned in black and
+white on the school's copier, a worksheet exported from Word or Pages, a PDF protected by a password, a PDF over 30 MB,
+and a photo.
 
 - [ ] "Fiches PDF" on the apps, with its page icon and "Ouvrir une fiche et écrire dessus, page par page.": one tap
       opens it, with the big "Ouvrir une fiche PDF" button; split, it opens beside the app in use.
@@ -208,6 +209,8 @@ or Pages, a PDF protected by a password, a PDF over 30 MB, and a photo.
       place.
 - [ ] The scanned page is sharp on the board: its small print reads from the front row, not blurred. Zoom in from
       the dock or with two fingers: after a moment, the page is drawn sharp again at that zoom.
+- [ ] The worksheet scanned in black and white on the copier opens with its print, not as a white page; also with the
+      Wi-Fi off.
 - [ ] The large ‹ and › on the page's edges, one tap each, turn the pages quickly; ‹ is greyed on the first page and
       › on the last. Each page opens as wide as the pane, from its top. The next page shows at once (drawn ahead).
 - [ ] Writing on it at the board: pen, highlighter over the printed words (they show through), eraser, colours,
@@ -228,7 +231,8 @@ or Pages, a PDF protected by a password, a PDF over 30 MB, and a photo.
       PDF over 30 MB ("Ce PDF dépasse 30 Mo."), the PDF with a password, and a PDF cut short (a copy of a PDF with its
       end removed).
 - [ ] Safari: the same, from opening the scanned worksheet to the reload on page 3 and "Enregistrer". Then the Wi-Fi
-      off, Safari quit and opened again: a worksheet still opens and turns its pages.
+      off, Safari quit and opened again: a worksheet still opens and turns its pages, the copier's black-and-white scan
+      included.
 - [ ] "Deutsch": "PDF-Arbeitsblätter", "PDF-Arbeitsblatt öffnen", "Auf diesem Mac gespeichert", "Arbeitsblätter",
       and the refusals in German.
 
