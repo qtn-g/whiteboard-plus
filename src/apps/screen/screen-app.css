@@ -24,10 +24,10 @@
   background: var(--jl-surface-3);
 }
 
-/* The button sits low in the pane: children and short adults cannot reach the top of a board. */
+/* The button sits low in the pane, just above the dock: children and short adults cannot reach the top of a board. */
 .empty {
   align-self: end;
-  padding-bottom: var(--jl-space-8);
+  padding-bottom: var(--wb-dock-clearance);
 }
 
 [hidden] {

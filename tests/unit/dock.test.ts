@@ -1,0 +1,334 @@
+import { Jadis } from '@jadis/core';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { i18n } from '../../src/i18n/i18n';
+import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
+import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
+import { inkTargets } from '../../src/services/ink-target/ink-target.service';
+import { layout } from '../../src/services/layout/layout.service';
+import { screenShare } from '../../src/services/screen-share/screen-share.service';
+import { settings } from '../../src/services/settings/settings.service';
+import { LAUNCHER_APP_ID } from '../../src/shared.constants';
+import { WbDock } from '../../src/shell/dock';
+import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
+
+import type { JlButton, JlMenu } from '@syware/jlib';
+import type { AppLocale } from '../../src/types/i18n.types';
+import type { InkSettings } from '../../src/types/ink.types';
+import type { InkCommand, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
+
+const WHITEBOARD = 'whiteboard';
+
+const SCREEN = 'screen';
+
+const find = <T extends Element>(dock: WbDock, selector: string): T | null | undefined =>
+  dock.shadowRoot?.querySelector<T>(selector);
+
+const buttonOf = (dock: WbDock, selector: string): JlButton | null | undefined => find<JlButton>(dock, selector);
+
+/** A toggle or a slotted name, by what a screen reader hears. */
+const toggleNamed = (dock: WbDock, name: string): HTMLButtonElement | null | undefined =>
+  find<HTMLButtonElement>(dock, `button[aria-label="${name}"]`);
+
+const nameOf = (button: JlButton | null | undefined): string | null | undefined =>
+  button?.querySelector('.name')?.textContent;
+
+const press = (button: JlButton | null | undefined): void => {
+  button?.events.emit('press');
+};
+
+const renderDock = async (): Promise<WbDock> => {
+  const dock = document.body.appendChild(new WbDock());
+  await Jadis.settled();
+  return dock;
+};
+
+/** Ink as the focused pane gives it: what the dock asked of it is kept. */
+const fakeInk = (state: Partial<InkTargetState> = {}) => {
+  const commands: InkCommand[] = [];
+  const chosen: InkSettings[] = [];
+  const target: InkTarget = {
+    inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, ...state }),
+    runInk: (command) => commands.push(command),
+    useInkSettings: (each) => chosen.push(each),
+  };
+  return { chosen, commands, target };
+};
+
+// The dock follows the app's one layout service and its one ink target: each test starts from one pane, no ink.
+describe('wb-dock', () => {
+  let attachment = new AbortController();
+
+  beforeAll(() => {
+    stubModalDialogs();
+    stubMediaDevices(fakeDevices(sharing));
+  });
+
+  beforeEach(() => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(LAUNCHER_APP_ID);
+    attachment = new AbortController();
+  });
+
+  afterEach(async () => {
+    attachment.abort();
+    inkTargets.choose(DEFAULT_INK_SETTINGS);
+    vi.restoreAllMocks();
+    screenShare.stop();
+    document.body.replaceChildren();
+    await i18n.setLocale('fr');
+  });
+
+  it('is one toolbar, named, its icon buttons named too', async () => {
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    const dock = await renderDock();
+
+    expect(find(dock, '[role="toolbar"]')?.getAttribute('aria-label')).toBe('Actions');
+    expect(['.undo', '.redo', '.clear', '.swap'].map((selector) => nameOf(buttonOf(dock, selector)))).toEqual([
+      'Annuler',
+      'Rétablir',
+      'Tout effacer',
+      'Inverser les panneaux',
+    ]);
+    expect(buttonOf(dock, '.undo')?.hint.get()).toBe('Annuler');
+  });
+
+  it('splits from one pane, then offers swap and full screen in place of split', async () => {
+    layout.openApp(WHITEBOARD);
+    const dock = await renderDock();
+    expect(['.split', '.swap', '.unsplit', '.apps'].map((selector) => buttonOf(dock, selector)?.hidden)).toEqual([
+      false,
+      true,
+      true,
+      false,
+    ]);
+
+    press(buttonOf(dock, '.split'));
+
+    expect(layout.current().mode).toBe('split');
+    expect(['.split', '.swap', '.unsplit', '.apps'].map((selector) => buttonOf(dock, selector)?.hidden)).toEqual([
+      true,
+      false,
+      false,
+      true,
+    ]);
+    expect(nameOf(buttonOf(dock, '.unsplit'))).toBe('Plein écran');
+  });
+
+  it('keeps the focused pane when back to full screen', async () => {
+    layout.split();
+    const [left] = layout.current().panes;
+    layout.focus(left?.id ?? '');
+    const dock = await renderDock();
+
+    press(buttonOf(dock, '.unsplit'));
+    await flush();
+
+    expect(layout.current().mode).toBe('single');
+    expect(layout.current().panes.map((pane) => pane.id)).toEqual([left?.id]);
+  });
+
+  it('swaps the panes', async () => {
+    layout.split();
+    const ids = layout.current().panes.map((pane) => pane.id);
+    const dock = await renderDock();
+
+    press(buttonOf(dock, '.swap'));
+
+    expect(layout.current().panes.map((pane) => pane.id)).toEqual(ids.toReversed());
+  });
+
+  it('opens the launcher in the focused pane, and offers no "Applications" on the launcher', async () => {
+    const dock = await renderDock();
+    expect(buttonOf(dock, '.apps')?.hidden).toBe(true);
+    layout.openApp(WHITEBOARD);
+    expect(buttonOf(dock, '.apps')?.hidden).toBe(false);
+
+    press(buttonOf(dock, '.apps'));
+    await flush();
+
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([LAUNCHER_APP_ID]);
+  });
+
+  it('shares the screen at once after a first share, and shows it on the left beside the app in use', async () => {
+    // The tip shows before the app's first capture only: the share dialog's tests cover it.
+    await screenShare.start();
+    screenShare.stop();
+    layout.openApp(WHITEBOARD);
+    const dock = await renderDock();
+
+    press(buttonOf(dock, '.share'));
+    await flush();
+
+    const state = layout.current();
+    expect(screenShare.current()).toBeDefined();
+    expect(state.panes.map((pane) => pane.appId)).toEqual([SCREEN, WHITEBOARD]);
+    expect(state.focusedPaneId).toBe(state.panes[0]?.id);
+  });
+
+  it('shows the screen in the launcher pane after a split, keeping the app in use', async () => {
+    await screenShare.start();
+    screenShare.stop();
+    layout.openApp(WHITEBOARD);
+    layout.split();
+    const dock = await renderDock();
+
+    press(buttonOf(dock, '.share'));
+    await flush();
+
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, SCREEN]);
+  });
+
+  it('offers "stop sharing" in place of "share" while the screen is shared, and stops it', async () => {
+    const dock = await renderDock();
+    expect([buttonOf(dock, '.share')?.hidden, buttonOf(dock, '.stop-share')?.hidden]).toEqual([false, true]);
+    await screenShare.start();
+    expect([buttonOf(dock, '.share')?.hidden, buttonOf(dock, '.stop-share')?.hidden]).toEqual([true, false]);
+    expect(nameOf(buttonOf(dock, '.stop-share'))).toBe('Arrêter le partage');
+    expect(buttonOf(dock, '.stop-share')?.querySelector('.live-dot')).not.toBeNull();
+
+    press(buttonOf(dock, '.stop-share'));
+
+    expect(screenShare.current()).toBeUndefined();
+    expect(buttonOf(dock, '.stop-share')?.hidden).toBe(true);
+  });
+
+  it('asks before the screen replaces a pane with ink, and shares nothing when the teacher keeps it', async () => {
+    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValue(false);
+    await screenShare.start();
+    screenShare.stop();
+    layout.openApp(WHITEBOARD);
+    layout.split(WHITEBOARD);
+    const [drawn] = layout.current().panes;
+    const tracking = new AbortController();
+    inkGuard.track({ hasInk: () => true, paneId: () => drawn?.id }, tracking.signal);
+    layout.focus(layout.current().panes[1]?.id ?? '');
+    const dock = await renderDock();
+
+    press(buttonOf(dock, '.share'));
+    await flush();
+
+    expect(ask).toHaveBeenCalledOnce();
+    expect(screenShare.current()).toBeUndefined();
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, WHITEBOARD]);
+    tracking.abort();
+  });
+
+  it('asks before full screen drops a pane with ink, and goes once the teacher agrees', async () => {
+    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValue(true);
+    layout.openApp(WHITEBOARD);
+    layout.split(SCREEN);
+    const [drawn] = layout.current().panes;
+    const tracking = new AbortController();
+    inkGuard.track({ hasInk: () => true, paneId: () => drawn?.id }, tracking.signal);
+    const dock = await renderDock();
+
+    press(buttonOf(dock, '.unsplit'));
+    await flush();
+
+    expect(ask).toHaveBeenCalledOnce();
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual([SCREEN]);
+    tracking.abort();
+  });
+
+  it('speaks German once chosen from its menu, and remembers it for the next visit', async () => {
+    // Watched, not written: the setting would stay German for the tests after this one.
+    const keep = vi.spyOn(settings, 'set').mockImplementation(() => undefined);
+    const dock = await renderDock();
+    const language = find<JlMenu<AppLocale>>(dock, '.language');
+    expect(find(dock, '.language-code')?.textContent).toBe('FR');
+    expect(nameOf(buttonOf(dock, '.language-button'))).toBe('Langue : Français');
+    expect(language?.items.get().map((item) => ('label' in item ? item.label : ''))).toEqual(['Français', 'Deutsch']);
+
+    language?.events.emit('select', 'de');
+    await vi.waitFor(() => expect(nameOf(buttonOf(dock, '.share'))).toBe('Bildschirm freigeben'));
+
+    expect(keep).toHaveBeenCalledWith('locale', 'de');
+    expect(find(dock, '.language-code')?.textContent).toBe('DE');
+    expect(document.documentElement.lang).toBe('de');
+    await i18n.setLocale('fr');
+    expect(nameOf(buttonOf(dock, '.share'))).toBe('Partager l’écran');
+  });
+
+  it('shows no ink controls while the focused pane has no ink', async () => {
+    const dock = await renderDock();
+    expect(find<HTMLElement>(dock, '.ink-controls')?.hidden).toBe(true);
+
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    expect(find<HTMLElement>(dock, '.ink-controls')?.hidden).toBe(false);
+
+    attachment.abort();
+    expect(find<HTMLElement>(dock, '.ink-controls')?.hidden).toBe(true);
+  });
+
+  it('offers the pen first, black and medium, each toggle saying whether it is pressed', async () => {
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    const dock = await renderDock();
+
+    expect(
+      ['Stylo', 'Surligneur', 'Gomme', 'Noir', 'Bleu', 'Moyen', 'Fin'].map((name) =>
+        toggleNamed(dock, name)?.getAttribute('aria-pressed'),
+      ),
+    ).toEqual(['true', 'false', 'false', 'true', 'false', 'true', 'false']);
+    expect(find(dock, '.swatch')?.parentElement?.getAttribute('aria-label')).toBe('Couleur');
+  });
+
+  it('chooses a colour with one tap, for the ink of the focused pane', async () => {
+    const ink = fakeInk();
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+
+    toggleNamed(dock, 'Rouge')?.click();
+
+    expect(ink.chosen.at(-1)).toEqual({ color: 'red', tool: 'pen', width: 'medium' });
+    expect(toggleNamed(dock, 'Rouge')?.getAttribute('aria-pressed')).toBe('true');
+    expect(toggleNamed(dock, 'Noir')?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('hides colours and widths for the eraser', async () => {
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    const dock = await renderDock();
+
+    toggleNamed(dock, 'Gomme')?.click();
+
+    expect(toggleNamed(dock, 'Gomme')?.getAttribute('aria-pressed')).toBe('true');
+    expect(find<HTMLElement>(dock, '.colors')?.hidden).toBe(true);
+    expect(find<HTMLElement>(dock, '.widths')?.hidden).toBe(true);
+  });
+
+  it('undoes, redoes and clears the focused ink, as far as its history allows', async () => {
+    const ink = fakeInk({ canUndo: true, isEmpty: false });
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    expect(['.undo', '.redo', '.clear'].map((selector) => buttonOf(dock, selector)?.disabled.get())).toEqual([
+      false,
+      true,
+      false,
+    ]);
+
+    press(buttonOf(dock, '.undo'));
+    press(buttonOf(dock, '.clear'));
+
+    expect(ink.commands).toEqual(['undo', 'clear']);
+  });
+
+  it('shows freeze and save only with a frame, and "resume" once frozen', async () => {
+    const frameless = fakeInk();
+    inkTargets.attach(frameless.target, attachment.signal);
+    const dock = await renderDock();
+    expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(true);
+
+    const waiting = new AbortController();
+    inkTargets.attach(fakeInk({ frame: 'unavailable' }).target, waiting.signal);
+    expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(false);
+    expect([buttonOf(dock, '.freeze')?.disabled.get(), buttonOf(dock, '.save')?.disabled.get()]).toEqual([true, true]);
+
+    const frozen = fakeInk({ frame: 'frozen' });
+    inkTargets.attach(frozen.target, attachment.signal);
+    expect(nameOf(buttonOf(dock, '.freeze'))).toBe('Reprendre');
+    press(buttonOf(dock, '.freeze'));
+    press(buttonOf(dock, '.save'));
+    expect(frozen.commands).toEqual(['unfreeze', 'save']);
+    waiting.abort();
+  });
+});

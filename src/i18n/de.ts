@@ -38,8 +38,21 @@ export default defineTranslations(fr, {
         removeHeading: 'Diese Tafel löschen?',
         removeText: 'Sie wird von diesem Mac gelöscht. Das kann nicht rückgängig gemacht werden.',
       },
+      notSaved: 'Nicht auf diesem Mac gespeichert',
+      saved: 'Auf diesem Mac gespeichert',
       title: 'Wandtafel',
     },
+  },
+  dock: {
+    apps: 'Anwendungen',
+    label: 'Aktionen',
+    language: 'Sprache',
+    languageCurrent: 'Sprache: {name}',
+    share: 'Bildschirm freigeben',
+    split: 'Teilen',
+    stopShare: 'Freigabe beenden',
+    swap: 'Bereiche tauschen',
+    unsplit: 'Vollbild',
   },
   ink: {
     clear: 'Alles löschen',
@@ -51,12 +64,9 @@ export default defineTranslations(fr, {
       orange: 'Orange',
       purple: 'Violett',
       red: 'Rot',
-      white: 'Weiss',
-      yellow: 'Gelb',
     },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Einfrieren',
-    label: 'Zeichenwerkzeuge',
     redo: 'Wiederholen',
     save: 'Speichern',
     tools: {
@@ -83,7 +93,7 @@ export default defineTranslations(fr, {
   pane: {
     changeApp: 'Wechseln',
     changeAppHint: 'Eine andere Anwendung in diesem Bereich öffnen',
-    close: 'Schliessen',
+    close: 'Diesen Bereich schliessen',
     draw: 'Zeichnen',
     drawHint: 'Über dieser Anwendung zeichnen',
     stopDrawing: 'Fertig',
@@ -120,20 +130,12 @@ export default defineTranslations(fr, {
       text: 'Öffnen Sie Whiteboard+ auf dem Mac in einem aktuellen Chrome oder Safari.',
     },
   },
+  split: {
+    divider: 'Trennlinie der Bereiche: ziehen, um aufzuteilen',
+  },
   storage: {
     failedHeading: 'Speichern nicht möglich',
     failedText:
       'Dieser Browser behält die Tafeln nicht auf diesem Mac. Was gezeichnet wird, geht beim Schliessen der Seite verloren.',
-  },
-  toolbar: {
-    label: 'Werkzeugleiste',
-    language: 'Sprache',
-    presetHint: '{start} % links, {end} % rechts',
-    presets: 'Aufteilung',
-    share: 'Bildschirm freigeben',
-    split: 'Teilen',
-    stopShare: 'Freigabe beenden',
-    swap: 'Tauschen',
-    unsplit: 'Vollbild',
   },
 });

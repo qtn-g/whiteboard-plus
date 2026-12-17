@@ -91,6 +91,11 @@ export class WbInkSurface extends Jadis {
     return this._history.get().strokes;
   }
 
+  /** The strokes, with what undo and redo go back and forth to. */
+  history(): InkHistory {
+    return this._history.get();
+  }
+
   undo(): void {
     this._history.set(undo(this._history.get()));
   }

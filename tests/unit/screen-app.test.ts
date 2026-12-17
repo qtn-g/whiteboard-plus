@@ -12,7 +12,7 @@ import type { ScreenShareService } from '../../src/types/screen-share.types';
 
 const renderScreen = async (service: ScreenShareService = screenShare): Promise<WbScreenApp> => {
   const app = new WbScreenApp();
-  app.appContext = { boards, layout, paneId: 'pane-1', screenShare: service };
+  app.appContext = { boards, layout, paneId: 'pane-1', screenShare: service, showHeading: () => undefined };
   document.body.append(app);
   await Jadis.settled();
   return app;

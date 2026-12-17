@@ -3,7 +3,7 @@ export type InkTool = 'pen' | 'highlighter' | 'eraser';
 /** The tools that leave a stroke. */
 export type StrokeTool = Exclude<InkTool, 'eraser'>;
 
-export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple' | 'yellow' | 'white';
+export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple';
 
 export type InkWidth = 'thin' | 'medium' | 'thick';
 

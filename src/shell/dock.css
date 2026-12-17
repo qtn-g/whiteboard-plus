@@ -1,0 +1,174 @@
+:host {
+  display: block;
+}
+
+.frame-of-dock {
+  display: contents;
+}
+
+/* White, a hairline and a soft shadow: the one thing that floats over the board. */
+.dock {
+  display: flex;
+  align-items: center;
+  gap: var(--jl-space-1);
+  /* As tall with the tools' rail as without it: the dock does not jump when a pane has no ink. */
+  min-height: calc(var(--jl-control-md) + var(--jl-space-2));
+  padding: var(--jl-space-2);
+  border: 1px solid var(--jl-line);
+  border-radius: var(--wb-radius-dock);
+  background: var(--jl-surface);
+  box-shadow: var(--jl-shadow-lg);
+  white-space: nowrap;
+}
+
+/* The exclusive choices are fieldsets, each named for screen readers. */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--jl-space-1);
+}
+
+/* The exclusive tools sit on a grey rail: one of them is always chosen. */
+.rail {
+  display: flex;
+  gap: var(--jl-space-1);
+  padding: var(--jl-space-1);
+  border-radius: var(--wb-radius-rail);
+  background: var(--jl-surface-2);
+}
+
+.separator {
+  flex: none;
+  width: 1px;
+  height: var(--jl-space-10);
+  margin: 0 var(--jl-space-2);
+  background: var(--jl-line-strong);
+}
+
+/* The native toggles: tools, colours and widths. */
+.toggle,
+.swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--jl-control-md);
+  padding: 0;
+  border: none;
+  border-radius: var(--wb-radius-control);
+  background: transparent;
+  color: var(--jl-text);
+  cursor: pointer;
+  transition: background-color var(--jl-fast) var(--jl-ease);
+}
+
+.toggle {
+  width: var(--jl-control-md);
+}
+
+/* As wide as a finger, the chip in the ink's colour; the chosen one ringed in black. */
+.swatch {
+  width: var(--jl-control-sm);
+}
+
+.toggle:hover {
+  background: var(--jl-surface-3);
+}
+
+.toggle:focus-visible,
+.swatch:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
+}
+
+.tool[aria-pressed="true"],
+.tool[aria-pressed="true"]:hover {
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+}
+
+.colors {
+  gap: 0;
+  padding: 0 var(--jl-space-1);
+}
+
+.chip {
+  width: var(--wb-swatch-size);
+  height: var(--wb-swatch-size);
+  border-radius: var(--jl-radius-pill);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--jl-line-strong);
+}
+
+.swatch[aria-pressed="true"] .chip {
+  box-shadow:
+    0 0 0 3px var(--jl-surface),
+    0 0 0 5px var(--jl-accent);
+}
+
+.width {
+  width: calc(var(--jl-control-sm) + var(--jl-space-1));
+}
+
+.width[aria-pressed="true"],
+.width[aria-pressed="true"]:hover {
+  background: var(--jl-accent-soft);
+}
+
+.dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--jl-radius-pill);
+  background: var(--ink);
+}
+
+/* jl-buttons, in the dock's shape: square with an icon alone, a finger's height. */
+jl-button::part(base) {
+  gap: var(--jl-space-2);
+  padding: 0 var(--jl-space-5);
+  border-radius: var(--wb-radius-control);
+  font-weight: 500;
+}
+
+jl-button[variant="ghost"]::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+.icon-button::part(base) {
+  width: var(--jl-control-md);
+  padding: 0;
+}
+
+/* Black, with a red dot: the screen is shared, as long as this shows. */
+.live-dot {
+  width: var(--wb-dot-size);
+  height: var(--wb-dot-size);
+  border-radius: var(--jl-radius-pill);
+  background: var(--jl-danger);
+}
+
+.language-button::part(base) {
+  min-width: var(--jl-control-md);
+  padding: 0 var(--jl-space-3);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[hidden] {
+  display: none;
+}

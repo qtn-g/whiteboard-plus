@@ -3,7 +3,7 @@
   height: 100%;
 }
 
-/* The tiles sit low in the pane: children and short adults cannot reach the top of a board. */
+/* The tiles sit low in the pane, just above the dock: children and short adults cannot reach the top of a board. */
 .launcher {
   display: grid;
   box-sizing: border-box;
@@ -11,14 +11,17 @@
   align-content: end;
   gap: var(--jl-space-6);
   padding: var(--jl-space-8);
+  padding-bottom: var(--wb-dock-clearance);
+  overflow: auto;
   background: var(--jl-surface-2);
 }
 
 h2 {
   margin: 0;
-  color: var(--jl-text-2);
-  font-size: var(--jl-font-xl);
+  color: var(--jl-text);
+  font-size: var(--jl-font-2xl);
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 .grid {

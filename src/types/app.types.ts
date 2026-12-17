@@ -5,12 +5,32 @@ import type { ScreenShareService } from './screen-share.types';
 
 export type AppId = string;
 
-/** What an app gets from the shell: it knows nothing else of panes, the layout or the toolbar. */
+/** An action of an app's own in its pane's header, such as the whiteboard's list of boards. */
+export interface PaneAction {
+  readonly icon: string;
+  readonly label: string;
+  readonly run: () => void;
+}
+
+/** What an app shows in its pane's header, beside its name. The app gives it whole, each time it changes. */
+export interface PaneHeading {
+  /** What the app shows, under its name: the whiteboard's board. Empty: nothing. */
+  readonly subject: string;
+  /** A short state before the action: where the board is kept. Empty: nothing. */
+  readonly status: string;
+  /** Whether what it shows is live, such as the shared screen: a red dot says so. */
+  readonly isLive: boolean;
+  readonly action: PaneAction | undefined;
+}
+
+/** What an app gets from the shell: it knows nothing else of panes, the layout or the dock. */
 export interface AppContext {
   readonly paneId: PaneId;
   readonly layout: LayoutCommands;
   readonly screenShare: ScreenShareService;
   readonly boards: BoardStore;
+  /** Shows what the app says in its pane's header. */
+  readonly showHeading: (heading: PaneHeading) => void;
 }
 
 export interface AppManifest {

@@ -7,16 +7,44 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('opens on the launcher, in French, light, with its tools at the bottom', async ({ page }) => {
+test('opens on the launcher, in French, light, with every action in one dock at the bottom', async ({ page }) => {
   await expect(page.getByText('Choisissez une application')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  const share = await page.getByRole('button', { name: 'Partager l’écran' }).boundingBox();
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await expect(dock.getByRole('button', { name: 'Partager l’écran' })).toBeVisible();
+  const box = await dock.boundingBox();
   const viewport = page.viewportSize();
-  expect(share && viewport && share.y > viewport.height / 2).toBe(true);
+  expect(box && viewport && box.y > viewport.height / 2).toBe(true);
+});
+
+test('drives the whiteboard from the dock: tools, colours, undo', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  // The whiteboard takes ink once its board is read.
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeVisible();
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await expect(dock.getByRole('button', { name: 'Stylo' })).toHaveAttribute('aria-pressed', 'true');
+
+  await dock.getByRole('button', { name: 'Gomme' }).click();
+  await expect(dock.getByRole('button', { name: 'Rouge' })).toBeHidden();
+  await dock.getByRole('button', { name: 'Stylo' }).click();
+  await dock.getByRole('button', { name: 'Rouge' }).click();
+  await expect(dock.getByRole('button', { name: 'Rouge' })).toHaveAttribute('aria-pressed', 'true');
+  await drawStroke(page, [
+    [300, 300],
+    [500, 260],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+
+  await dock.getByRole('button', { name: 'Annuler' }).click();
+
+  await expect.poll(() => strokeCounts(page)).toEqual([0]);
 });
 
 test('keeps a whiteboard drawing across a reload', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  // The whiteboard takes ink once its board is read.
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await drawStroke(page, [
     [300, 300],
     [500, 260],
@@ -35,8 +63,28 @@ test('keeps a whiteboard drawing across a reload', async ({ page }) => {
 
 test('keeps the split layout and the language across a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Diviser' }).click();
-  await page.getByRole('button', { name: '70 / 30' }).click();
-  await page.getByRole('radio', { name: 'DE' }).click();
+  const divider = page.getByRole('separator');
+  const box = await divider.boundingBox();
+  if (!box) {
+    throw new Error('No divider.');
+  }
+  // Dragged to 30 / 70, showing the ratio meanwhile; a double tap puts it back; the arrows move it by 5 %.
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - (page.viewportSize()?.width ?? 0) * 0.2, box.y + box.height / 2, {
+    steps: 8,
+  });
+  await expect(page.getByText(/^\d+ \/ \d+$/u)).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByText(/^\d+ \/ \d+$/u)).toBeHidden();
+  await divider.dblclick();
+  await divider.focus();
+  // One after the other: each key moves the divider from where the last one left it.
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) {
+    await page.keyboard.press(key);
+  }
+  await page.getByRole('button', { name: 'Langue : Français' }).click();
+  await page.getByRole('menuitem', { name: 'Deutsch' }).click();
   await expect(page.getByRole('button', { name: 'Bildschirm freigeben' })).toBeVisible();
 
   await page.reload();
@@ -80,6 +128,7 @@ test('starts with no network once installed', async ({ context, page }) => {
   await page.reload();
 
   await expect(page.getByText('Choisissez une application')).toBeVisible();
-  await page.getByRole('radio', { name: 'DE' }).click();
+  await page.getByRole('button', { name: 'Langue : Français' }).click();
+  await page.getByRole('menuitem', { name: 'Deutsch' }).click();
   await expect(page.getByText('Wählen Sie eine Anwendung')).toBeVisible();
 });

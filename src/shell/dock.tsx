@@ -1,0 +1,367 @@
+import { Jadis } from '@jadis/core';
+import { JlButton, JlIcon, JlMenu } from '@syware/jlib';
+
+import { SCREEN_APP_ID } from '../apps/screen/screen.constants';
+import { WbShareDialog } from '../apps/screen/share-dialog';
+import { i18n } from '../i18n/i18n';
+import { INK_COLOR_ORDER, INK_COLORS, INK_ICON, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../ink/ink.constants';
+import { inkGuard } from '../services/ink-guard/ink-guard.service';
+import { inkTargets } from '../services/ink-target/ink-target.service';
+import { openApp, showApp, unsplit } from '../services/layout/layout.rules';
+import { layout } from '../services/layout/layout.service';
+import { screenShare } from '../services/screen-share/screen-share.service';
+import { settings } from '../services/settings/settings.service';
+import { LAUNCHER_APP_ID } from '../shared.constants';
+import { nameButton, nameIconButton } from './button-name';
+import styles from './dock.css?inline';
+import {
+  DOCK_ICON_SIZE,
+  DOCK_LABELLED_ICON_SIZE,
+  DOCK_WIDTH_DOT,
+  LOCALE_LABEL,
+  LOCALE_NAME,
+  SHELL_ICON,
+} from './shell.constants';
+
+import type { MenuItem } from '@syware/jlib';
+import type { DockButtonOptions } from '../types/dock.types';
+import type { AppLocale } from '../types/i18n.types';
+import type { InkColor, InkFrameMode, InkSettings, InkTool, InkWidth } from '../types/ink.types';
+import type { InkDockView } from '../types/ink-target.types';
+import type { LayoutState } from '../types/layout.types';
+
+/**
+ * The one floating bar at the bottom of the board, with every action within a child's reach: the ink of the focused
+ * pane (tool, colour, width, undo, redo, clear, and freeze and save over the shared screen), then sharing the screen,
+ * the split, the apps, and the language. It shows only what applies now: no colours for the eraser, no ink controls
+ * over a pane without ink, swap and full screen once split, "stop sharing" while the screen is shared.
+ *
+ * The tool, colour and width are native toggle buttons: jl-button says nothing of being pressed, and these must
+ * (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
+ */
+export class WbDock extends Jadis {
+  static readonly selector = 'wb-dock';
+
+  private readonly _layout = this.useChange<LayoutState>(layout.current(), (state) => this.drawLayout(state), {
+    immediate: true,
+  });
+
+  private readonly _isSharing = this.useChange(false, (isSharing) => this.drawSharing(isSharing), { immediate: true });
+
+  private readonly _ink = this.useChange<InkDockView>(inkTargets.current(), (view) => this.drawInk(view), {
+    immediate: true,
+  });
+
+  private readonly _tools = new Map<InkTool, HTMLButtonElement>();
+
+  private readonly _swatches = new Map<InkColor, HTMLButtonElement>();
+
+  private readonly _widths = new Map<InkWidth, HTMLButtonElement>();
+
+  private readonly _refs = this.useRefs((ref) => ({
+    apps: ref<JlButton>('.apps'),
+    clear: ref<JlButton>('.clear'),
+    colors: ref<HTMLFieldSetElement>('.colors'),
+    dock: ref<HTMLDivElement>('.dock'),
+    frame: ref<HTMLDivElement>('.frame'),
+    freeze: ref<JlButton>('.freeze'),
+    freezeIcon: ref<JlIcon>('.freeze jl-icon'),
+    inkControls: ref<HTMLDivElement>('.ink-controls'),
+    language: ref<JlMenu<AppLocale>>('.language'),
+    languageButton: ref<JlButton>('.language-button'),
+    languageCode: ref<HTMLSpanElement>('.language-code'),
+    redo: ref<JlButton>('.redo'),
+    save: ref<JlButton>('.save'),
+    share: ref<JlButton>('.share'),
+    shareDialog: ref(WbShareDialog),
+    split: ref<JlButton>('.split'),
+    stopShare: ref<JlButton>('.stop-share'),
+    swap: ref<JlButton>('.swap'),
+    tools: ref<HTMLFieldSetElement>('.tools'),
+    undo: ref<JlButton>('.undo'),
+    unsplit: ref<JlButton>('.unsplit'),
+    widths: ref<HTMLFieldSetElement>('.widths'),
+  }));
+
+  constructor() {
+    super();
+    this.useTranslation(i18n, () => this.writeTexts());
+  }
+
+  templateHtml(): Node {
+    const tools = INK_TOOL_ORDER.map((tool) => this.createTool(tool));
+    const swatches = INK_COLOR_ORDER.map((color) => this.createSwatch(color));
+    const widths = INK_WIDTH_ORDER.map((width) => this.createWidth(width));
+    return (
+      // The dialog beside the dock, not in it: its buttons are not the dock's.
+      <div class="frame-of-dock">
+        <div class="dock" role="toolbar">
+          <div class="group ink-controls">
+            <fieldset class="rail tools">{tools}</fieldset>
+            <fieldset class="group colors">{swatches}</fieldset>
+            <fieldset class="group widths">{widths}</fieldset>
+            <span class="separator" aria-hidden="true" />
+            {this.createIconButton({ className: 'undo', icon: INK_ICON.undo, onPress: () => inkTargets.run('undo') })}
+            {this.createIconButton({ className: 'redo', icon: INK_ICON.redo, onPress: () => inkTargets.run('redo') })}
+            {this.createIconButton({
+              className: 'clear',
+              icon: INK_ICON.clear,
+              onPress: () => inkTargets.run('clear'),
+            })}
+            <div class="group frame">
+              <span class="separator" aria-hidden="true" />
+              {this.createLabelledButton({
+                className: 'freeze',
+                icon: INK_ICON.freeze,
+                onPress: () => this.toggleFreeze(),
+              })}
+              {this.createLabelledButton({
+                className: 'save',
+                icon: INK_ICON.save,
+                onPress: () => inkTargets.run('save'),
+              })}
+            </div>
+            <span class="separator" aria-hidden="true" />
+          </div>
+          <div class="group">
+            {this.createLabelledButton({
+              className: 'share',
+              icon: SHELL_ICON.share,
+              onPress: () => void this.share(),
+            })}
+            {this.createLabelledButton({ className: 'split', icon: SHELL_ICON.split, onPress: () => layout.split() })}
+            {this.createIconButton({ className: 'swap', icon: SHELL_ICON.swap, onPress: () => layout.swap() })}
+            {this.createLabelledButton({
+              className: 'unsplit',
+              icon: SHELL_ICON.unsplit,
+              onPress: () => void this.unsplit(),
+            })}
+            {this.createLabelledButton({
+              className: 'apps',
+              icon: SHELL_ICON.apps,
+              onPress: () => void this.openLauncher(),
+            })}
+          </div>
+          <span class="separator" aria-hidden="true" />
+          <JlButton class="stop-share" variant="primary" onPress={() => screenShare.stop()}>
+            <span class="live-dot" aria-hidden="true" />
+            <span class="name" />
+          </JlButton>
+          <JlMenu<AppLocale>
+            class="language"
+            placement="top-end"
+            items={i18n.locales.map((locale): MenuItem<AppLocale> => ({ label: LOCALE_NAME[locale], value: locale }))}
+            onSelect={(locale) => this.chooseLocale(locale)}
+          >
+            <JlButton slot="trigger" class="language-button">
+              <span class="language-code" aria-hidden="true" />
+              <span class="name sr-only" />
+            </JlButton>
+          </JlMenu>
+        </div>
+        <WbShareDialog />
+      </div>
+    );
+  }
+
+  templateCss(): string {
+    return styles;
+  }
+
+  onConnect(): void {
+    this._layout.set(layout.current());
+    this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
+    this._isSharing.set(Boolean(screenShare.current()));
+    this.onBus(screenShare.bus, 'started', () => this._isSharing.set(true));
+    this.onBus(screenShare.bus, 'ended', () => this._isSharing.set(false));
+    this._ink.set(inkTargets.current());
+    this.onBus(inkTargets.bus, 'change', (view) => this._ink.set(view));
+  }
+
+  // The tools, colours and widths are native toggles: jl-button has no pressed state to say which one is chosen,
+  // and draws its icon at one size only. To go once jlib has both (to be raised on jlib's issues).
+  private createTool(tool: InkTool): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class="toggle tool" type="button" onclick={() => this.choose({ tool })}>
+        <JlIcon name={INK_ICON[tool]} size={DOCK_ICON_SIZE} />
+      </button>
+    );
+    this._tools.set(tool, button);
+    return button;
+  }
+
+  /** A colour is a round chip in the ink's own colour, the one colour the interface shows. */
+  private createSwatch(color: InkColor): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class="swatch" type="button" onclick={() => this.choose({ color })}>
+        <span class="chip" />
+      </button>
+    );
+    button.style.setProperty('--swatch', INK_COLORS[color]);
+    this._swatches.set(color, button);
+    return button;
+  }
+
+  /** A width is a dot as wide as it draws, in the colour chosen. */
+  private createWidth(width: InkWidth): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class="toggle width" type="button" onclick={() => this.choose({ width })}>
+        <span class="dot" />
+      </button>
+    );
+    button.style.setProperty('--dot', `${DOCK_WIDTH_DOT[width]}px`);
+    this._widths.set(width, button);
+    return button;
+  }
+
+  /** A button with an icon alone: its name is read, not shown, and shows as a tooltip. */
+  private createIconButton({ className, icon, onPress }: DockButtonOptions): JlButton {
+    return (
+      <JlButton class={`icon-button ${className}`} variant="ghost" onPress={onPress}>
+        <JlIcon name={icon} size={DOCK_ICON_SIZE} />
+        <span class="name sr-only" />
+      </JlButton>
+    );
+  }
+
+  private createLabelledButton({ className, icon, onPress }: DockButtonOptions): JlButton {
+    return (
+      <JlButton class={className} variant="ghost" onPress={onPress}>
+        <JlIcon name={icon} size={DOCK_LABELLED_ICON_SIZE} />
+        <span class="name" />
+      </JlButton>
+    );
+  }
+
+  private choose(change: Partial<InkSettings>): void {
+    inkTargets.choose(change);
+  }
+
+  private toggleFreeze(): void {
+    inkTargets.run(this._ink.get().target?.frame === 'frozen' ? 'unfreeze' : 'freeze');
+  }
+
+  /**
+   * Shares the screen if it is not, then shows it beside the app in use. A pane with ink it would replace asks first;
+   * otherwise the browser is asked within the tap, as it requires.
+   */
+  private async share(): Promise<void> {
+    if (inkGuard.losesInk((state) => showApp(state, SCREEN_APP_ID)) && !(await inkGuard.ask())) {
+      return;
+    }
+    this._refs.shareDialog.capture({ onShared: () => layout.showApp(SCREEN_APP_ID), service: screenShare });
+  }
+
+  /** Back to one pane keeps the focused one: the other's ink goes with it, so it asks first. */
+  private async unsplit(): Promise<void> {
+    const keep = layout.current().focusedPaneId;
+    if (inkGuard.losesInk((state) => unsplit(state, keep)) && !(await inkGuard.ask())) {
+      return;
+    }
+    layout.unsplit(keep);
+  }
+
+  /** The launcher in the focused pane: the app's ink goes with it, so a pane with ink asks first. */
+  private async openLauncher(): Promise<void> {
+    const request = { appId: LAUNCHER_APP_ID, paneId: layout.current().focusedPaneId };
+    if (inkGuard.losesInk((state) => openApp(state, request)) && !(await inkGuard.ask())) {
+      return;
+    }
+    layout.openApp(request.appId, request.paneId);
+  }
+
+  /** The language for every text, now and at the next visit. */
+  private chooseLocale(locale: AppLocale): void {
+    settings.set('locale', locale);
+    void i18n.setLocale(locale);
+  }
+
+  private drawLayout(state: LayoutState): void {
+    const isSplit = state.mode === 'split';
+    const { apps, split, swap, unsplit: toSingle } = this._refs;
+    split.hidden = isSplit;
+    swap.hidden = !isSplit;
+    toSingle.hidden = !isSplit;
+    // Split, each pane's header has "Change" for its own app; and the launcher is no app to change.
+    apps.hidden = isSplit || showsLauncher(state);
+  }
+
+  private drawSharing(isSharing: boolean): void {
+    this._refs.share.hidden = isSharing;
+    this._refs.stopShare.hidden = !isSharing;
+  }
+
+  private drawInk({ settings: chosen, target }: InkDockView): void {
+    const { colors, inkControls, widths } = this._refs;
+    markPressed(this._tools, chosen.tool);
+    markPressed(this._swatches, chosen.color);
+    markPressed(this._widths, chosen.width);
+    widths.style.setProperty('--ink', INK_COLORS[chosen.color]);
+    // The eraser takes no colour and no width.
+    colors.hidden = chosen.tool === 'eraser';
+    widths.hidden = chosen.tool === 'eraser';
+    // A pane with no ink, such as the launcher: nothing to draw with.
+    inkControls.hidden = !target;
+    if (!target) {
+      return;
+    }
+    this._refs.undo.disabled.set(!target.canUndo);
+    this._refs.redo.disabled.set(!target.canRedo);
+    this._refs.clear.disabled.set(target.isEmpty);
+    this.drawFrame(target.frame);
+  }
+
+  /** Freeze and save, over a picture only: the shared screen's. */
+  private drawFrame(mode: InkFrameMode): void {
+    const { freeze, freezeIcon, save } = this._refs;
+    this._refs.frame.hidden = mode === 'none';
+    freezeIcon.name.set(mode === 'frozen' ? INK_ICON.unfreeze : INK_ICON.freeze);
+    freeze.variant.set(mode === 'frozen' ? 'primary' : 'ghost');
+    freeze.disabled.set(mode === 'unavailable');
+    save.disabled.set(mode === 'unavailable');
+    this.writeTexts();
+  }
+
+  private writeTexts(): void {
+    const { dock, colors, language, languageCode, tools, widths } = this._refs;
+    dock.setAttribute('aria-label', i18n.t('dock.label'));
+    tools.setAttribute('aria-label', i18n.t('ink.tools.label'));
+    colors.setAttribute('aria-label', i18n.t('ink.colors.label'));
+    widths.setAttribute('aria-label', i18n.t('ink.widths.label'));
+    this._tools.forEach((button, tool) => {
+      button.setAttribute('aria-label', i18n.t(`ink.tools.${tool}`));
+    });
+    this._swatches.forEach((button, color) => {
+      button.setAttribute('aria-label', i18n.t(`ink.colors.${color}`));
+    });
+    this._widths.forEach((button, width) => {
+      button.setAttribute('aria-label', i18n.t(`ink.widths.${width}`));
+    });
+    nameIconButton(this._refs.undo, i18n.t('ink.undo'));
+    nameIconButton(this._refs.redo, i18n.t('ink.redo'));
+    nameIconButton(this._refs.clear, i18n.t('ink.clear'));
+    nameIconButton(this._refs.swap, i18n.t('dock.swap'));
+    nameButton(this._refs.freeze, i18n.t(this._ink.get().target?.frame === 'frozen' ? 'ink.unfreeze' : 'ink.freeze'));
+    nameButton(this._refs.save, i18n.t('ink.save'));
+    nameButton(this._refs.share, i18n.t('dock.share'));
+    nameButton(this._refs.split, i18n.t('dock.split'));
+    nameButton(this._refs.unsplit, i18n.t('dock.unsplit'));
+    nameButton(this._refs.apps, i18n.t('dock.apps'));
+    nameButton(this._refs.stopShare, i18n.t('dock.stopShare'));
+    languageCode.textContent = LOCALE_LABEL[i18n.locale];
+    nameButton(this._refs.languageButton, i18n.t('dock.languageCurrent', { name: LOCALE_NAME[i18n.locale] }));
+    language.label.set(i18n.t('dock.language'));
+  }
+}
+
+const showsLauncher = (state: LayoutState): boolean =>
+  state.panes.some((pane) => pane.id === state.focusedPaneId && pane.appId === LAUNCHER_APP_ID);
+
+/** Says which of a group's toggles is the one chosen. */
+const markPressed = <Value,>(buttons: ReadonlyMap<Value, HTMLButtonElement>, chosen: Value): void => {
+  buttons.forEach((button, value) => {
+    button.setAttribute('aria-pressed', String(value === chosen));
+  });
+};
+
+WbDock.register();

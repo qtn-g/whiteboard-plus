@@ -5,49 +5,217 @@
 }
 
 .frame {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) auto;
+  position: relative;
   height: 100%;
+  container: pane / inline-size;
 }
 
+/* The app takes the whole pane; its header floats over its top. */
 .app {
   position: relative;
-  min-height: 0;
+  height: 100%;
   overflow: hidden;
 }
 
-/* The bar sits under the app: a pane's controls stay within reach at the bottom of the board. */
-.bar {
+/* The focused pane of two, outlined in black over its app. */
+:host(.split.focused) .frame::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  box-shadow: inset 0 0 0 3px var(--jl-accent);
+  pointer-events: none;
+}
+
+/* Between the chips, the app takes the taps: a stroke may start beside a button. */
+.header {
+  position: absolute;
+  z-index: 2;
+  top: var(--jl-space-6);
+  right: var(--jl-space-8);
+  left: var(--jl-space-8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--jl-space-3);
+  pointer-events: none;
+}
+
+:host(.split) .header {
+  top: var(--jl-space-5);
+  right: var(--jl-space-5);
+  left: var(--jl-space-5);
+}
+
+.identity {
   display: flex;
   align-items: center;
   gap: var(--jl-space-3);
-  padding: var(--jl-space-2) var(--jl-space-4);
-  border-top: 1px solid var(--jl-line);
+  min-width: 0;
+  padding: var(--jl-space-2) var(--jl-space-5) var(--jl-space-2) var(--jl-space-2);
+  border: 1px solid var(--jl-line);
+  border-radius: var(--wb-radius-rail);
   background: var(--jl-surface);
-  color: var(--jl-text-2);
-}
-
-:host(.focused) .bar {
-  box-shadow: inset 0 var(--jl-space-1) 0 var(--jl-accent);
-  background: var(--jl-accent-soft);
   color: var(--jl-text);
 }
 
-.title {
-  flex: 1;
+/* One pane: the app's icon on a black tile, as the app's mark. */
+.tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--jl-control-sm);
+  height: var(--jl-control-sm);
+  border-radius: var(--jl-radius-lg);
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
+}
+
+.app-title,
+.subject {
   overflow: hidden;
-  font-size: var(--jl-font-lg);
+  font-size: var(--jl-font-md);
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* What the app shows comes first; its name, above it, says what kind of thing it is. */
+.identity.has-subject .app-title {
+  color: var(--jl-muted);
+  font-size: var(--jl-font-xs);
+  font-weight: 400;
+}
+
+.subject:empty {
+  display: none;
+}
+
+/* Live, the red dot stands for the app's mark. */
+.identity.live .tile {
+  display: none;
+}
+
+.live-dot {
+  flex: none;
+  width: var(--wb-dot-size);
+  height: var(--wb-dot-size);
+  border-radius: var(--jl-radius-pill);
+  background: var(--jl-danger);
+}
+
+/* Two panes: a compact chip with the app's name, black on the focused pane. */
+:host(.split) .identity {
+  height: var(--wb-header-height);
+  box-sizing: border-box;
+  gap: var(--jl-space-2);
+  padding: 0 var(--jl-space-4) 0 var(--jl-space-3);
+  border-radius: var(--wb-radius-control);
+}
+
+:host(.split) .tile {
+  width: auto;
+  height: auto;
+  background: none;
+  color: inherit;
+}
+
+:host(.split) .subject {
+  display: none;
+}
+
+:host(.split) .identity.has-subject .app-title {
+  color: inherit;
+  font-size: var(--jl-font-md);
+  font-weight: 600;
+}
+
+:host(.split.focused) .identity {
+  border-color: transparent;
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+}
+
 .actions {
   display: flex;
-  flex: none;
+  align-items: center;
   gap: var(--jl-space-2);
+}
+
+.actions jl-button {
+  pointer-events: auto;
+}
+
+.status {
+  margin-right: var(--jl-space-1);
+  color: var(--jl-muted);
+  font-size: var(--jl-font-sm);
+}
+
+.status:empty,
+:host(.split) .status {
+  display: none;
+}
+
+.actions jl-button::part(base) {
+  gap: var(--jl-space-2);
+  padding: 0 var(--jl-space-5);
+  border-color: var(--jl-line);
+  border-radius: var(--wb-radius-control);
+  font-weight: 500;
+}
+
+.actions jl-button[variant="secondary"]::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+:host(.split) .actions jl-button::part(base) {
+  height: var(--wb-header-height);
+  padding: 0 var(--jl-space-4);
+  font-size: var(--jl-font-sm);
+}
+
+.close::part(base),
+:host(.split) .close::part(base) {
+  width: var(--wb-header-height);
+  height: var(--wb-header-height);
+  padding: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A narrow pane: its buttons show their icon alone, their name read only, and the chip its name alone. */
+@container pane (max-width: 640px) {
+  .wide {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .actions jl-button::part(base),
+  :host(.split) .actions jl-button::part(base) {
+    width: var(--wb-header-height);
+    padding: 0;
+  }
 }
 
 [hidden] {

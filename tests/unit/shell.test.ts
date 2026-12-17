@@ -6,6 +6,8 @@ import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
+import { inkTargets } from '../../src/services/ink-target/ink-target.service';
+import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
 import { layout } from '../../src/services/layout/layout.service';
 import { WbShell } from '../../src/shell/shell';
 import { flush } from './support/fake-capture';
@@ -24,6 +26,9 @@ const paneById = (shell: WbShell, id: string | undefined): WbPane | undefined =>
 
 const barButtonOf = (pane: WbPane | undefined, selector: string): JlButton | null | undefined =>
   pane?.shadowRoot?.querySelector<JlButton>(selector);
+
+const nameOf = (button: JlButton | null | undefined): string | null | undefined =>
+  button?.querySelector('.name')?.textContent;
 
 const appOf = (pane: WbPane | undefined): Element | null | undefined =>
   pane?.shadowRoot?.querySelector('.app')?.firstElementChild;
@@ -126,7 +131,7 @@ describe('wb-shell', () => {
     expect(pane?.classList.contains('focused')).toBe(true);
   });
 
-  it('keeps the ratio when the divider is double tapped', async () => {
+  it('goes back to half and half when the divider is double tapped', async () => {
     layout.split();
     layout.setRatio(0.7);
     const shell = document.body.appendChild(new WbShell());
@@ -135,7 +140,67 @@ describe('wb-shell', () => {
     shell.shadowRoot?.querySelector<JlSplitView>('jl-split-view')?.reset();
     await Jadis.settled();
 
-    expect(layout.current().ratio).toBe(0.7);
+    expect(layout.current().ratio).toBe(LAYOUT_RATIO.default);
+  });
+
+  it('moves the divider by 5 % with the arrow keys, and to either end with Home and End', async () => {
+    layout.split();
+    layout.setRatio(LAYOUT_RATIO.default);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const split = shell.shadowRoot?.querySelector<JlSplitView>('jl-split-view');
+    // From the divider itself, as the browser sends it: the shell takes the arrows, the split view the rest.
+    const divider = split?.shadowRoot?.querySelector('.divider');
+    const key = (name: string): void => {
+      divider?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, composed: true, key: name }));
+    };
+
+    key('ArrowRight');
+    expect(layout.current().ratio).toBe(0.55);
+    key('ArrowLeft');
+    key('ArrowLeft');
+    expect(layout.current().ratio).toBe(0.45);
+    key('End');
+    await Jadis.settled();
+    expect(layout.current().ratio).toBe(LAYOUT_RATIO.max);
+    key('Home');
+    await Jadis.settled();
+    expect(layout.current().ratio).toBe(LAYOUT_RATIO.min);
+  });
+
+  it('gives the dock the ink of the focused pane only', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(whiteboardApp.id);
+    layout.split(launcherApp.id);
+    const [left, right] = layout.current().panes;
+    layout.focus(left?.id ?? '');
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const whiteboard = appOf(paneById(shell, left?.id));
+    expect(inkTargets.current().target).toBeDefined();
+
+    inkTargets.run('clear');
+    layout.focus(right?.id ?? '');
+    expect(inkTargets.current().target).toBeUndefined();
+
+    layout.focus(left?.id ?? '');
+    expect(whiteboard?.localName).toBe('wb-whiteboard-app');
+    expect(inkTargets.current().target).toEqual({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true });
+  });
+
+  it('gives the dock the ink over the screen while drawing, with its frame', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(screenApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [pane] = panesOf(shell);
+    expect(inkTargets.current().target).toBeUndefined();
+
+    barButtonOf(pane, '.draw')?.events.emit('press');
+    expect(inkTargets.current().target?.frame).toBe('unavailable');
+
+    barButtonOf(pane, '.draw')?.events.emit('press');
+    expect(inkTargets.current().target).toBeUndefined();
   });
 
   it('offers "draw" over the screen, not over the launcher nor the whiteboard', async () => {
@@ -165,17 +230,17 @@ describe('wb-shell', () => {
     const layer = layerOf();
     expect(layer?.hidden).toBe(false);
     expect(layer?.frameSource).toBe(appOf(pane));
-    expect(draw?.label.get()).toBe('Terminer');
+    expect(nameOf(draw)).toBe('Terminer');
 
     draw?.events.emit('press');
     expect(layerOf()).toBe(layer);
     expect(layer?.hidden).toBe(true);
-    expect(draw?.label.get()).toBe('Dessiner');
+    expect(nameOf(draw)).toBe('Dessiner');
 
     draw?.events.emit('press');
     layout.openApp(launcherApp.id);
     expect(layerOf()).toBeNull();
-    expect(draw?.label.get()).toBe('Dessiner');
+    expect(nameOf(draw)).toBe('Dessiner');
   });
 
   it('changes app at once from a drawn whiteboard, as it is kept, and asks before losing ink over the screen', async () => {

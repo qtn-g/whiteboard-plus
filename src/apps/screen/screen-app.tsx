@@ -71,6 +71,8 @@ export class WbScreenApp extends Jadis implements InkFrameSource {
     video.srcObject = stream ?? null;
     video.hidden = !stream;
     empty.hidden = Boolean(stream);
+    // While the screen is shared, a red dot in the pane's header says it is live.
+    this.appContext?.showHeading({ action: undefined, isLive: Boolean(stream), status: '', subject: '' });
     this.writeTexts();
   }
 

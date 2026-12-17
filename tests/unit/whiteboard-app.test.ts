@@ -2,44 +2,43 @@ import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
+import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
+import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { pointer } from './support/pointer';
 
-import type { JlButton } from '@syware/jlib';
 import type { WbInkSurface } from '../../src/ink/ink-surface';
-import type { WbInkToolbox } from '../../src/ink/ink-toolbox';
 
 describe('wb-whiteboard-app', () => {
+  const attachment = new AbortController();
+
   beforeAll(() => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   afterEach(() => {
+    attachment.abort();
+    inkTargets.choose(DEFAULT_INK_SETTINGS);
     document.body.replaceChildren();
   });
 
-  it('draws with the toolbox’s colour, and undoes from it', async () => {
+  it('draws with the colour chosen in the dock, and undoes from it', async () => {
     const app = document.body.appendChild(new WbWhiteboardApp());
     await Jadis.settled();
     const surface = app.shadowRoot?.querySelector<WbInkSurface>('wb-ink-surface');
-    const toolbox = app.shadowRoot?.querySelector<WbInkToolbox>('wb-ink-toolbox');
     const canvas = surface?.shadowRoot?.querySelector('.live');
-    const button = (selector: string): JlButton | null | undefined =>
-      toolbox?.shadowRoot?.querySelector<JlButton>(selector);
-    const blue = [...(toolbox?.shadowRoot?.querySelectorAll<HTMLButtonElement>('.swatch') ?? [])].find(
-      (swatch) => swatch.getAttribute('aria-label') === 'Bleu',
-    );
     if (!canvas) {
       throw new Error('No canvas to draw on.');
     }
+    inkTargets.attach(app, attachment.signal);
 
-    blue?.click();
+    inkTargets.choose({ color: 'blue' });
     pointer(canvas).down([10, 10]);
     pointer(canvas).up([10, 10]);
 
     expect(surface?.strokes()[0]?.color).toBe('#1d4ed8');
-    expect(button('.undo')?.disabled.get()).toBe(false);
-    button('.undo')?.events.emit('press');
+    expect(inkTargets.current().target).toEqual({ canRedo: false, canUndo: true, frame: 'none', isEmpty: false });
+    inkTargets.run('undo');
     expect(surface?.strokes()).toEqual([]);
-    expect(button('.redo')?.disabled.get()).toBe(false);
+    expect(inkTargets.current().target?.canRedo).toBe(true);
   });
 });

@@ -4,6 +4,7 @@ import {
   Columns2,
   Download,
   Eraser,
+  Folder,
   FolderOpen,
   Highlighter,
   LayoutGrid,
@@ -12,10 +13,8 @@ import {
   Pencil,
   Play,
   Plus,
-  Presentation,
   Redo2,
   ScreenShare,
-  ScreenShareOff,
   Snowflake,
   Trash2,
   Undo2,
@@ -31,21 +30,21 @@ import { SHELL_ICON } from '../shell/shell.constants';
 // The one module that knows where the icons come from: the rest of the app writes their names only. One group per
 // owner, as two owners may give one name to the same picture.
 const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
-  { [LAUNCHER_ICON]: LayoutGrid, [SCREEN_ICON]: ScreenShare, [WHITEBOARD_ICON]: Presentation },
+  { [LAUNCHER_ICON]: LayoutGrid, [SCREEN_ICON]: ScreenShare, [WHITEBOARD_ICON]: Pen },
   {
-    [SHELL_ICON.changeApp]: LayoutGrid,
+    // The dock's "Applications" and a pane's "Change" open the launcher: one picture, one name.
+    [SHELL_ICON.apps]: LayoutGrid,
     [SHELL_ICON.close]: X,
     [SHELL_ICON.draw]: Pencil,
     [SHELL_ICON.share]: ScreenShare,
     [SHELL_ICON.split]: Columns2,
-    [SHELL_ICON.stopShare]: ScreenShareOff,
     [SHELL_ICON.swap]: ArrowLeftRight,
     [SHELL_ICON.unsplit]: Maximize2,
   },
   {
     [BOARD_ICON.create]: Plus,
     [BOARD_ICON.empty]: FolderOpen,
-    [BOARD_ICON.list]: LayoutGrid,
+    [BOARD_ICON.list]: Folder,
     [BOARD_ICON.remove]: Trash2,
   },
   {

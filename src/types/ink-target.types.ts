@@ -1,0 +1,56 @@
+import type { Bus } from '@jadis/core';
+import type { InkFrameMode, InkSettings } from './ink.types';
+
+/** What the dock asks of the ink it drives. */
+export type InkCommand = 'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save';
+
+/** What the dock shows of the ink it drives: what undo, redo and clear can do, and the frame controls. */
+export interface InkTargetState {
+  readonly canUndo: boolean;
+  readonly canRedo: boolean;
+  readonly isEmpty: boolean;
+  readonly frame: InkFrameMode;
+}
+
+/** Ink the dock can drive: the whiteboard's own surface, or the ink layer over an app. */
+export interface InkTarget {
+  inkState(): InkTargetState;
+  /** The tool, colour and width its next stroke takes. */
+  useInkSettings(settings: InkSettings): void;
+  runInk(command: InkCommand): void;
+}
+
+/** What the dock draws: the tool, colour and width chosen, and the focused pane's ink, when it has some. */
+export interface InkDockView {
+  readonly settings: InkSettings;
+  readonly target: InkTargetState | undefined;
+}
+
+// A type, not an interface: a Bus's schema needs the index signature only type literals have.
+export type InkTargetEvents = {
+  change: InkDockView;
+};
+
+export interface InkTargetDependencies {
+  /** The settings chosen at the last lesson, read once the settings are loaded. */
+  readonly kept: () => InkSettings | undefined;
+  /** Keeps the settings chosen for the next lesson. */
+  readonly keep: (settings: InkSettings) => void;
+}
+
+/**
+ * The ink of the focused pane, for the dock: a pane attaches its ink when it gains focus, and the dock's choices and
+ * commands go to it.
+ */
+export interface InkTargetService {
+  readonly bus: Bus<InkTargetEvents>;
+  current(): InkDockView;
+  /** Chooses a tool, a colour or a width, for the ink attached now and every ink attached after. */
+  choose(change: Partial<InkSettings>): void;
+  /** Runs a command on the ink attached, if there is one. */
+  run(command: InkCommand): void;
+  /** Makes this ink the one the dock drives, until the signal aborts or another ink is attached. */
+  attach(target: InkTarget, signal: AbortSignal): void;
+  /** Says an ink's state changed: the dock shows it again if it is the one attached. */
+  refresh(target: InkTarget): void;
+}

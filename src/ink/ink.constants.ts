@@ -1,6 +1,6 @@
 import type { InkColor, InkSettings, InkSize, InkTool, InkWidth, StrokeShape, StrokeTool } from '../types/ink.types';
 
-/** Strong colours a class reads from the back of the room, white for a dark slide. */
+/** Strong colours a class reads from the back of the room: the only colours on the board. */
 export const INK_COLORS: Record<InkColor, string> = {
   black: '#1f2328',
   blue: '#1d4ed8',
@@ -8,20 +8,9 @@ export const INK_COLORS: Record<InkColor, string> = {
   orange: '#ea580c',
   purple: '#7e22ce',
   red: '#dc2626',
-  white: '#ffffff',
-  yellow: '#facc15',
 };
 
-export const INK_COLOR_ORDER: readonly InkColor[] = [
-  'black',
-  'blue',
-  'red',
-  'green',
-  'orange',
-  'purple',
-  'yellow',
-  'white',
-];
+export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
 
 export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser'];
 

@@ -4,42 +4,64 @@
 }
 
 .shell {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  position: relative;
   height: 100%;
+  background: var(--jl-surface-2);
+}
+
+/* The dock floats over the bottom of the board, centred across both panes. */
+.dock {
+  position: absolute;
+  z-index: 5;
+  bottom: var(--wb-dock-gap);
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 /*
- * A finger needs a wide divider: jl-split-view's is 11 pixels to hit, so its grid gives it a wider column, and a
- * grip a finger can see. Workaround until jl-split-view takes a divider size of its own.
+ * The divider shows 24 pixels and takes a finger's 48: jl-split-view's is 1 pixel, with 5 more each side to hit, so
+ * its grid gives it a wider column, centred on the split, and its hit area reaches past it. Workaround until
+ * jl-split-view takes a divider size of its own.
  */
 .panes {
-  --wb-divider-width: var(--jl-control-sm);
+  --wb-divider-width: var(--jl-space-6);
 }
 
 .panes::part(base) {
-  grid-template-columns: minmax(0, var(--position, 50%)) var(--wb-divider-width) minmax(0, 1fr);
+  grid-template-columns:
+    minmax(0, calc(var(--position, 50%) - var(--wb-divider-width) / 2)) var(--wb-divider-width)
+    minmax(0, 1fr);
 }
 
-.panes::part(divider) {
-  border-inline: 1px solid var(--jl-line-strong);
-  background: var(--jl-surface-3);
+.panes::part(divider),
+.panes::part(divider):hover {
+  border-inline: 1px solid var(--jl-accent-line);
+  background: var(--jl-accent-soft);
 }
 
+.panes::part(divider)::before {
+  inset: 0 calc((var(--wb-divider-width) - var(--jl-control-sm)) / 2);
+}
+
+.panes::part(divider):focus-visible {
+  box-shadow: inset 0 0 0 3px var(--jl-accent);
+}
+
+/* The grip a finger sees: grey at rest, black while it is dragged. */
 .panes::part(divider)::after {
   content: "";
   position: absolute;
   top: 50%;
   left: 50%;
-  width: var(--jl-space-2);
-  height: calc(var(--jl-control-lg) * 2);
+  width: 6px;
+  height: calc(var(--jl-control-lg) + var(--jl-space-12));
   transform: translate(-50%, -50%);
   border-radius: var(--jl-radius-pill);
   background: var(--jl-muted);
 }
 
 .panes[dragging]::part(divider) {
-  background: var(--jl-accent-soft);
+  background: var(--jl-line-strong);
 }
 
 .panes[dragging]::part(divider)::after {
@@ -54,6 +76,24 @@
 .panes.single::part(divider),
 .panes.single::part(end) {
   display: none;
+}
+
+/* The split while the divider is dragged, under its grip. */
+.ratio {
+  position: absolute;
+  z-index: 4;
+  top: calc(50% + var(--jl-control-lg) + var(--jl-space-10));
+  left: var(--drag-position, 50%);
+  transform: translateX(-50%);
+  padding: var(--jl-space-2) var(--jl-space-3);
+  border-radius: var(--jl-radius);
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+  font-size: var(--jl-font-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 [hidden] {

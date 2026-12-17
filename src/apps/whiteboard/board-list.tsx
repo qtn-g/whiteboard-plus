@@ -5,6 +5,7 @@ import { i18n } from '../../i18n/i18n';
 import { paintThumbnail } from '../../ink/ink-render';
 import { notifier } from '../../services/notifier/notifier.service';
 import styles from './board-list.css?inline';
+import { boardName, formatBoardDate } from './board-name';
 import { BOARD_ICON } from './whiteboard.constants';
 import { numberSameNames } from './whiteboard.rules';
 
@@ -62,7 +63,7 @@ export class WbBoardList extends Jadis {
 
   private drawBoards(): void {
     const { boards } = this._listing;
-    const numbers = numberSameNames({ boards, nameOf: (board) => formatDate(board.createdAt) });
+    const numbers = numberSameNames({ boards, nameOf: (board) => formatBoardDate(board.createdAt) });
     this._refs.empty.hidden = boards.length > 0;
     this._refs.boards.replaceChildren(
       ...boards.map((board) => this.createCard({ board, number: numbers.get(board.id) })),
@@ -77,8 +78,8 @@ export class WbBoardList extends Jadis {
     paintThumbnail(thumbnail, board.strokes);
     return (
       <JlCard
-        heading={nameOf({ board, number })}
-        description={i18n.t('apps.whiteboard.boards.changed', { date: formatDate(board.updatedAt) })}
+        heading={boardName({ board, number })}
+        description={i18n.t('apps.whiteboard.boards.changed', { date: formatBoardDate(board.updatedAt) })}
       >
         {thumbnail}
         <JlButton
@@ -130,17 +131,6 @@ export class WbBoardList extends Jadis {
     this.drawBoards();
   }
 }
-
-/** A board by when it was created: those created in the same minute also by their number. */
-const nameOf = ({ board, number }: { readonly board: Board; readonly number: number | undefined }): string => {
-  const date = formatDate(board.createdAt);
-  return number === undefined
-    ? i18n.t('apps.whiteboard.boards.name', { date })
-    : i18n.t('apps.whiteboard.boards.nameNumbered', { date, number });
-};
-
-const formatDate = (time: number): string =>
-  new Intl.DateTimeFormat(i18n.locale, { dateStyle: 'medium', timeStyle: 'short' }).format(time);
 
 const openLabelKey = ({
   isElsewhere,

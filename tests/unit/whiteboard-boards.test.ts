@@ -18,6 +18,7 @@ vi.mock('../../src/services/settings/settings.service', async (original) => ({
 
 import type { WbBoardList } from '../../src/apps/whiteboard/board-list';
 import type { WbInkSurface } from '../../src/ink/ink-surface';
+import type { PaneHeading } from '../../src/types/app.types';
 import type { BoardStore } from '../../src/types/boards.types';
 import type { PaneId } from '../../src/types/layout.types';
 import type { Result } from '../../src/types/result.types';
@@ -51,10 +52,13 @@ const createMacWithoutStorage = (): BoardStore => {
   });
 };
 
+/** What the whiteboards told their pane's header, the latest last. */
+const headings: PaneHeading[] = [];
+
 /** A whiteboard connected without waiting for its board. */
 const connectWhiteboard = ({ boards, paneId }: { boards: BoardStore; paneId: PaneId }): WbWhiteboardApp => {
   const app = new WbWhiteboardApp();
-  app.appContext = { boards, layout, paneId, screenShare };
+  app.appContext = { boards, layout, paneId, screenShare, showHeading: (heading) => headings.push(heading) };
   document.body.append(app);
   return app;
 };
@@ -91,6 +95,7 @@ describe('wb-whiteboard-app boards', () => {
   });
 
   afterEach(async () => {
+    headings.splice(0);
     document.body.replaceChildren();
     await Promise.all(databases.splice(0).map((database) => database.delete()));
   });
@@ -228,6 +233,32 @@ describe('wb-whiteboard-app boards', () => {
     pointer(canvas).up([10, 10]);
 
     expect(app.hasInk()).toBe(true);
+  });
+
+  it('names its board in the pane’s header, says it is kept, and opens the list from there', async () => {
+    const boards = createMac();
+    const { app } = await openWhiteboard({ boards, paneId: 'pane-1' });
+    const list = app.shadowRoot?.querySelector<WbBoardList>('wb-board-list');
+    if (!list) {
+      throw new Error('The whiteboard has no board list.');
+    }
+    const showList = vi.spyOn(list, 'show');
+    const heading = headings.at(-1);
+
+    expect(heading).toMatchObject({ isLive: false, status: 'Enregistré sur ce Mac' });
+    expect(heading?.subject).toMatch(/^Tableau du /u);
+    expect(heading?.action?.label).toBe('Tableaux');
+    heading?.action?.run();
+
+    await vi.waitFor(() => expect(showList).toHaveBeenCalledOnce());
+  });
+
+  it('says in the pane’s header when the Mac keeps nothing', async () => {
+    const app = connectWhiteboard({ boards: createMacWithoutStorage(), paneId: 'pane-1' });
+
+    await vi.waitFor(() => expect(app.classList.contains('ready')).toBe(true));
+
+    expect(headings.at(-1)?.status).toBe('Pas enregistré sur ce Mac');
   });
 
   it('writes each stroke as it ends', async () => {

@@ -5,9 +5,8 @@ import { fileStamp } from '../../src/ink/ink-download';
 import { WbInkLayer } from '../../src/ink/ink-layer';
 import { pointer } from './support/pointer';
 
-import type { JlButton } from '@syware/jlib';
 import type { WbInkSurface } from '../../src/ink/ink-surface';
-import type { WbInkToolbox } from '../../src/ink/ink-toolbox';
+import type { InkCommand } from '../../src/types/ink-target.types';
 
 /** A video as the screen app shows it: jsdom plays nothing, so its size is set by hand. */
 const videoOf = (size: { width: number; height: number }): HTMLVideoElement => {
@@ -23,11 +22,10 @@ const renderLayer = async (video?: HTMLVideoElement) => {
   document.body.append(layer);
   await Jadis.settled();
   const surface = layer.shadowRoot?.querySelector<WbInkSurface>('wb-ink-surface');
-  const toolbox = layer.shadowRoot?.querySelector<WbInkToolbox>('wb-ink-toolbox');
-  const press = (selector: string): void => {
-    toolbox?.shadowRoot?.querySelector<JlButton>(selector)?.events.emit('press');
-  };
-  return { layer, press, surface, toolbox };
+  // What the dock asks of the focused pane's ink, and what it shows of it.
+  const run = (command: InkCommand): void => layer.runInk(command);
+  const frame = (): string => layer.inkState().frame;
+  return { frame, layer, run, surface };
 };
 
 describe('wb-ink-layer', () => {
@@ -41,46 +39,46 @@ describe('wb-ink-layer', () => {
   });
 
   it('offers no freeze and no save over an app without a picture, and draws in CSS pixels', async () => {
-    const { surface, toolbox } = await renderLayer();
+    const { frame, surface } = await renderLayer();
 
-    expect(toolbox?.frame.get()).toBe('none');
+    expect(frame()).toBe('none');
     expect(surface?.content.get()).toBeUndefined();
   });
 
   it('waits for the shared screen, then draws in its pixels', async () => {
     const size = { height: 0, width: 0 };
     const video = videoOf(size);
-    const { surface, toolbox } = await renderLayer(video);
-    expect(toolbox?.frame.get()).toBe('unavailable');
+    const { frame, surface } = await renderLayer(video);
+    expect(frame()).toBe('unavailable');
 
     Object.assign(size, { height: 900, width: 1600 });
     video.dispatchEvent(new Event('resize'));
 
-    expect(toolbox?.frame.get()).toBe('live');
+    expect(frame()).toBe('live');
     expect(surface?.content.get()).toEqual({ height: 900, width: 1600 });
   });
 
   it('keeps the ink where it was when the share ends', async () => {
     const size = { height: 900, width: 1600 };
     const video = videoOf(size);
-    const { surface, toolbox } = await renderLayer(video);
+    const { frame, surface } = await renderLayer(video);
 
     Object.assign(size, { height: 0, width: 0 });
     video.dispatchEvent(new Event('emptied'));
 
-    expect(toolbox?.frame.get()).toBe('unavailable');
+    expect(frame()).toBe('unavailable');
     expect(surface?.content.get()).toEqual({ height: 900, width: 1600 });
   });
 
   it('freezes the frame under the ink, and resumes the live screen', async () => {
-    const { press, surface, toolbox } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    const { frame, run, surface } = await renderLayer(videoOf({ height: 900, width: 1600 }));
 
-    press('.freeze');
-    expect(toolbox?.frame.get()).toBe('frozen');
+    run('freeze');
+    expect(frame()).toBe('frozen');
     expect(surface?.background.get()?.size).toEqual({ height: 900, width: 1600 });
 
-    press('.freeze');
-    expect(toolbox?.frame.get()).toBe('live');
+    run('unfreeze');
+    expect(frame()).toBe('live');
     expect(surface?.background.get()).toBeUndefined();
   });
 
@@ -95,9 +93,9 @@ describe('wb-ink-layer', () => {
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function click(this: HTMLAnchorElement) {
       saved.push(this.download);
     });
-    const { press } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    const { run } = await renderLayer(videoOf({ height: 900, width: 1600 }));
 
-    press('.save');
+    run('save');
 
     // Synchronous: Safari downloads only from within the tap.
     expect(sizes).toEqual([[1600, 900]]);
@@ -144,11 +142,11 @@ describe('wb-ink-layer', () => {
   });
 
   it('masks the live screen around a frozen frame', async () => {
-    const { press, surface } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    const { run, surface } = await renderLayer(videoOf({ height: 900, width: 1600 }));
 
-    press('.freeze');
+    run('freeze');
     expect(surface?.classList.contains('frozen')).toBe(true);
-    press('.freeze');
+    run('unfreeze');
     expect(surface?.classList.contains('frozen')).toBe(false);
   });
 
@@ -166,10 +164,10 @@ describe('wb-ink-layer', () => {
   });
 
   it('holds ink once something is drawn, or a frame frozen', async () => {
-    const { layer, press } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    const { layer, run } = await renderLayer(videoOf({ height: 900, width: 1600 }));
     expect(layer.hasInk()).toBe(false);
 
-    press('.freeze');
+    run('freeze');
 
     expect(layer.hasInk()).toBe(true);
   });
