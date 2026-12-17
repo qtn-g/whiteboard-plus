@@ -134,6 +134,28 @@ describe('showApp', () => {
     expect(showApp(state, SCREEN)).toEqual({ ...state, focusedPaneId: 'pane-2' });
   });
 
+  it('shows the app in a pane that shows the launcher, rather than over the app in use', () => {
+    const state: LayoutState = {
+      ...SPLIT,
+      focusedPaneId: 'pane-2',
+      panes: [
+        { appId: WHITEBOARD, id: 'pane-1' },
+        { appId: LAUNCHER_APP_ID, id: 'pane-2' },
+      ],
+    };
+
+    const next = showApp(state, SCREEN);
+
+    expect(next.panes).toEqual([state.panes[0], { appId: SCREEN, id: 'pane-2' }]);
+    expect(next.focusedPaneId).toBe('pane-2');
+  });
+
+  it('in single mode on the launcher, shows the app in that pane without splitting', () => {
+    const state: LayoutState = { ...SINGLE, panes: [{ appId: LAUNCHER_APP_ID, id: 'pane-1' }] };
+
+    expect(showApp(state, SCREEN)).toEqual({ ...state, panes: [{ appId: SCREEN, id: 'pane-1' }] });
+  });
+
   it('gives the same layout when the focused pane already shows the app', () => {
     expect(showApp(SPLIT, SCREEN)).toBe(SPLIT);
     const single: LayoutState = { ...SINGLE, panes: [{ appId: SCREEN, id: 'pane-1' }] };
