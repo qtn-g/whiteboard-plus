@@ -25,7 +25,7 @@ export class PlaceholderApp extends Jadis {
   }
 
   templateCss(): string {
-    return ':host { display: grid; height: 100%; place-items: center; } :host([hidden]) { display: none; }';
+    return ':host { display: grid; height: 100%; place-items: center; } :host([hidden]), [hidden] { display: none; }';
   }
 
   private writeTexts(): void {

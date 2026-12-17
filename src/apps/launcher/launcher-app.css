@@ -33,7 +33,7 @@ h2 {
 
 .tile jl-icon {
   display: block;
-  margin: var(--jl-space-4) auto;
+  margin-top: var(--jl-space-4);
   color: var(--jl-accent);
 }
 
