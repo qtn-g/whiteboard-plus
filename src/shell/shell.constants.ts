@@ -16,3 +16,6 @@ export const PANE_HIDDEN_SLOT = 'hidden';
 
 /** How close the ratio must be to a preset for its button to show as chosen. */
 export const PRESET_TOLERANCE = 0.01;
+
+/** jl-split-view's attribute for where its divider goes back to on a double tap. */
+export const SPLIT_POSITION_ATTRIBUTE = 'position';

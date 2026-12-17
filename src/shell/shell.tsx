@@ -5,7 +5,7 @@ import { LAYOUT_RATIO } from '../services/layout/layout.constants';
 import { layout } from '../services/layout/layout.service';
 import { PERCENT } from '../shared.constants';
 import { WbPane } from './pane';
-import { PANE_HIDDEN_SLOT, PANE_SLOTS } from './shell.constants';
+import { PANE_HIDDEN_SLOT, PANE_SLOTS, SPLIT_POSITION_ATTRIBUTE } from './shell.constants';
 import styles from './shell.css?inline';
 import { WbToolbar } from './toolbar';
 
@@ -60,9 +60,16 @@ export class WbShell extends Jadis {
       element.focused.set(isSplit && pane.id === state.focusedPaneId);
       element.closable.set(isSplit);
     });
+    this.drawSplit(state);
+  }
+
+  private drawSplit(state: LayoutState): void {
     const split = this._refs.split;
-    split.classList.toggle('single', !isSplit);
-    split.position.set(state.ratio * PERCENT);
+    const position = state.ratio * PERCENT;
+    split.classList.toggle('single', state.mode === 'single');
+    split.position.set(position);
+    // A double tap on the divider puts it back where the attribute says: the ratio the layout has, not 50/50.
+    split.setAttribute(SPLIT_POSITION_ATTRIBUTE, String(position));
   }
 
   private createPane(paneId: PaneId): WbPane {
