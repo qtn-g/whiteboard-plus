@@ -134,6 +134,23 @@ describe('screen-share service', () => {
     expect((await service.start()).ok).toBe(true);
   });
 
+  it('does not pass a running capture off as failed when a view fails on "started"', async () => {
+    const service = createScreenShareService(() => fakeDevices(sharing));
+    service.bus.register(
+      'started',
+      () => {
+        throw new Error('A view failed');
+      },
+      controller.signal,
+    );
+
+    // The bus dispatches DOM events: the browser reports a listener's error, and the capture goes on.
+    const result = await service.start();
+
+    expect(result.ok).toBe(true);
+    expect(service.current()).toBeDefined();
+  });
+
   it('cannot capture without mediaDevices, outside a secure context', async () => {
     const service = createScreenShareService<FakeStream>(() => undefined);
 

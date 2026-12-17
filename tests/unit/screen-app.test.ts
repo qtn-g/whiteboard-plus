@@ -3,14 +3,15 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 
 import { WbScreenApp } from '../../src/apps/screen/screen-app';
 import { layout } from '../../src/services/layout/layout.service';
-import { screenShare } from '../../src/services/screen-share/screen-share.service';
+import { createScreenShareService, screenShare } from '../../src/services/screen-share/screen-share.service';
 import { fakeDevices, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
 import type { JlButton, JlEmpty } from '@syware/jlib';
+import type { ScreenShareService } from '../../src/types/screen-share.types';
 
-const renderScreen = async (): Promise<WbScreenApp> => {
+const renderScreen = async (service: ScreenShareService = screenShare): Promise<WbScreenApp> => {
   const app = new WbScreenApp();
-  app.appContext = { layout, paneId: 'pane-1', screenShare };
+  app.appContext = { layout, paneId: 'pane-1', screenShare: service };
   document.body.append(app);
   await Jadis.settled();
   return app;
@@ -36,8 +37,9 @@ describe('wb-screen-app', () => {
     document.body.replaceChildren();
   });
 
-  it('offers to share when nothing is shared', async () => {
-    const app = await renderScreen();
+  it('offers to share when nothing has been shared yet', async () => {
+    // A service of its own: the app's one has shared in other tests already.
+    const app = await renderScreen(createScreenShareService<MediaStream>(() => undefined));
 
     expect(videoOf(app)?.hidden).toBe(true);
     expect(emptyOf(app)?.hidden).toBe(false);
