@@ -1,0 +1,132 @@
+import { Jadis } from '@jadis/core';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+
+import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
+import { registerApps } from '../../src/apps/registry';
+import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
+import { layout } from '../../src/services/layout/layout.service';
+import { WbShell } from '../../src/shell/shell';
+
+import type { JlButton, JlSplitView } from '@syware/jlib';
+import type { WbPane } from '../../src/shell/pane';
+
+const panesOf = (shell: WbShell): WbPane[] => [
+  ...(shell.shadowRoot?.querySelectorAll<WbPane>('jl-split-view > wb-pane') ?? []),
+];
+
+const paneById = (shell: WbShell, id: string | undefined): WbPane | undefined =>
+  panesOf(shell).find((pane) => pane.pane.get()?.id === id);
+
+const barButtonOf = (pane: WbPane | undefined, selector: string): JlButton | null | undefined =>
+  pane?.shadowRoot?.querySelector<JlButton>(selector);
+
+const appOf = (pane: WbPane | undefined): Element | null | undefined =>
+  pane?.shadowRoot?.querySelector('.app')?.firstElementChild;
+
+// The shell follows the app's one layout service: each test sets the layout it starts from.
+describe('wb-shell', () => {
+  beforeAll(() => {
+    registerApps([launcherApp, whiteboardApp]);
+  });
+
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it('shows one pane on the launcher, then two once split', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(launcherApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+
+    expect(panesOf(shell).map((pane) => pane.slot)).toEqual(['start']);
+    expect(appOf(panesOf(shell)[0])?.localName).toBe('wb-launcher-app');
+
+    layout.split();
+
+    expect(panesOf(shell).map((pane) => pane.slot)).toEqual(['start', 'end']);
+  });
+
+  it('swaps the panes by their slots, each app keeping its element', async () => {
+    layout.split();
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    layout.openApp(whiteboardApp.id, layout.current().panes[0]?.id);
+    const [left, right] = panesOf(shell);
+    const leftApp = appOf(left);
+
+    layout.swap();
+
+    expect(left?.slot).toBe('end');
+    expect(right?.slot).toBe('start');
+    expect(appOf(left)).toBe(leftApp);
+  });
+
+  it('removes a closed pane and its app, the other pane taking the whole width', async () => {
+    layout.split();
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [kept, closed] = layout.current().panes;
+    const keptPane = panesOf(shell).find((pane) => pane.pane.get()?.id === kept?.id);
+    const keptApp = appOf(keptPane);
+
+    layout.unsplit(kept?.id ?? '');
+
+    expect(panesOf(shell)).toEqual([keptPane]);
+    expect(keptPane?.slot).toBe('start');
+    expect(appOf(keptPane)).toBe(keptApp);
+    expect(panesOf(shell).some((pane) => pane.pane.get()?.id === closed?.id)).toBe(false);
+  });
+
+  it('shows "change" on an app, not on the launcher, and opens the launcher in that pane', async () => {
+    layout.split();
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [left] = layout.current().panes;
+    layout.openApp(whiteboardApp.id, left?.id);
+    const pane = paneById(shell, left?.id);
+    expect(barButtonOf(pane, '.change-app')?.hidden).toBe(false);
+
+    barButtonOf(pane, '.change-app')?.events.emit('press');
+
+    expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
+    expect(barButtonOf(pane, '.change-app')?.hidden).toBe(true);
+  });
+
+  it('closes a pane from its bar, keeping the other one, and offers no close with one pane', async () => {
+    layout.split();
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [left, right] = layout.current().panes;
+
+    barButtonOf(paneById(shell, left?.id), '.close')?.events.emit('press');
+
+    expect(layout.current().panes.map((pane) => pane.id)).toEqual([right?.id]);
+    expect(barButtonOf(paneById(shell, right?.id), '.close')?.hidden).toBe(true);
+  });
+
+  it('focuses a pane on a tap anywhere in it, even inside its app', async () => {
+    layout.split();
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [left] = layout.current().panes;
+    const pane = paneById(shell, left?.id);
+
+    appOf(pane)?.dispatchEvent(new Event('pointerdown', { bubbles: true, composed: true }));
+
+    expect(layout.current().focusedPaneId).toBe(left?.id);
+    expect(pane?.classList.contains('focused')).toBe(true);
+  });
+
+  it('keeps the ratio when the divider is double tapped', async () => {
+    layout.split();
+    layout.setRatio(0.7);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+
+    shell.shadowRoot?.querySelector<JlSplitView>('jl-split-view')?.reset();
+    await Jadis.settled();
+
+    expect(layout.current().ratio).toBe(0.7);
+  });
+});

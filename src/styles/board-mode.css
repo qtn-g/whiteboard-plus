@@ -1,0 +1,19 @@
+/*
+ * The board reports its touch as a mouse, so jlib's `(pointer: coarse)` sizes never apply: board mode sets them, and
+ * larger text, for a screen read from across the room. Unlayered, these win over jlib's `jlib` layer. A themed part
+ * of the page re-declares jlib's sizes, so it takes these too.
+ */
+:root.board-mode,
+.board-mode [data-theme] {
+  --jl-control-sm: 48px;
+  --jl-control-md: 60px;
+  --jl-control-lg: 72px;
+  --jl-control-font: 20px;
+
+  --jl-font-xs: 15px;
+  --jl-font-sm: 17px;
+  --jl-font-md: 20px;
+  --jl-font-lg: 22px;
+  --jl-font-xl: 26px;
+  --jl-font-2xl: 34px;
+}

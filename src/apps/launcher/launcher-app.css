@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+/* The tiles sit low in the pane: children and short adults cannot reach the top of a board. */
+.launcher {
+  display: grid;
+  box-sizing: border-box;
+  height: 100%;
+  align-content: end;
+  gap: var(--jl-space-6);
+  padding: var(--jl-space-8);
+  background: var(--jl-surface-2);
+}
+
+h2 {
+  margin: 0;
+  color: var(--jl-text-2);
+  font-size: var(--jl-font-xl);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--jl-control-lg) * 3), 1fr));
+  gap: var(--jl-space-6);
+}
+
+.tile {
+  min-height: calc(var(--jl-control-lg) * 3);
+}
+
+.tile jl-icon {
+  display: block;
+  margin-top: var(--jl-space-4);
+  color: var(--jl-accent);
+}
+
+[hidden] {
+  display: none;
+}
