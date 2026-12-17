@@ -223,7 +223,8 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
-  expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+ \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.png$/);
+  // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
+  expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/);
 });
 
 test('shares another window without stopping, then stops from the bar once the drawing may go', async ({ page }) => {
