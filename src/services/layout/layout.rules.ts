@@ -72,7 +72,7 @@ export const swap = (state: LayoutState): LayoutState => {
   if (state.mode === 'single') {
     return state;
   }
-  return { ...state, panes: state.panes.toReversed() };
+  return { ...state, panes: [...state.panes].reverse() };
 };
 
 export const setRatio = (state: LayoutState, ratio: number): LayoutState => {
