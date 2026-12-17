@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('opens on the launcher, in French, light, with every action in one dock at the bottom', async ({ page }) => {
-  await expect(page.getByText('Choisissez une application')).toBeVisible();
+  await expect(page.getByText('Touchez une application pour l’ouvrir dans ce panneau.')).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const dock = page.getByRole('toolbar', { name: 'Actions' });
   await expect(dock.getByRole('button', { name: 'Partager l’écran' })).toBeVisible();
@@ -68,7 +68,7 @@ test("opens the apps from the pane's chip, in place of the app", async ({ page }
     .getByRole('button', { name: /Tableau blanc/u })
     .click();
 
-  await expect(page.getByText('Choisissez une application')).toBeVisible();
+  await expect(page.getByText('Touchez une application pour l’ouvrir dans ce panneau.')).toBeVisible();
   await expect(
     page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Applications' }),
   ).toHaveCount(0);
@@ -219,8 +219,8 @@ test('starts with no network once installed', async ({ context, page }) => {
   await context.setOffline(true);
   await page.reload();
 
-  await expect(page.getByText('Choisissez une application')).toBeVisible();
+  await expect(page.getByText('Touchez une application pour l’ouvrir dans ce panneau.')).toBeVisible();
   await page.getByRole('button', { name: 'Français' }).click();
   await page.getByRole('menuitem', { name: 'Deutsch' }).click();
-  await expect(page.getByText('Wählen Sie eine Anwendung')).toBeVisible();
+  await expect(page.getByText('Tippen Sie auf eine Anwendung, um sie in diesem Bereich zu öffnen.')).toBeVisible();
 });

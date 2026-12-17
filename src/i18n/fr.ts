@@ -3,7 +3,7 @@ import { defineTranslations } from '@jadis/core';
 export default defineTranslations({
   apps: {
     launcher: {
-      heading: 'Choisissez une application',
+      description: 'Touchez une application pour l’ouvrir dans ce panneau.',
       title: 'Applications',
     },
     screen: {
@@ -20,6 +20,7 @@ export default defineTranslations({
         stopHint: 'Arrêter le partage et fermer cette fenêtre',
         stopped: 'Partage arrêté',
       },
+      description: 'Montrer une fenêtre du Mac et dessiner dessus.',
       ended: 'Le partage est arrêté',
       endedText: 'Partagez à nouveau pour revoir l’écran ici.',
       idle: 'Aucun écran partagé',
@@ -62,6 +63,7 @@ export default defineTranslations({
         removeNamed: 'Supprimer « {name} »',
         removeText: 'Il sera effacé de ce Mac. Cela ne peut pas être annulé.',
       },
+      description: 'Écrire, dessiner, garder chaque tableau.',
       notSaved: 'Pas enregistré sur ce Mac',
       saved: 'Enregistré sur ce Mac',
       title: 'Tableau blanc',

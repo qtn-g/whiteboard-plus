@@ -35,6 +35,12 @@ macOS reports the board's touch as one mouse pointer.
       End to the first and the last.
 - [ ] Split: the pane last tapped has a black outline, and the dock's tools draw in that pane only.
 - [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons; the chip keeps its name.
+- [ ] The apps, from the back of the room: each tile's name and its line under it ("Écrire, dessiner, garder chaque
+      tableau.") read without stepping closer; the grey square of its icon shows on the board's white.
+- [ ] The apps on the whole board: four tiles to a row, the tiles low, just above the dock. Split, the apps in a
+      pane: two to a row; the divider near an end: one to a row, nothing cut and no scrolling sideways.
+- [ ] A tile opens its app in its own pane with one tap anywhere on it, its icon, its name or its line. With a
+      keyboard, Tab reaches each tile, a black ring shows round it, and Enter opens it.
 
 ## 3. Screen sharing
 
@@ -118,8 +124,9 @@ Zoom, on the whiteboard only:
 
 ## 7. Languages
 
-- [ ] On the apps (the dock's house), "Français" beside "Choisissez une application", then "Deutsch": every text in
-      German, the browser's own texts too (dialogs, toasts).
+- [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
+      browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
+      behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. "Deutsch", then "Français": French again.
 
 ## 8. Without internet

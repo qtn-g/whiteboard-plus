@@ -1,5 +1,5 @@
 import type { BoardStore } from './boards.types';
-import type { AppTitleKey } from './i18n.types';
+import type { AppDescriptionKey, AppTitleKey } from './i18n.types';
 import type { InkTarget } from './ink-target.types';
 import type { LayoutCommands, PaneId } from './layout.types';
 import type { ScreenShareService } from './screen-share.types';
@@ -45,6 +45,8 @@ export interface AppContext {
 export interface AppManifest {
   readonly id: AppId;
   readonly titleKey: AppTitleKey;
+  /** What the app is for, in one short line under its name on the launcher. */
+  readonly descriptionKey: AppDescriptionKey;
   /** An icon's name, registered with all the others by `registerAppIcons`. */
   readonly icon: string;
   create(context: AppContext): HTMLElement;

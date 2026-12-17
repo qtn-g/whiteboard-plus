@@ -6,7 +6,7 @@ import fr from './fr';
 export default defineTranslations(fr, {
   apps: {
     launcher: {
-      heading: 'Wählen Sie eine Anwendung',
+      description: 'Tippen Sie auf eine Anwendung, um sie in diesem Bereich zu öffnen.',
       title: 'Anwendungen',
     },
     screen: {
@@ -23,6 +23,7 @@ export default defineTranslations(fr, {
         stopHint: 'Die Freigabe beenden und dieses Fenster schliessen',
         stopped: 'Freigabe beendet',
       },
+      description: 'Ein Fenster des Mac zeigen und darauf zeichnen.',
       ended: 'Die Freigabe ist beendet',
       endedText: 'Geben Sie den Bildschirm erneut frei, um ihn hier wieder zu sehen.',
       idle: 'Kein Bildschirm freigegeben',
@@ -65,6 +66,7 @@ export default defineTranslations(fr, {
         removeNamed: '„{name}“ löschen',
         removeText: 'Sie wird von diesem Mac gelöscht. Das kann nicht rückgängig gemacht werden.',
       },
+      description: 'Schreiben, zeichnen, jede Tafel behalten.',
       notSaved: 'Nicht auf diesem Mac gespeichert',
       saved: 'Auf diesem Mac gespeichert',
       title: 'Wandtafel',

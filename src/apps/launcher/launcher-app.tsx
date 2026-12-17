@@ -13,8 +13,8 @@ import type { AppContext, AppId, AppManifest } from '../../types/app.types';
 import type { AppLocale } from '../../types/i18n.types';
 
 /**
- * What an empty pane shows, and where the dock's house leads: one tile per app, a tap opens it in this pane, and the
- * language, chosen once for every text.
+ * What an empty pane shows, and where the dock's house leads: one tile per app, its icon, its name and what it is for,
+ * a tap opens it in this pane, and the language, chosen once for every text.
  */
 export class LauncherApp extends Jadis {
   static readonly selector = 'wb-launcher-app';
@@ -27,6 +27,7 @@ export class LauncherApp extends Jadis {
     heading: ref('h2'),
     language: ref<JlMenu<AppLocale>>('.language'),
     languageButton: ref<JlButton>('.language-button'),
+    lead: ref('.lead'),
   }));
 
   constructor() {
@@ -41,7 +42,10 @@ export class LauncherApp extends Jadis {
     return (
       <div class="launcher">
         <div class="top">
-          <h2 />
+          <div class="titles">
+            <h2 />
+            <p class="lead" />
+          </div>
           <JlMenu<AppLocale>
             class="language"
             placement="top-end"
@@ -63,7 +67,11 @@ export class LauncherApp extends Jadis {
   private createTile(app: AppManifest): JlCard {
     const tile: JlCard = (
       <JlCard class="tile" interactive onPress={() => this.openApp(app.id)}>
-        <JlIcon name={app.icon} size={LAUNCHER_TILE_ICON_SIZE} />
+        <div slot="media" class="media">
+          <span class="app-icon">
+            <JlIcon name={app.icon} size={LAUNCHER_TILE_ICON_SIZE} />
+          </span>
+        </div>
       </JlCard>
     );
     this._tiles.set(app, tile);
@@ -84,13 +92,15 @@ export class LauncherApp extends Jadis {
   }
 
   private writeTexts(): void {
-    const { heading, language, languageButton } = this._refs;
-    heading.textContent = i18n.t('apps.launcher.heading');
+    const { heading, language, languageButton, lead } = this._refs;
+    heading.textContent = i18n.t('apps.launcher.title');
+    lead.textContent = i18n.t('apps.launcher.description');
     languageButton.label.set(LOCALE_NAME[i18n.locale]);
     languageButton.hint.set(i18n.t('language.current', { name: LOCALE_NAME[i18n.locale] }));
     language.label.set(i18n.t('language.label'));
     this._tiles.forEach((tile, app) => {
       tile.heading.set(i18n.t(app.titleKey));
+      tile.description.set(i18n.t(app.descriptionKey));
     });
   }
 }

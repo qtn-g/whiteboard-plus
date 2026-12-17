@@ -7,6 +7,7 @@ import type { AppManifest } from '../../src/types/app.types';
 
 const manifestOf = (id: string): AppManifest => ({
   create: () => document.createElement('div'),
+  descriptionKey: 'apps.launcher.description',
   icon: 'square',
   id,
   titleKey: 'apps.launcher.title',

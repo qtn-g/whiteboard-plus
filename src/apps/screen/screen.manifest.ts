@@ -7,6 +7,7 @@ import type { AppManifest } from '../../types/app.types';
 
 export const screenApp: AppManifest = {
   create: (context) => createElement(WbScreenApp, { props: { appContext: context } }),
+  descriptionKey: 'apps.screen.description',
   icon: SCREEN_ICON,
   id: SCREEN_APP_ID,
   titleKey: 'apps.screen.title',

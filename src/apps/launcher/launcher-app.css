@@ -1,6 +1,8 @@
+/* The launcher's width, not the window's, sets the columns: a split pane is a launcher half as wide. */
 :host {
   display: block;
   height: 100%;
+  container: launcher / inline-size;
 }
 
 /* The tiles sit low in the pane, just above the dock: children and short adults cannot reach the top of a board. */
@@ -10,42 +12,89 @@
   height: 100%;
   align-content: end;
   gap: var(--jl-space-6);
-  padding: var(--jl-space-8);
+  padding: var(--jl-space-10) var(--jl-space-12);
   padding-bottom: var(--wb-dock-clearance);
   overflow: auto;
-  background: var(--jl-surface-2);
+  background: var(--jl-surface);
 }
 
-/* The heading, and the language at its end: within reach, as the tiles are. */
+/* The heading and its line, and the language at their end: within reach, as the tiles are. */
 .top {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: var(--jl-space-4);
+}
+
+.titles {
+  display: grid;
+  gap: var(--jl-space-2);
+  min-width: 0;
 }
 
 h2 {
   margin: 0;
   color: var(--jl-text);
   font-size: var(--jl-font-2xl);
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--jl-muted);
+  font-size: var(--jl-font-md);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--jl-control-lg) * 3), 1fr));
-  gap: var(--jl-space-6);
+  grid-template-columns: repeat(var(--columns, 4), minmax(0, 1fr));
+  gap: var(--jl-space-5);
 }
 
 .tile {
-  min-height: calc(var(--jl-control-lg) * 3);
+  --radius: var(--jl-radius-xl);
 }
 
-.tile jl-icon {
-  display: block;
-  margin-top: var(--jl-space-4);
-  color: var(--jl-accent);
+.media {
+  box-sizing: border-box;
+  padding: var(--jl-space-5) var(--jl-space-5) 0;
+}
+
+.app-icon {
+  display: grid;
+  place-items: center;
+  width: var(--jl-control-md);
+  height: var(--jl-control-md);
+  border-radius: var(--wb-radius-app-icon);
+  background: var(--jl-surface-2);
+  color: var(--jl-text);
+}
+
+/*
+ * Four tiles to a row on the whole board, fewer as the pane narrows, one in a narrow pane: each keeps room for its
+ * name and two lines of its description. A container query takes no custom property, so the widths are written out.
+ */
+@container launcher (max-width: 1279px) {
+  .grid {
+    --columns: 3;
+  }
+}
+
+@container launcher (max-width: 959px) {
+  .grid {
+    --columns: 2;
+  }
+}
+
+@container launcher (max-width: 639px) {
+  .launcher {
+    padding-inline: var(--jl-space-6);
+  }
+
+  .grid {
+    --columns: 1;
+  }
 }
 
 [hidden] {

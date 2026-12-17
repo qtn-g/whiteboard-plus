@@ -55,6 +55,8 @@
   --wb-radius-control: 14px;
   --wb-radius-rail: 18px;
   --wb-radius-dock: 24px;
+  /* The grey square behind an app's icon on the launcher. */
+  --wb-radius-app-icon: 16px;
   --wb-icon-size: 28px;
   --wb-swatch-size: 32px;
   --wb-header-height: 52px;
