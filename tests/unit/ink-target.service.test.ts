@@ -4,13 +4,13 @@ import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { createInkTargetService } from '../../src/services/ink-target/ink-target.service';
 
 import type { InkSettings } from '../../src/types/ink.types';
-import type { InkCommand, InkDockView, InkTarget } from '../../src/types/ink-target.types';
+import type { InkCommand, InkDockView, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
-const fakeInk = () => {
+const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
   const target: InkTarget = {
-    inkState: () => ({ canRedo: false, canUndo: commands.length > 0, frame: 'none', isEmpty: true }),
+    inkState: () => ({ canRedo: false, canUndo: commands.length > 0, frame: 'none', isEmpty: true, ...state }),
     runInk: (command) => commands.push(command),
     useInkSettings: (each) => chosen.push(each),
   };
@@ -87,5 +87,62 @@ describe('inkTargets', () => {
     service.refresh(fakeInk().target);
 
     expect(heard).toHaveLength(count);
+  });
+  it('gives the dock back to the ink attached before, once the one it drives goes', () => {
+    const { heard, service } = createService();
+    const board = fakeInk();
+    const screen = new AbortController();
+    service.attach(board.target, new AbortController().signal);
+    service.attach(fakeInk({ frame: 'live' }).target, screen.signal);
+    service.choose({ color: 'red' });
+
+    screen.abort();
+    service.run('undo');
+
+    expect(heard.at(-1)?.target?.frame).toBe('none');
+    expect(board.commands).toEqual(['undo']);
+    expect(board.chosen.at(-1)).toEqual({ ...DEFAULT_INK_SETTINGS, color: 'red' });
+  });
+
+  it('drives an ink attached again, from where it was among the others', () => {
+    const { service } = createService();
+    const left = fakeInk();
+    const right = fakeInk();
+    service.attach(left.target, new AbortController().signal);
+    service.attach(right.target, new AbortController().signal);
+
+    service.attach(left.target, new AbortController().signal);
+    service.run('clear');
+
+    expect(left.commands).toEqual(['clear']);
+    expect(right.commands).toEqual([]);
+  });
+
+  it('drives an ink offered only once no other is attached', () => {
+    const { service } = createService();
+    const focused = fakeInk();
+    const offered = fakeInk();
+    const focus = new AbortController();
+    service.attach(focused.target, focus.signal);
+
+    service.offer(offered.target, new AbortController().signal);
+    service.run('undo');
+    expect([focused.commands, offered.commands]).toEqual([['undo'], []]);
+
+    focus.abort();
+    service.run('redo');
+    expect(offered.commands).toEqual(['redo']);
+  });
+
+  it('keeps an ink where it is when offered again, not behind the others', () => {
+    const { service } = createService();
+    const driven = fakeInk();
+    service.offer(fakeInk().target, new AbortController().signal);
+    service.attach(driven.target, new AbortController().signal);
+
+    service.offer(driven.target, new AbortController().signal);
+    service.run('clear');
+
+    expect(driven.commands).toEqual(['clear']);
   });
 });

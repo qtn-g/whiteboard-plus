@@ -38,19 +38,27 @@ export interface InkTargetDependencies {
   readonly keep: (settings: InkSettings) => void;
 }
 
+/** An ink the dock may drive, until its signal aborts. */
+export interface AttachedInk {
+  readonly target: InkTarget;
+  readonly signal: AbortSignal;
+}
+
 /**
- * The ink of the focused pane, for the dock: a pane attaches its ink when it gains focus, and the dock's choices and
- * commands go to it.
+ * The ink the dock drives: the one last attached, as its pane gained the focus, among those still attached. A pane
+ * with no ink takes nothing away, and an ink that goes gives the dock back to the one attached before it.
  */
 export interface InkTargetService {
   readonly bus: Bus<InkTargetEvents>;
   current(): InkDockView;
-  /** Chooses a tool, a colour or a width, for the ink attached now and every ink attached after. */
+  /** Chooses a tool, a colour or a width, for the ink driven now and every ink driven after. */
   choose(change: Partial<InkSettings>): void;
-  /** Runs a command on the ink attached, if there is one. */
+  /** Runs a command on the ink driven, if there is one. */
   run(command: InkCommand): void;
   /** Makes this ink the one the dock drives, until the signal aborts or another ink is attached. */
   attach(target: InkTarget, signal: AbortSignal): void;
+  /** Offers this ink behind the others, until the signal aborts: the dock drives it once no other is attached. */
+  offer(target: InkTarget, signal: AbortSignal): void;
   /** Says an ink's state changed: the dock shows it again if it is the one attached. */
   refresh(target: InkTarget): void;
 }

@@ -158,16 +158,35 @@ jl-button[variant="ghost"]::part(base):hover {
   padding: 0;
 }
 
-/* Black, with a red dot: the screen is shared, as long as this shows. Its icon shows on a narrow board only. */
-.stop-icon {
-  display: none;
+/* Drawing on the shared screen, a black chip at the start says where the tools draw. */
+.screen-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--jl-space-2);
+  height: var(--jl-control-md);
+  box-sizing: border-box;
+  margin-right: var(--jl-space-1);
+  padding: 0 var(--jl-space-5) 0 var(--jl-space-4);
+  border-radius: var(--wb-radius-rail);
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+  font-size: var(--jl-font-md);
+  font-weight: 600;
 }
 
-.live-dot {
-  width: var(--wb-dot-size);
-  height: var(--wb-dot-size);
-  border-radius: var(--jl-radius-pill);
-  background: var(--jl-danger);
+/* Drawing on the shared screen: the layout buttons show their icon alone, leaving the room to freeze and save. */
+.on-screen .layout .labelled .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.on-screen .layout .labelled::part(base) {
+  width: var(--jl-control-md);
+  padding: 0;
 }
 
 .language-button::part(base) {
@@ -188,10 +207,10 @@ jl-button[variant="ghost"]::part(base):hover {
 
 /*
  * The dock in the room it has, measured with every name in French and German. On the board, at 1920 pixels, it shows
- * them all: 1823 pixels at its widest (split, sharing, drawing over the screen). Narrower, as on a MacBook's own
- * screen, the buttons with a name show their icon alone, the name still read and shown as a tooltip; narrower still,
- * every button takes a finger's 48 pixels, the least the board's touch needs, then "stop sharing" its icon alone.
- * Too narrow even then, the dock takes two rows. The widths are written out: a container query takes no variable.
+ * them all. Narrower, as on a MacBook's own screen, the buttons with a name show their icon alone, the name still
+ * read and shown as a tooltip; narrower still, every button takes a finger's 48 pixels, the least the board's touch
+ * needs. Too narrow even then, the dock takes two rows. The widths are written out: a container query takes no
+ * variable.
  */
 @container (max-width: 1830px) {
   .labelled .name {
@@ -231,7 +250,8 @@ jl-button[variant="ghost"]::part(base):hover {
   }
 
   .icon-button::part(base),
-  .labelled::part(base) {
+  .labelled::part(base),
+  .on-screen .layout .labelled::part(base) {
     width: var(--jl-control-sm);
   }
 
@@ -239,30 +259,12 @@ jl-button[variant="ghost"]::part(base):hover {
     min-width: var(--jl-control-sm);
   }
 
+  .screen-chip {
+    height: var(--jl-control-sm);
+  }
+
   .dock {
     min-height: calc(var(--jl-control-sm) + var(--jl-space-2));
-  }
-}
-
-/* Narrower than a MacBook's 1440 pixels, "stop sharing" too: still black, so still the one to stop the share. */
-@container (max-width: 1350px) {
-  .stop-share::part(base) {
-    width: var(--jl-control-sm);
-    padding: 0;
-  }
-
-  /* The red dot stays in the pane's header. */
-  .stop-share .live-dot,
-  .stop-share .name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .stop-share .stop-icon {
-    display: block;
   }
 }
 

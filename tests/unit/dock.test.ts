@@ -179,18 +179,42 @@ describe('wb-dock', () => {
     expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, SCREEN]);
   });
 
-  it('offers "stop sharing" in place of "share" while the screen is shared, and stops it', async () => {
+  it('offers "share" only while nothing is shared, and says nothing else of the share', async () => {
     const dock = await renderDock();
-    expect([buttonOf(dock, '.share')?.hidden, buttonOf(dock, '.stop-share')?.hidden]).toEqual([false, true]);
+    expect(buttonOf(dock, '.share')?.hidden).toBe(false);
+
     await screenShare.start();
-    expect([buttonOf(dock, '.share')?.hidden, buttonOf(dock, '.stop-share')?.hidden]).toEqual([true, false]);
-    expect(nameOf(buttonOf(dock, '.stop-share'))).toBe('Arrêter le partage');
-    expect(buttonOf(dock, '.stop-share')?.querySelector('.live-dot')).not.toBeNull();
 
-    press(buttonOf(dock, '.stop-share'));
+    expect(buttonOf(dock, '.share')?.hidden).toBe(true);
+    expect(find(dock, '.stop-share')).toBeNull();
+    screenShare.stop();
+    expect(buttonOf(dock, '.share')?.hidden).toBe(false);
+  });
 
-    expect(screenShare.current()).toBeUndefined();
-    expect(buttonOf(dock, '.stop-share')?.hidden).toBe(true);
+  it('says it draws on the screen, with freeze and save, its layout buttons showing their icon alone', async () => {
+    layout.split();
+    const board = new AbortController();
+    inkTargets.attach(fakeInk().target, board.signal);
+    const dock = await renderDock();
+    const isOnScreen = (): unknown[] => [
+      find<HTMLElement>(dock, '.screen-chip')?.hidden,
+      find<HTMLElement>(dock, '.frame')?.hidden,
+      find(dock, '.dock')?.classList.contains('on-screen'),
+    ];
+    expect(isOnScreen()).toEqual([true, true, false]);
+
+    inkTargets.attach(fakeInk({ frame: 'live' }).target, attachment.signal);
+
+    expect(isOnScreen()).toEqual([false, false, true]);
+    expect(find(dock, '.screen-chip')?.textContent).toBe('Écran');
+    expect(find(dock, '.screen-chip')?.nextElementSibling?.classList.contains('ink-controls')).toBe(true);
+    expect(nameOf(buttonOf(dock, '.unsplit'))).toBe('Plein écran');
+    expect(buttonOf(dock, '.unsplit')?.hint.get()).toBe('Plein écran');
+
+    attachment.abort();
+
+    expect(isOnScreen()).toEqual([true, true, false]);
+    board.abort();
   });
 
   it('asks before the screen replaces a pane with ink, and shares nothing when the teacher keeps it', async () => {

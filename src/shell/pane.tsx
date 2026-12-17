@@ -26,7 +26,7 @@ const NO_HEADING: PaneHeading = { action: undefined, drawsOwnBar: false, status:
 /**
  * One pane: the app it shows, and over its top a header: the app's name and what it shows, the app's own action, and
  * once split, "change app" and "close". An app that draws its own bar, as the shared screen's window does, has no
- * header. The focused pane gives its app's ink to the dock.
+ * header. The pane focused last that has ink gives it to the dock.
  */
 export class WbPane extends Jadis {
   static readonly selector = 'wb-pane';
@@ -199,21 +199,23 @@ export class WbPane extends Jadis {
   }
 
   /**
-   * The dock drives the ink of the focused pane: the ink its app offers, such as the shared screen's while it draws,
-   * or the app itself when it is ink, as the whiteboard is. Nothing while another pane is focused.
+   * The dock drives the ink of the pane focused last that has some: the ink its app offers, such as the shared
+   * screen's while it draws, or the app itself when it is ink, as the whiteboard is. Focused, the pane attaches its
+   * ink; not focused, it offers it behind the others, for when theirs goes. A pane focused with no ink takes nothing
+   * away: a tap on the shared screen leaves the dock on the whiteboard.
    */
   private drawInkTarget(): void {
-    const target = this.isConnected && this.focused.get() ? this.inkTarget() : undefined;
-    if (target === this._attachment?.target) {
+    const target = this.isConnected ? this.inkTarget() : undefined;
+    if (target !== this._attachment?.target) {
+      this.detachInk();
+      this._attachment = target ? { controller: new AbortController(), target } : undefined;
+    }
+    const attachment = this._attachment;
+    if (!attachment) {
       return;
     }
-    this.detachInk();
-    if (!target) {
-      return;
-    }
-    const controller = new AbortController();
-    this._attachment = { controller, target };
-    inkTargets.attach(target, controller.signal);
+    const give = this.focused.get() ? inkTargets.attach : inkTargets.offer;
+    give(attachment.target, attachment.controller.signal);
   }
 
   private inkTarget(): InkTarget | undefined {

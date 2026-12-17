@@ -5,6 +5,7 @@ import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
 import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
+import { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
@@ -189,24 +190,53 @@ describe('wb-shell', () => {
     expect(layout.current().ratio).toBe(LAYOUT_RATIO.min);
   });
 
-  it('gives the dock the ink of the focused pane only', async () => {
+  it('gives the dock the ink of the pane focused last that has some', async () => {
     layout.unsplit(layout.current().focusedPaneId);
     layout.openApp(whiteboardApp.id);
-    layout.split(launcherApp.id);
+    layout.split(whiteboardApp.id);
     const [left, right] = layout.current().panes;
     layout.focus(left?.id ?? '');
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
-    const whiteboard = appOf(paneById(shell, left?.id));
-    expect(inkTargets.current().target).toBeDefined();
+    const rightBoard = appOf(paneById(shell, right?.id));
+    if (!(rightBoard instanceof WbWhiteboardApp)) {
+      throw new Error('No whiteboard on the right.');
+    }
+    const ink = vi.spyOn(rightBoard, 'runInk');
 
-    inkTargets.run('clear');
     layout.focus(right?.id ?? '');
-    expect(inkTargets.current().target).toBeUndefined();
+    inkTargets.run('clear');
+    expect(ink).toHaveBeenCalledOnce();
 
     layout.focus(left?.id ?? '');
-    expect(whiteboard?.localName).toBe('wb-whiteboard-app');
+    inkTargets.run('clear');
+    expect(ink).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the dock on the board when a pane with no ink is focused, and gives the board back once it goes', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(whiteboardApp.id);
+    layout.split(launcherApp.id);
+    const [left, right] = layout.current().panes;
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    expect(layout.current().focusedPaneId).toBe(right?.id);
     expect(inkTargets.current().target).toEqual({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true });
+
+    layout.openApp(screenApp.id, right?.id);
+    await Jadis.settled();
+    await screenShare.start();
+    const screenPane = paneById(shell, right?.id);
+    screenButtonOf(screenPane, '.draw')?.events.emit('press');
+    expect(inkTargets.current().target?.frame).toBe('unavailable');
+
+    layout.focus(left?.id ?? '');
+    expect(inkTargets.current().target?.frame).toBe('none');
+    layout.focus(right?.id ?? '');
+    expect(inkTargets.current().target?.frame).toBe('unavailable');
+
+    screenButtonOf(screenPane, '.draw')?.events.emit('press');
+    expect(inkTargets.current().target?.frame).toBe('none');
   });
 
   it('gives the dock the ink over the screen while its window draws, with its frame', async () => {

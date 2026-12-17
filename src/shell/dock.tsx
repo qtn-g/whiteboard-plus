@@ -1,7 +1,7 @@
 import { Jadis } from '@jadis/core';
 import { JlButton, JlIcon, JlMenu } from '@syware/jlib';
 
-import { SCREEN_APP_ID } from '../apps/screen/screen.constants';
+import { SCREEN_APP_ID, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { WbShareDialog } from '../apps/screen/share-dialog';
 import { i18n } from '../i18n/i18n';
 import { INK_COLOR_ORDER, INK_COLORS, INK_ICON, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../ink/ink.constants';
@@ -32,10 +32,11 @@ import type { InkDockView } from '../types/ink-target.types';
 import type { LayoutState } from '../types/layout.types';
 
 /**
- * The one floating bar at the bottom of the board, with every action within a child's reach: the ink of the focused
- * pane (tool, colour, width, undo, redo, clear, and freeze and save over the shared screen), then sharing the screen,
- * the split, the apps, and the language. It shows only what applies now: no colours for the eraser, no ink controls
- * over a pane without ink, swap and full screen once split, "stop sharing" while the screen is shared.
+ * The one floating bar at the bottom of the board, with every action within a child's reach: the ink it drives
+ * (tool, colour, width, undo, redo, clear), then sharing the screen, the split, the apps, and the language. It shows
+ * only what applies now: no colours for the eraser, no ink controls without ink, swap and full screen once split,
+ * "share" while nothing is shared; the share's own actions are in its window. Drawing on the shared screen, it says
+ * so with "Écran" at its start, offers freeze and save, and its layout buttons show their icon alone.
  *
  * The tool, colour and width are native toggle buttons: jl-button says nothing of being pressed, and these must
  * (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
@@ -73,10 +74,11 @@ export class WbDock extends Jadis {
     languageCode: ref<HTMLSpanElement>('.language-code'),
     redo: ref<JlButton>('.redo'),
     save: ref<JlButton>('.save'),
+    screenChip: ref<HTMLSpanElement>('.screen-chip'),
+    screenChipName: ref<HTMLSpanElement>('.screen-chip .name'),
     share: ref<JlButton>('.share'),
     shareDialog: ref(WbShareDialog),
     split: ref<JlButton>('.split'),
-    stopShare: ref<JlButton>('.stop-share'),
     swap: ref<JlButton>('.swap'),
     tools: ref<HTMLFieldSetElement>('.tools'),
     undo: ref<JlButton>('.undo'),
@@ -97,6 +99,10 @@ export class WbDock extends Jadis {
       // The dialog beside the dock, not in it: its buttons are not the dock's.
       <div class="frame-of-dock">
         <div class="dock" role="toolbar">
+          <span class="screen-chip">
+            <JlIcon name={SCREEN_ICON} size={DOCK_LABELLED_ICON_SIZE} />
+            <span class="name" />
+          </span>
           <div class="group ink-controls">
             <fieldset class="rail tools">{tools}</fieldset>
             <fieldset class="group colors">{swatches}</fieldset>
@@ -109,22 +115,23 @@ export class WbDock extends Jadis {
               icon: INK_ICON.clear,
               onPress: () => inkTargets.run('clear'),
             })}
-            <div class="group frame">
-              <span class="separator" aria-hidden="true" />
-              {this.createLabelledButton({
-                className: 'freeze',
-                icon: INK_ICON.freeze,
-                onPress: () => this.toggleFreeze(),
-              })}
-              {this.createLabelledButton({
-                className: 'save',
-                icon: INK_ICON.save,
-                onPress: () => inkTargets.run('save'),
-              })}
-            </div>
             <span class="separator" aria-hidden="true" />
           </div>
-          <div class="group">
+          {/* Over a picture only: the shared screen's. */}
+          <div class="group frame">
+            {this.createLabelledButton({
+              className: 'freeze',
+              icon: INK_ICON.freeze,
+              onPress: () => this.toggleFreeze(),
+            })}
+            {this.createLabelledButton({
+              className: 'save',
+              icon: INK_ICON.save,
+              onPress: () => inkTargets.run('save'),
+            })}
+            <span class="separator" aria-hidden="true" />
+          </div>
+          <div class="group layout">
             {this.createLabelledButton({
               className: 'share',
               icon: SHELL_ICON.share,
@@ -144,11 +151,6 @@ export class WbDock extends Jadis {
             })}
           </div>
           <span class="separator" aria-hidden="true" />
-          <JlButton class="stop-share" variant="primary" onPress={() => screenShare.stop()}>
-            <span class="live-dot" aria-hidden="true" />
-            <JlIcon class="stop-icon" name={SHELL_ICON.stopShare} size={DOCK_LABELLED_ICON_SIZE} />
-            <span class="name" />
-          </JlButton>
           <JlMenu<AppLocale>
             class="language"
             placement="top-end"
@@ -315,11 +317,13 @@ export class WbDock extends Jadis {
 
   private drawSharing(isSharing: boolean): void {
     this._refs.share.hidden = isSharing;
-    this._refs.stopShare.hidden = !isSharing;
   }
 
   private drawInk({ settings: chosen, target }: InkDockView): void {
-    const { colors, inkControls, widths } = this._refs;
+    const { colors, dock, inkControls, screenChip, widths } = this._refs;
+    const isOnScreen = target !== undefined && target.frame !== 'none';
+    dock.classList.toggle('on-screen', isOnScreen);
+    screenChip.hidden = !isOnScreen;
     markPressed(this._tools, chosen.tool);
     markPressed(this._swatches, chosen.color);
     markPressed(this._widths, chosen.width);
@@ -327,8 +331,9 @@ export class WbDock extends Jadis {
     // The eraser takes no colour and no width.
     colors.hidden = chosen.tool === 'eraser';
     widths.hidden = chosen.tool === 'eraser';
-    // A pane with no ink, such as the launcher: nothing to draw with.
+    // No ink at all, the launcher alone: nothing to draw with.
     inkControls.hidden = !target;
+    this._refs.frame.hidden = !isOnScreen;
     if (!target) {
       return;
     }
@@ -341,7 +346,6 @@ export class WbDock extends Jadis {
   /** Freeze and save, over a picture only: the shared screen's. */
   private drawFrame(mode: InkFrameMode): void {
     const { freeze, freezeIcon, save } = this._refs;
-    this._refs.frame.hidden = mode === 'none';
     freezeIcon.name.set(mode === 'frozen' ? INK_ICON.unfreeze : INK_ICON.freeze);
     freeze.variant.set(mode === 'frozen' ? 'primary' : 'ghost');
     freeze.disabled.set(mode === 'unavailable');
@@ -380,7 +384,7 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.split, i18n.t('dock.split'));
     nameIconButton(this._refs.unsplit, i18n.t('dock.unsplit'));
     nameIconButton(this._refs.apps, i18n.t('dock.apps'));
-    nameIconButton(this._refs.stopShare, i18n.t('dock.stopShare'));
+    this._refs.screenChipName.textContent = i18n.t('dock.screen');
     languageCode.textContent = LOCALE_LABEL[i18n.locale];
     nameButton(this._refs.languageButton, i18n.t('dock.languageCurrent', { name: LOCALE_NAME[i18n.locale] }));
     language.label.set(i18n.t('dock.language'));
