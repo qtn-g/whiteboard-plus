@@ -3,7 +3,7 @@ import { JlButton, JlIcon } from '@syware/jlib';
 
 import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
-import { holdsInk, isInkTarget } from '../ink/ink-frame';
+import { asksInkLoss, holdsInk, isInkTarget } from '../ink/ink-frame';
 import { boards } from '../services/boards/boards.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
@@ -16,8 +16,10 @@ import styles from './pane.css?inline';
 import { PANE_ICON_SIZE, SHELL_ICON } from './shell.constants';
 
 import type { PaneHeading } from '../types/app.types';
+import type { LayoutChange } from '../types/ink-guard.types';
 import type { InkTarget } from '../types/ink-target.types';
 import type { Pane } from '../types/layout.types';
+import type { Question } from '../types/notifier.types';
 import type { InkAttachment } from '../types/pane.types';
 
 /** What a pane's header says before its app says anything. */
@@ -114,7 +116,10 @@ export class WbPane extends Jadis {
   onConnect(): void {
     // Capture: a tap anywhere in the pane focuses it, even one an app stops.
     this.addEventListener('pointerdown', () => this.focusPane(), { capture: true, signal: this.killSignal });
-    inkGuard.track({ hasInk: () => this.hasInk(), paneId: () => this.pane.get()?.id }, this.killSignal);
+    inkGuard.track(
+      { hasInk: () => this.hasInk(), lossQuestion: () => this.lossQuestion(), paneId: () => this.pane.get()?.id },
+      this.killSignal,
+    );
     this.drawInkTarget();
   }
 
@@ -126,6 +131,12 @@ export class WbPane extends Jadis {
   private hasInk(): boolean {
     const app = this._appElement;
     return app !== undefined && holdsInk(app) && app.hasInk();
+  }
+
+  /** What to ask before the pane's ink is lost, in its app's words where it has its own. */
+  private lossQuestion(): Question | undefined {
+    const app = this._appElement;
+    return app && asksInkLoss(app) ? app.inkLossQuestion() : undefined;
   }
 
   private drawPane(pane: Pane | undefined): void {
@@ -251,7 +262,8 @@ export class WbPane extends Jadis {
       return;
     }
     const request = { appId: LAUNCHER_APP_ID, paneId: pane.id };
-    if (inkGuard.losesInk((state) => openApp(state, request)) && !(await inkGuard.ask())) {
+    const change: LayoutChange = (state) => openApp(state, request);
+    if (inkGuard.losesInk(change) && !(await inkGuard.askBefore(change))) {
       return;
     }
     layout.openApp(request.appId, request.paneId);
@@ -263,7 +275,8 @@ export class WbPane extends Jadis {
     if (!pane) {
       return;
     }
-    if (inkGuard.losesInk((state) => closePane(state, pane.id)) && !(await inkGuard.ask())) {
+    const change: LayoutChange = (state) => closePane(state, pane.id);
+    if (inkGuard.losesInk(change) && !(await inkGuard.askBefore(change))) {
       return;
     }
     layout.close(pane.id);

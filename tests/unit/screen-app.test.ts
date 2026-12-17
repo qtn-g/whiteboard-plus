@@ -311,6 +311,23 @@ describe('wb-screen-app', () => {
     expect(layout.current().panes).toEqual([board]);
   });
 
+  it('asks in its own words before its drawing goes while it shares, and leaves the usual question once stopped', async () => {
+    const { app } = await renderScreen();
+    expect(app.inkLossQuestion()).toBeUndefined();
+    await screenShare.start();
+
+    const question = app.inkLossQuestion();
+
+    expect([question?.heading, question?.text, question?.cancelLabel, question?.confirmLabel]).toEqual([
+      'Arrêter le partage ?',
+      'Le dessin sur l’écran partagé sera effacé. Cela ne peut pas être annulé.',
+      'Continuer le partage',
+      'Arrêter et effacer',
+    ]);
+    endShareFromBrowser();
+    expect(app.inkLossQuestion()).toBeUndefined();
+  });
+
   it('stops the share from a window shown twice, the other one saying it stopped', async () => {
     const first = await renderScreen();
     await screenShare.start();

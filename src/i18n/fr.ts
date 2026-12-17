@@ -26,6 +26,16 @@ export default defineTranslations({
       idleText: 'Partagez une fenêtre du Mac : Keynote, PowerPoint, un PDF…',
       share: 'Partager l’écran',
       shareAgain: 'Partager à nouveau',
+      stoppedNotice: {
+        heading: 'Partage arrêté',
+        text: 'Le Mac n’enregistre plus la fenêtre.',
+      },
+      stopQuestion: {
+        cancel: 'Continuer le partage',
+        confirm: 'Arrêter et effacer',
+        heading: 'Arrêter le partage ?',
+        text: 'Le dessin sur l’écran partagé sera effacé. Cela ne peut pas être annulé.',
+      },
       surface: {
         browser: 'Onglet',
         monitor: 'Écran entier',

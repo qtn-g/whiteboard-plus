@@ -218,14 +218,14 @@ describe('wb-dock', () => {
   });
 
   it('asks before the screen replaces a pane with ink, and shares nothing when the teacher keeps it', async () => {
-    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValue(false);
+    const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(false);
     await screenShare.start();
     screenShare.stop();
     layout.openApp(WHITEBOARD);
     layout.split(WHITEBOARD);
     const [drawn] = layout.current().panes;
     const tracking = new AbortController();
-    inkGuard.track({ hasInk: () => true, paneId: () => drawn?.id }, tracking.signal);
+    inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => drawn?.id }, tracking.signal);
     layout.focus(layout.current().panes[1]?.id ?? '');
     const dock = await renderDock();
 
@@ -239,12 +239,12 @@ describe('wb-dock', () => {
   });
 
   it('asks before full screen drops a pane with ink, and goes once the teacher agrees', async () => {
-    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValue(true);
+    const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(true);
     layout.openApp(WHITEBOARD);
     layout.split(SCREEN);
     const [drawn] = layout.current().panes;
     const tracking = new AbortController();
-    inkGuard.track({ hasInk: () => true, paneId: () => drawn?.id }, tracking.signal);
+    inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => drawn?.id }, tracking.signal);
     const dock = await renderDock();
 
     press(buttonOf(dock, '.unsplit'));

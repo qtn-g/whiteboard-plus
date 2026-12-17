@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SCREEN_APP_ID } from '../../src/apps/screen/screen.constants';
 import { createInitialLayout } from '../../src/services/layout/layout.rules';
@@ -21,8 +21,11 @@ const sharedBeside = async () => {
   return { board: board ?? '', layout, screen: screen ?? '', screenShare };
 };
 
-const follow = ({ layout, screenShare }: Awaited<ReturnType<typeof sharedBeside>>, signal: AbortSignal): void =>
-  stopShareWithItsWindow({ layout, screenShare, signal });
+const follow = ({ layout, screenShare }: Awaited<ReturnType<typeof sharedBeside>>, signal: AbortSignal) => {
+  const onStopped = vi.fn();
+  stopShareWithItsWindow({ layout, onStopped, screenShare, signal });
+  return onStopped;
+};
 
 describe('stopShareWithItsWindow', () => {
   let controller = new AbortController();
@@ -36,12 +39,23 @@ describe('stopShareWithItsWindow', () => {
   it('stops the capture once the screen pane is closed, the other pane taking the board', async () => {
     const shared = await sharedBeside();
     const stream = shared.screenShare.current();
-    follow(shared, controller.signal);
+    const onStopped = follow(shared, controller.signal);
 
     shared.layout.unsplit(shared.board);
 
     expect(shared.screenShare.current()).toBeUndefined();
     expect(stream?.track.isStopped).toBe(true);
+    expect(onStopped).toHaveBeenCalledOnce();
+  });
+
+  it('says nothing once the browser ended the share before its window closed', async () => {
+    const shared = await sharedBeside();
+    const onStopped = follow(shared, controller.signal);
+
+    shared.screenShare.stop();
+    shared.layout.unsplit(shared.board);
+
+    expect(onStopped).not.toHaveBeenCalled();
   });
 
   it('stops the capture once the screen pane shows another app', async () => {
@@ -55,7 +69,7 @@ describe('stopShareWithItsWindow', () => {
 
   it('keeps sharing while a pane still shows the screen: swapped, resized, focused, or kept alone', async () => {
     const shared = await sharedBeside();
-    follow(shared, controller.signal);
+    const onStopped = follow(shared, controller.signal);
 
     shared.layout.swap();
     shared.layout.setRatio(0.3);
@@ -63,6 +77,7 @@ describe('stopShareWithItsWindow', () => {
     shared.layout.unsplit(shared.screen);
 
     expect(shared.screenShare.current()).toBeDefined();
+    expect(onStopped).not.toHaveBeenCalled();
   });
 
   it('keeps sharing while the other pane shows the screen too', async () => {

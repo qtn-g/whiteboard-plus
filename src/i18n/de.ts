@@ -29,6 +29,16 @@ export default defineTranslations(fr, {
       idleText: 'Geben Sie ein Fenster des Mac frei: Keynote, PowerPoint, ein PDF …',
       share: 'Bildschirm freigeben',
       shareAgain: 'Erneut freigeben',
+      stoppedNotice: {
+        heading: 'Freigabe beendet',
+        text: 'Der Mac zeichnet das Fenster nicht mehr auf.',
+      },
+      stopQuestion: {
+        cancel: 'Freigabe fortsetzen',
+        confirm: 'Beenden und löschen',
+        heading: 'Freigabe beenden?',
+        text: 'Die Zeichnung auf dem freigegebenen Bildschirm wird gelöscht. Das kann nicht rückgängig gemacht werden.',
+      },
       surface: {
         browser: 'Tab',
         monitor: 'Ganzer Bildschirm',

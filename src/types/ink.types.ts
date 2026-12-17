@@ -1,3 +1,5 @@
+import type { Question } from './notifier.types';
+
 export type InkTool = 'pen' | 'highlighter' | 'eraser';
 
 /** The tools that leave a stroke. */
@@ -105,4 +107,9 @@ export interface InkFrameSource {
 /** An app or a layer that holds ink: leaving it would lose what was drawn. */
 export interface InkHolder {
   hasInk(): boolean;
+}
+
+/** An app that asks in its own words before its ink is lost, as the shared screen does: its share stops with it. */
+export interface InkLossAsker {
+  inkLossQuestion(): Question | undefined;
 }

@@ -1,15 +1,15 @@
 import { Jadis } from '@jadis/core';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
 import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
-import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
 import { layout } from '../../src/services/layout/layout.service';
+import { notifier } from '../../src/services/notifier/notifier.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { WbShell } from '../../src/shell/shell';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
@@ -60,6 +60,11 @@ describe('wb-shell', () => {
     stubMediaDevices(fakeDevices(sharing));
     // jsdom draws nothing: the ink surfaces skip painting without a 2D context.
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  });
+
+  // jsdom has no popovers to show a toast in: each test reads the toasts it offers instead.
+  beforeEach(() => {
+    vi.spyOn(notifier, 'offer').mockImplementation(() => undefined);
   });
 
   afterEach(() => {
@@ -271,8 +276,8 @@ describe('wb-shell', () => {
     expect([headerOf(boardPane)?.hidden, headerOf(screenPane)?.hidden]).toEqual([false, true]);
   });
 
-  it('changes app at once from a drawn whiteboard, as it is kept, and asks before losing ink over the screen', async () => {
-    const ask = vi.spyOn(inkGuard, 'ask').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  it('changes app at once from a drawn whiteboard, as it is kept, and asks before stopping a drawn share', async () => {
+    const ask = vi.spyOn(notifier, 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     layout.unsplit(layout.current().focusedPaneId);
     layout.openApp(whiteboardApp.id);
     const shell = document.body.appendChild(new WbShell());
@@ -308,7 +313,45 @@ describe('wb-shell', () => {
     expect(layout.current().panes[0]?.appId).toBe(screenApp.id);
     await openLauncher();
     expect(ask).toHaveBeenCalledTimes(2);
+    expect(ask.mock.calls.map(([question]) => question.heading)).toEqual([
+      'Arrêter le partage ?',
+      'Arrêter le partage ?',
+    ]);
     expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
+    expect(screenShare.current()).toBeUndefined();
+  });
+
+  it('says the share stopped once its window closed, and offers to share again from the toast', async () => {
+    const offer = vi.mocked(notifier.offer);
+    const { board, shell } = await shareBesideBoard();
+
+    layout.unsplit(board?.id ?? '');
+    await flush();
+
+    expect(offer).toHaveBeenCalledOnce();
+    const [toast] = offer.mock.calls[0] ?? [];
+    expect([toast?.heading, toast?.text, toast?.actionLabel]).toEqual([
+      'Partage arrêté',
+      'Le Mac n’enregistre plus la fenêtre.',
+      'Partager à nouveau',
+    ]);
+
+    toast?.onAction();
+    await flush();
+
+    expect(screenShare.current()).toBeDefined();
+    expect(layout.current().panes.map((pane) => pane.appId)).toContain(screenApp.id);
+    shell.remove();
+  });
+
+  it('says nothing when the browser ended the share', async () => {
+    const offer = vi.mocked(notifier.offer);
+    await shareBesideBoard();
+
+    screenShare.stop();
+    await flush();
+
+    expect(offer).not.toHaveBeenCalled();
   });
 
   describe('stops the share whatever closes its pane', () => {

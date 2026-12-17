@@ -11,8 +11,9 @@ import { sourceOf } from './screen-source';
 import { WbShareDialog } from './share-dialog';
 
 import type { AppContext } from '../../types/app.types';
-import type { InkFrameSource, InkHolder } from '../../types/ink.types';
+import type { InkFrameSource, InkHolder, InkLossAsker } from '../../types/ink.types';
 import type { LayoutChange } from '../../types/ink-guard.types';
+import type { Question } from '../../types/notifier.types';
 import type { ScreenView } from '../../types/screen-app.types';
 
 /**
@@ -21,7 +22,7 @@ import type { ScreenView } from '../../types/screen-app.types';
  * Every screen pane shows the one capture. Without one, a big button shares the screen, and says "again" once a
  * share has ended; stopped by the browser or macOS, the window goes grey and says so, with the way back.
  */
-export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder {
+export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder, InkLossAsker {
   static readonly selector = 'wb-screen-app';
 
   appContext: AppContext | undefined = undefined;
@@ -124,6 +125,21 @@ export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder {
     return this._refs.layer.hasInk();
   }
 
+  /** While it shares, its drawing goes with the share: closing the window asks whether to stop both. */
+  inkLossQuestion(): Question | undefined {
+    const view = this._view.get();
+    if (view !== 'live' && view !== 'picking') {
+      return undefined;
+    }
+    return {
+      cancelLabel: i18n.t('apps.screen.stopQuestion.cancel'),
+      confirmLabel: i18n.t('apps.screen.stopQuestion.confirm'),
+      heading: i18n.t('apps.screen.stopQuestion.heading'),
+      text: i18n.t('apps.screen.stopQuestion.text'),
+      tone: 'danger',
+    };
+  }
+
   /** A share in the window, or none: the window says it ended once it showed one. */
   private showStream(stream: MediaStream | undefined): void {
     this._stream.set(stream);
@@ -204,7 +220,7 @@ export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder {
       return;
     }
     const close: LayoutChange = (state) => closePane(state, context.paneId);
-    if (inkGuard.losesInk(close) && !(await inkGuard.ask())) {
+    if (inkGuard.losesInk(close) && !(await inkGuard.askBefore(close))) {
       return;
     }
     context.layout.close(context.paneId);

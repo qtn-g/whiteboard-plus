@@ -8,7 +8,7 @@ import type { ShareWindowOptions } from '../types/share-window.types';
  * the other pane, "Changer", "Applications"), the capture stops with it: the Mac no longer records a window that the
  * board does not show. Followed from the layout, so that no way of closing it is forgotten.
  */
-export const stopShareWithItsWindow = ({ layout, screenShare, signal }: ShareWindowOptions): void => {
+export const stopShareWithItsWindow = ({ layout, onStopped, screenShare, signal }: ShareWindowOptions): void => {
   layout.bus.register(
     'change',
     (state) => {
@@ -16,6 +16,7 @@ export const stopShareWithItsWindow = ({ layout, screenShare, signal }: ShareWin
         return;
       }
       screenShare.stop();
+      onStopped();
     },
     signal,
   );

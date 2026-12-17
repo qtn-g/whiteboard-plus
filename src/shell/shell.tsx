@@ -4,6 +4,7 @@ import { JlSplitView } from '@syware/jlib';
 import { i18n } from '../i18n/i18n';
 import { LAYOUT_RATIO } from '../services/layout/layout.constants';
 import { layout } from '../services/layout/layout.service';
+import { notifier } from '../services/notifier/notifier.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
 import { PERCENT } from '../shared.constants';
 import { WbDock } from './dock';
@@ -38,6 +39,7 @@ export class WbShell extends Jadis {
   private readonly _panes = new Map<PaneId, WbPane>();
 
   private readonly _refs = this.useRefs((ref) => ({
+    dock: ref(WbDock),
     ratio: ref<HTMLSpanElement>('.ratio'),
     shell: ref<HTMLDivElement>('.shell'),
     split: ref(JlSplitView),
@@ -74,7 +76,7 @@ export class WbShell extends Jadis {
   onConnect(): void {
     this._layout.set(layout.current());
     this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
-    stopShareWithItsWindow({ layout, screenShare, signal: this.killSignal });
+    stopShareWithItsWindow({ layout, onStopped: () => this.offerShareAgain(), screenShare, signal: this.killSignal });
     const split = this._refs.split;
     // The split view's own drag runs first, at its divider: these read where it has put it. jl-split-view says
     // nothing while the divider moves, only once it stops: to go once it does (to be raised on jlib's issues).
@@ -85,6 +87,17 @@ export class WbShell extends Jadis {
     // Captured before the split view's own keys, which move the divider by 2 % with no input to change it: the
     // arrows move it by 5 %.
     split.addEventListener('keydown', (event) => this.stepDivider(event), { capture: true, signal: this.killSignal });
+  }
+
+  /** Says once that the share stopped with its window, and offers it again: from the toast's tap, as browsers ask. */
+  private offerShareAgain(): void {
+    notifier.offer({
+      actionLabel: i18n.t('apps.screen.shareAgain'),
+      heading: i18n.t('apps.screen.stoppedNotice.heading'),
+      onAction: () => void this._refs.dock.share(),
+      text: i18n.t('apps.screen.stoppedNotice.text'),
+      tone: 'info',
+    });
   }
 
   private drawLayout(state: LayoutState): void {

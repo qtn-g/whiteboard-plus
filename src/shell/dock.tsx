@@ -28,6 +28,7 @@ import type { MenuItem } from '@syware/jlib';
 import type { DockButtonOptions } from '../types/dock.types';
 import type { AppLocale } from '../types/i18n.types';
 import type { InkColor, InkFrameMode, InkSettings, InkTool, InkWidth } from '../types/ink.types';
+import type { LayoutChange } from '../types/ink-guard.types';
 import type { InkDockView } from '../types/ink-target.types';
 import type { LayoutState } from '../types/layout.types';
 
@@ -272,10 +273,11 @@ export class WbDock extends Jadis {
 
   /**
    * Shares the screen if it is not, then shows it beside the app in use. A pane with ink it would replace asks first;
-   * otherwise the browser is asked within the tap, as it requires.
+   * otherwise the browser is asked within the tap, as it requires: call it from one.
    */
-  private async share(): Promise<void> {
-    if (inkGuard.losesInk((state) => showApp(state, SCREEN_APP_ID)) && !(await inkGuard.ask())) {
+  async share(): Promise<void> {
+    const change: LayoutChange = (state) => showApp(state, SCREEN_APP_ID);
+    if (inkGuard.losesInk(change) && !(await inkGuard.askBefore(change))) {
       return;
     }
     this._refs.shareDialog.capture({ onShared: () => layout.showApp(SCREEN_APP_ID), service: screenShare });
@@ -284,7 +286,8 @@ export class WbDock extends Jadis {
   /** Back to one pane keeps the focused one: the other's ink goes with it, so it asks first. */
   private async unsplit(): Promise<void> {
     const keep = layout.current().focusedPaneId;
-    if (inkGuard.losesInk((state) => unsplit(state, keep)) && !(await inkGuard.ask())) {
+    const change: LayoutChange = (state) => unsplit(state, keep);
+    if (inkGuard.losesInk(change) && !(await inkGuard.askBefore(change))) {
       return;
     }
     layout.unsplit(keep);
@@ -293,7 +296,8 @@ export class WbDock extends Jadis {
   /** The launcher in the focused pane: the app's ink goes with it, so a pane with ink asks first. */
   private async openLauncher(): Promise<void> {
     const request = { appId: LAUNCHER_APP_ID, paneId: layout.current().focusedPaneId };
-    if (inkGuard.losesInk((state) => openApp(state, request)) && !(await inkGuard.ask())) {
+    const change: LayoutChange = (state) => openApp(state, request);
+    if (inkGuard.losesInk(change) && !(await inkGuard.askBefore(change))) {
       return;
     }
     layout.openApp(request.appId, request.paneId);
