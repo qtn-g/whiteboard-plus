@@ -122,6 +122,13 @@ export const isTimerState = (value: unknown): value is TimerState =>
 const isTimerOfPane = (value: unknown): value is Settings['timerOfPane'] =>
   isRecord(value) && Object.values(value).every(isTimerState);
 
+/**
+ * The panes' timers that can be read: a broken one is left out, so its pane opens idle, and the other panes keep
+ * theirs. Anything but a record is left for the guard to refuse.
+ */
+export const withReadableTimers = (value: unknown): unknown =>
+  isRecord(value) ? Object.fromEntries(Object.entries(value).filter(([, timer]) => isTimerState(timer))) : value;
+
 const isTimerSound = (value: unknown): value is boolean => typeof value === 'boolean';
 
 export const SETTING_GUARDS: SettingGuards = {

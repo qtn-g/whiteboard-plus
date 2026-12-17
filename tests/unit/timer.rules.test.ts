@@ -89,6 +89,17 @@ describe('timer rules', () => {
       expect(formatCountdown(remainingMs({ now: wait(minutes(3)), state: resumed }))).toBe('5:00');
     });
 
+    it('never keeps more left than the whole, when the wall clock was set back', () => {
+      const state = tenMinutes();
+      vi.setSystemTime(Date.now() - minutes(3));
+
+      expect(pauseCountdown({ now: Date.now(), state })).toEqual({
+        durationMs: minutes(10),
+        remainingMs: minutes(10),
+        status: 'paused',
+      });
+    });
+
     it('does not pause what has ended, nor resume what runs', () => {
       const state = tenMinutes();
       const now = wait(minutes(11));

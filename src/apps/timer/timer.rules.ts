@@ -56,10 +56,17 @@ export const startCountdown = ({
 export const restartCountdown = ({ state, now }: TimerChange<CountdownState>): CountdownState =>
   startCountdown({ durationMs: state.durationMs, now });
 
-/** Paused: what is left is kept, and no end time runs. Only a countdown under way pauses. */
+/**
+ * Paused: what is left is kept, and no end time runs. Only a countdown under way pauses. What is left never exceeds the
+ * duration, even when the wall clock was set back while it ran.
+ */
 export const pauseCountdown = (change: TimerChange<CountdownState>): CountdownState =>
   countdownPhase(change) === 'running'
-    ? { durationMs: change.state.durationMs, remainingMs: remainingMs(change), status: 'paused' }
+    ? {
+        durationMs: change.state.durationMs,
+        remainingMs: Math.min(change.state.durationMs, remainingMs(change)),
+        status: 'paused',
+      }
     : change.state;
 
 /** Resumed: a new end time, as far away as what was left. */
