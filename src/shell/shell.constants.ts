@@ -1,4 +1,5 @@
 import type { InkWidth } from '../types/ink.types';
+import type { SplitSide } from '../types/split-pull.types';
 
 /** The icon names the shell's own buttons write. */
 export const SHELL_ICON = {
@@ -12,6 +13,12 @@ export const SHELL_ICON = {
   unsplit: 'maximize-2',
 } as const;
 
+/** The side of the pane whose ink the dock drives, before its app's name, once split. */
+export const DOCK_SIDE_ICON: Readonly<Record<SplitSide, string>> = {
+  end: 'panel-right',
+  start: 'panel-left',
+};
+
 /** The size of an icon in the dock, in CSS pixels: as the dock's buttons are, sized for a finger. */
 export const DOCK_ICON_SIZE = 28;
 
@@ -24,14 +31,20 @@ export const PANE_ICON_SIZE = 22;
 /** The arrow at the end of a pane's chip, a little smaller than its icon. */
 export const PANE_CHEVRON_SIZE = 20;
 
+/** The app's icon at the start of the dock's ink zone, beside its name: as the pane's header shows it. */
+export const DOCK_CONTEXT_ICON_SIZE = 24;
+
 /** The arrow of the dock's colour and width menus: it says they open, and leaves the room to what they show. */
 export const DOCK_CHEVRON_SIZE = 18;
 
-/** Each width's dot in the dock, in CSS pixels: the line it draws, drawn bigger to be seen. */
-export const DOCK_WIDTH_DOT: Readonly<Record<InkWidth, number>> = {
-  medium: 14,
-  thick: 22,
-  thin: 8,
+/**
+ * Each width's line in the dock, its thickness in CSS pixels: about the pen's own, the thin one a little thicker
+ * to be seen from the back of the room. A line, not a dot: it does not read as a second colour beside the colour's.
+ */
+export const DOCK_WIDTH_LINE: Readonly<Record<InkWidth, number>> = {
+  medium: 7,
+  thick: 12,
+  thin: 3,
 };
 
 /**
@@ -48,8 +61,34 @@ export const PANE_HIDDEN_SLOT = 'hidden';
 /** jl-split-view's attribute for where its divider goes back to on a double tap. */
 export const SPLIT_POSITION_ATTRIBUTE = 'position';
 
+/** jl-split-view's part for its divider: the shell styles it, and knows a finger is on it by it. */
+export const SPLIT_DIVIDER_PART = 'divider';
+
 /** jl-split-view's attribute while its divider is dragged. */
 export const SPLIT_DRAGGING_ATTRIBUTE = 'dragging';
+
+/**
+ * The divider pulled past its limit, towards an edge, in percent of the board: it follows the finger with a resistance,
+ * then snaps to the edge once the finger is `snapIn` past the limit, and lets go of it under `snapOut`, so that it
+ * does not flicker on the line. Let go while snapped, the pane on that side closes.
+ */
+export const SPLIT_PULL = {
+  resistance: 0.35,
+  snapIn: 7,
+  snapOut: 4,
+} as const;
+
+/** The attributes the shell sets on jl-split-view while its divider is pulled past a limit, for its styles. */
+export const SPLIT_PULL_ATTRIBUTE = {
+  side: 'data-pull',
+  snapped: 'data-snapped',
+} as const;
+
+/** Which way along the board the divider goes when pulled towards a side. */
+export const SPLIT_SIDE_DIRECTION: Readonly<Record<SplitSide, number>> = {
+  end: 1,
+  start: -1,
+};
 
 /** What a key moves the divider by: a twentieth of the board, from 15 % to 85 % in fourteen presses. */
 export const SPLIT_KEY_STEP = 0.05;

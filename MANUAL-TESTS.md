@@ -30,14 +30,22 @@ macOS reports the board's touch as one mouse pointer.
       never over it.
 - [ ] The divider moves under a finger, between 15 % and 85 %, showing "42 / 58" while it moves. A double tap puts
       it back at 50 / 50. "Inverser les panneaux" works with one tap.
+- [ ] Drag the divider on past 85 % towards the right edge: it resists, then snaps to the edge, the right pane
+      greyed, "Lâcher pour fermer" in red. Let go: the right pane closes (a pane with ink asks first). Come back
+      before letting go: it springs back to 85 / 15, both panes kept. The same towards the left edge.
 - [ ] With a keyboard: Tab to the divider; the arrows move it by 5 %, Home and End to either end.
 - [ ] With a keyboard: Tab into the dock; the arrows go from button to button, past hidden or greyed ones, Home and
       End to the first and the last.
 - [ ] Split: the pane last tapped has a black outline, and the dock's tools draw in that pane only.
+- [ ] The dock's drawing tools sit on a grey zone, named at its start by their app ("Tableau blanc", "Écran
+      partagé"…). Split, an icon before the name shows the side of its pane. Whiteboard on the left, timer on the
+      right: tap the timer, and the zone still says "Tableau blanc" with the left side, since the tools still draw there.
+- [ ] At 1920 pixels, the dock on one row: the grey zone keeps "Tableau blanc", "Fond" and "Géométrie"; "Rideau" and
+      the layout's buttons show their icon alone. The same in German.
 - [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons; the chip keeps its name.
 - [ ] The apps, from the back of the room: each tile's name and its line under it ("Écrire, dessiner, garder chaque
       tableau.") read without stepping closer; the grey square of its icon shows on the board's white.
-- [ ] The apps on the whole board: four tiles to a row, the tiles low, just above the dock. Split, the apps in a
+- [ ] The apps on the whole board: four tiles to a row, the heading and the tiles in the middle, between the top and the dock. Split, the apps in a
       pane: two to a row; the divider near an end: one to a row, nothing cut and no scrolling sideways.
 - [ ] A tile opens its app in its own pane with one tap anywhere on it, its icon, its name or its line. With a
       keyboard, Tab reaches each tile, a black ring shows round it, and Enter opens it.
@@ -67,10 +75,9 @@ macOS reports the board's touch as one mouse pointer.
 ## 4. Drawing
 
 - [ ] Whiteboard: draw fast circles and writing. The line follows the finger, with no lag and no gaps.
-- [ ] In the dock: pen, highlighter, eraser; the colour's menu (the colour chosen ⌃) and two colours beside it; the
-      width's menu (its dot ⌃); undo, redo, "Tout effacer" then undo.
+- [ ] In the dock: pen, highlighter, eraser; the colour's menu (the colour chosen ⌃), no colour beside it; the
+      width's menu (its line, as thick as the pen ⌃); undo, redo, "Tout effacer" then undo.
 - [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
-      The colour given up is now first beside the menu, the older one second; a tap on either draws with it.
 - [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
       tap outside a menu, or Escape, closes it.
 - [ ] The eraser hides the colours and the widths; the pen shows them again.
@@ -160,7 +167,7 @@ The set square, on the whiteboard only:
       removed.
 - [ ] Two whiteboards side by side: they never show the same board.
 - [ ] Remove a board with the bin beside its name: it asks first, and it is gone after a reload.
-- [ ] The tool, colour and width chosen last, and the two colours beside the menu, are the same after a reload.
+- [ ] The tool, colour and width chosen last are the same after a reload.
 
 ## 7. The timer
 

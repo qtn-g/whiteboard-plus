@@ -61,6 +61,8 @@
   --wb-swatch-size: 32px;
   --wb-header-height: 52px;
   --wb-dot-size: 10px;
+  /* A movement that goes a little past its end and comes back: a choice made, the divider snapped to an edge. */
+  --wb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* What the dock covers at the bottom of the board: its height and its gap to the edge. */
   --wb-dock-gap: var(--jl-space-8);
   --wb-dock-clearance: calc(var(--jl-control-md) + var(--jl-space-5) + var(--wb-dock-gap) + var(--jl-space-4));

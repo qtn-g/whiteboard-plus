@@ -5,12 +5,12 @@
   container: launcher / inline-size;
 }
 
-/* The tiles sit low in the pane, just above the dock: children and short adults cannot reach the top of a board. */
+/* The heading and the tiles sit in the middle of the pane, between its top and the dock. */
 .launcher {
   display: grid;
   box-sizing: border-box;
   height: 100%;
-  align-content: end;
+  align-content: safe center;
   gap: var(--jl-space-6);
   padding: var(--jl-space-10) var(--jl-space-12);
   padding-bottom: var(--wb-dock-clearance);
@@ -18,7 +18,7 @@
   background: var(--jl-surface);
 }
 
-/* The heading and its line, and the language at their end: within reach, as the tiles are. */
+/* The heading and its line, and the language at their end. */
 .top {
   display: flex;
   align-items: flex-end;

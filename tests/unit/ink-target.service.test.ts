@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { createInkTargetService } from '../../src/services/ink-target/ink-target.service';
 
-import type { InkColor, InkSettings } from '../../src/types/ink.types';
+import type { InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkDockView, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
@@ -24,55 +24,33 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
   return { chosen, commands, target };
 };
 
-const createService = (kept?: InkSettings, keptRecent?: readonly InkColor[]) => {
+const createService = (kept?: InkSettings) => {
   const written: InkSettings[] = [];
-  const recentWritten: (readonly InkColor[])[] = [];
   const service = createInkTargetService({
     keep: (each) => written.push(each),
-    keepRecentColors: (colors) => recentWritten.push(colors),
     kept: () => kept,
-    keptRecentColors: () => keptRecent,
   });
   const heard: InkDockView[] = [];
   service.bus.register('change', (view) => heard.push(view), new AbortController().signal);
-  return { heard, recentWritten, service, written };
+  return { heard, service, written };
 };
 
 describe('inkTargets', () => {
   it('starts on the settings of the last lesson, with no ink to drive', () => {
     const kept: InkSettings = { color: 'blue', tool: 'highlighter', width: 'thick' };
 
-    expect(createService(kept, ['red']).service.current()).toEqual({
-      recentColors: ['red'],
+    expect(createService(kept).service.current()).toEqual({
       settings: kept,
       target: undefined,
     });
     expect(createService().service.current().settings).toEqual(DEFAULT_INK_SETTINGS);
   });
 
-  it("offers the palette's first colours beside the one chosen, until others are used", () => {
-    expect(createService().service.current().recentColors).toEqual(['blue', 'red']);
-  });
-
-  it('puts the colour given up first among the recent ones, and keeps them for the next lesson', () => {
-    const { recentWritten, service } = createService();
-
-    service.choose({ color: 'green' });
-    service.choose({ width: 'thick' });
-    service.choose({ color: 'blue' });
-
-    expect(service.current().recentColors).toEqual(['green', 'black']);
-    expect(recentWritten).toEqual([
-      ['black', 'blue'],
-      ['green', 'black'],
-    ]);
-  });
-
   it('gives the focused ink the settings chosen, and drives it', () => {
     const { heard, service } = createService();
     const ink = fakeInk();
 
-    service.attach(ink.target, new AbortController().signal);
+    service.attach(ink.target, { signal: new AbortController().signal });
     service.run('undo');
 
     expect(ink.chosen).toEqual([DEFAULT_INK_SETTINGS]);
@@ -82,14 +60,30 @@ describe('inkTargets', () => {
     expect(heard.at(-1)?.target?.canUndo).toBe(true);
   });
 
+  it('says which pane the ink driven is in, and the one before it once that ink goes', () => {
+    const { heard, service } = createService();
+    const board = new AbortController();
+    const screen = new AbortController();
+
+    service.attach(fakeInk().target, { paneId: 'pane-1', signal: board.signal });
+    expect(service.current().paneId).toBe('pane-1');
+    service.attach(fakeInk().target, { paneId: 'pane-2', signal: screen.signal });
+    expect(heard.at(-1)?.paneId).toBe('pane-2');
+
+    screen.abort();
+    expect(heard.at(-1)?.paneId).toBe('pane-1');
+    board.abort();
+    expect(service.current().paneId).toBeUndefined();
+  });
+
   it('keeps a choice for the next lesson, and gives it to the ink attached now and later', () => {
     const { service, written } = createService();
     const first = fakeInk();
-    service.attach(first.target, new AbortController().signal);
+    service.attach(first.target, { signal: new AbortController().signal });
 
     service.choose({ color: 'red' });
     const second = fakeInk();
-    service.attach(second.target, new AbortController().signal);
+    service.attach(second.target, { signal: new AbortController().signal });
 
     const red = { ...DEFAULT_INK_SETTINGS, color: 'red' };
     expect(written).toEqual([red]);
@@ -102,8 +96,8 @@ describe('inkTargets', () => {
     const left = new AbortController();
     const right = new AbortController();
     const rightInk = fakeInk();
-    service.attach(fakeInk().target, left.signal);
-    service.attach(rightInk.target, right.signal);
+    service.attach(fakeInk().target, { signal: left.signal });
+    service.attach(rightInk.target, { signal: right.signal });
 
     left.abort();
     expect(service.current().target).toBeDefined();
@@ -116,7 +110,7 @@ describe('inkTargets', () => {
 
   it('ignores news of an ink it does not drive', () => {
     const { heard, service } = createService();
-    service.attach(fakeInk().target, new AbortController().signal);
+    service.attach(fakeInk().target, { signal: new AbortController().signal });
     const count = heard.length;
 
     service.refresh(fakeInk().target);
@@ -127,8 +121,8 @@ describe('inkTargets', () => {
     const { heard, service } = createService();
     const board = fakeInk();
     const screen = new AbortController();
-    service.attach(board.target, new AbortController().signal);
-    service.attach(fakeInk({ frame: 'live' }).target, screen.signal);
+    service.attach(board.target, { signal: new AbortController().signal });
+    service.attach(fakeInk({ frame: 'live' }).target, { signal: screen.signal });
     service.choose({ color: 'red' });
 
     screen.abort();
@@ -143,10 +137,10 @@ describe('inkTargets', () => {
     const { service } = createService();
     const left = fakeInk();
     const right = fakeInk();
-    service.attach(left.target, new AbortController().signal);
-    service.attach(right.target, new AbortController().signal);
+    service.attach(left.target, { signal: new AbortController().signal });
+    service.attach(right.target, { signal: new AbortController().signal });
 
-    service.attach(left.target, new AbortController().signal);
+    service.attach(left.target, { signal: new AbortController().signal });
     service.run('clear');
 
     expect(left.commands).toEqual(['clear']);
@@ -158,9 +152,9 @@ describe('inkTargets', () => {
     const focused = fakeInk();
     const offered = fakeInk();
     const focus = new AbortController();
-    service.attach(focused.target, focus.signal);
+    service.attach(focused.target, { signal: focus.signal });
 
-    service.offer(offered.target, new AbortController().signal);
+    service.offer(offered.target, { signal: new AbortController().signal });
     service.run('undo');
     expect([focused.commands, offered.commands]).toEqual([['undo'], []]);
 
@@ -172,10 +166,10 @@ describe('inkTargets', () => {
   it('keeps an ink where it is when offered again, not behind the others', () => {
     const { service } = createService();
     const driven = fakeInk();
-    service.offer(fakeInk().target, new AbortController().signal);
-    service.attach(driven.target, new AbortController().signal);
+    service.offer(fakeInk().target, { signal: new AbortController().signal });
+    service.attach(driven.target, { signal: new AbortController().signal });
 
-    service.offer(driven.target, new AbortController().signal);
+    service.offer(driven.target, { signal: new AbortController().signal });
     service.run('clear');
 
     expect(driven.commands).toEqual(['clear']);

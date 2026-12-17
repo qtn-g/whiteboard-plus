@@ -1,3 +1,25 @@
+import type { AppId, AppManifest } from './app.types';
+import type { LayoutState, PaneId } from './layout.types';
+import type { SplitSide } from './split-pull.types';
+
+/** What names the dock's ink zone: the app it draws in, and the side of its pane once split. */
+export interface DockInkContext {
+  readonly appId: AppId;
+  readonly side: SplitSide | undefined;
+}
+
+/** What the ink zone's chip says: the app's name, and the side of its pane once split. */
+export interface DockContextText {
+  readonly app: AppManifest;
+  readonly side: SplitSide | undefined;
+}
+
+/** The layout, and the pane whose ink the dock drives, if it says. */
+export interface DockInkContextQuery {
+  readonly layout: LayoutState;
+  readonly paneId: PaneId | undefined;
+}
+
 /** A button of the dock: its class, the icon it shows, and what it does. Its name is written with the others. */
 export interface DockButtonOptions {
   readonly className: string;

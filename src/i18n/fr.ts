@@ -151,9 +151,14 @@ export default defineTranslations({
     cover: 'Rideau',
     geometry: 'Géométrie',
     home: 'Accueil',
+    // The ink zone's chip, once split: where the tools draw, which may not be the pane last tapped.
+    inkIn: 'Les outils dessinent dans : {name}, {side}',
     label: 'Actions',
-    screen: 'Écran',
     share: 'Partager l’écran',
+    side: {
+      end: 'panneau de droite',
+      start: 'panneau de gauche',
+    },
     split: 'Diviser',
     swap: 'Inverser les panneaux',
     unsplit: 'Plein écran',
@@ -244,6 +249,7 @@ export default defineTranslations({
   },
   split: {
     divider: 'Séparateur des panneaux : glissez pour répartir',
+    releaseToClose: 'Lâcher pour fermer',
   },
   storage: {
     failedHeading: 'Enregistrement impossible',

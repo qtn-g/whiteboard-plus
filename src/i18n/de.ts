@@ -158,9 +158,13 @@ export default defineTranslations(fr, {
     cover: 'Vorhang',
     geometry: 'Geometrie',
     home: 'Startseite',
+    inkIn: 'Die Werkzeuge zeichnen in: {name}, {side}',
     label: 'Aktionen',
-    screen: 'Bildschirm',
     share: 'Bildschirm freigeben',
+    side: {
+      end: 'rechter Bereich',
+      start: 'linker Bereich',
+    },
     split: 'Teilen',
     swap: 'Bereiche tauschen',
     unsplit: 'Vollbild',
@@ -250,6 +254,7 @@ export default defineTranslations(fr, {
   },
   split: {
     divider: 'Trennlinie der Bereiche: ziehen, um aufzuteilen',
+    releaseToClose: 'Loslassen zum Schliessen',
   },
   storage: {
     failedHeading: 'Speichern nicht möglich',

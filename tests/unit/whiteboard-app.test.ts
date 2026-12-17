@@ -29,7 +29,7 @@ describe('wb-whiteboard-app', () => {
     if (!canvas) {
       throw new Error('No canvas to draw on.');
     }
-    inkTargets.attach(app, attachment.signal);
+    inkTargets.attach(app, { signal: attachment.signal });
 
     inkTargets.choose({ color: 'blue' });
     pointer(canvas).down([10, 10]);

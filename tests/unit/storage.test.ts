@@ -100,7 +100,6 @@ describe('settings repository', () => {
         ink: undefined,
         layout: undefined,
         locale: undefined,
-        recentColors: undefined,
         timerOfPane: undefined,
         timerSound: undefined,
         worksheetOfPane: undefined,

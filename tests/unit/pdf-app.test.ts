@@ -142,7 +142,7 @@ describe('wb-pdf-app', () => {
     if (!target) {
       throw new Error('No ink offered.');
     }
-    inkTargets.attach(target, attachment.signal);
+    inkTargets.attach(target, { signal: attachment.signal });
   };
 
   beforeAll(() => {

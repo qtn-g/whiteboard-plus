@@ -2,8 +2,12 @@ import { Jadis } from '@jadis/core';
 import { JlPopover } from '@syware/jlib';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
+import { registerApps } from '../../src/apps/registry';
+import { screenApp } from '../../src/apps/screen/screen.manifest';
+import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { i18n } from '../../src/i18n/i18n';
-import { DEFAULT_INK_SETTINGS, INK_ZOOM } from '../../src/ink/ink.constants';
+import { DEFAULT_INK_SETTINGS, INK_WIDTH_ORDER, INK_ZOOM } from '../../src/ink/ink.constants';
 import { covers } from '../../src/services/cover/cover.service';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
@@ -11,6 +15,7 @@ import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { LAUNCHER_APP_ID } from '../../src/shared.constants';
 import { WbDock } from '../../src/shell/dock';
+import { DOCK_WIDTH_LINE } from '../../src/shell/shell.constants';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
 import type { JlButton } from '@syware/jlib';
@@ -63,6 +68,7 @@ describe('wb-dock', () => {
   let attachment = new AbortController();
 
   beforeAll(() => {
+    registerApps([launcherApp, whiteboardApp, screenApp]);
     stubModalDialogs();
     stubMediaDevices(fakeDevices(sharing));
   });
@@ -83,7 +89,7 @@ describe('wb-dock', () => {
   });
 
   it('is one toolbar, named, its icon buttons named too', async () => {
-    inkTargets.attach(fakeInk().target, attachment.signal);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
 
     expect(find(dock, '[role="toolbar"]')?.getAttribute('aria-label')).toBe('Actions');
@@ -190,26 +196,24 @@ describe('wb-dock', () => {
   it('says it draws on the screen, with freeze and save, its layout buttons showing their icon alone', async () => {
     layout.split();
     const board = new AbortController();
-    inkTargets.attach(fakeInk().target, board.signal);
+    inkTargets.attach(fakeInk().target, { signal: board.signal });
     const dock = await renderDock();
     const isOnScreen = (): unknown[] => [
-      find<HTMLElement>(dock, '.screen-chip')?.hidden,
       find<HTMLElement>(dock, '.frame')?.hidden,
       find(dock, '.dock')?.classList.contains('on-screen'),
     ];
-    expect(isOnScreen()).toEqual([true, true, false]);
+    expect(isOnScreen()).toEqual([true, false]);
 
-    inkTargets.attach(fakeInk({ frame: 'live' }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ frame: 'live' }).target, { signal: attachment.signal });
 
-    expect(isOnScreen()).toEqual([false, false, true]);
-    expect(find(dock, '.screen-chip')?.textContent).toBe('Écran');
-    expect(find(dock, '.screen-chip')?.nextElementSibling?.classList.contains('ink-controls')).toBe(true);
+    expect(isOnScreen()).toEqual([false, true]);
+    expect(find(dock, '.frame')?.parentElement?.classList.contains('ink-zone')).toBe(true);
     expect(nameOf(buttonOf(dock, '.unsplit'))).toBe('Plein écran');
     expect(buttonOf(dock, '.unsplit')?.hint.get()).toBe('Plein écran');
 
     attachment.abort();
 
-    expect(isOnScreen()).toEqual([true, true, false]);
+    expect(isOnScreen()).toEqual([true, false]);
     board.abort();
   });
 
@@ -264,19 +268,46 @@ describe('wb-dock', () => {
     expect(layout.current().panes.map((pane) => pane.appId)).toEqual([LAUNCHER_APP_ID]);
   });
 
-  it('shows no ink controls while the focused pane has no ink', async () => {
+  it('shows no ink zone while no pane has ink', async () => {
     const dock = await renderDock();
-    expect(find<HTMLElement>(dock, '.ink-controls')?.hidden).toBe(true);
+    expect(find<HTMLElement>(dock, '.ink-zone')?.hidden).toBe(true);
 
-    inkTargets.attach(fakeInk().target, attachment.signal);
-    expect(find<HTMLElement>(dock, '.ink-controls')?.hidden).toBe(false);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    expect(find<HTMLElement>(dock, '.ink-zone')?.hidden).toBe(false);
 
     attachment.abort();
-    expect(find<HTMLElement>(dock, '.ink-controls')?.hidden).toBe(true);
+    expect(find<HTMLElement>(dock, '.ink-zone')?.hidden).toBe(true);
+  });
+
+  it('names its ink zone by the app it draws in, and by the side of its pane once split', async () => {
+    layout.openApp(whiteboardApp.id);
+    const [board] = layout.current().panes;
+    inkTargets.attach(fakeInk().target, { paneId: board?.id, signal: attachment.signal });
+    const dock = await renderDock();
+    const chip = (): HTMLElement | null | undefined => find<HTMLElement>(dock, '.context-chip');
+    const sideIcon = (): HTMLElement | null | undefined => find<HTMLElement>(dock, '.context-chip .side-icon');
+
+    expect(chip()?.hidden).toBe(false);
+    expect(find(dock, '.context-chip .name')?.textContent).toBe('Tableau blanc');
+    expect(sideIcon()?.hidden).toBe(true);
+    expect(chip()?.title).toBe('Tableau blanc');
+
+    // A tap on the other pane, with no ink, leaves the dock on the board: the chip says which side it draws on.
+    layout.split(launcherApp.id);
+    await Jadis.settled();
+    expect(find(dock, '.context-chip .name')?.textContent).toBe('Tableau blanc');
+    expect(sideIcon()?.hidden).toBe(false);
+    expect(layout.current().focusedPaneId).not.toBe(board?.id);
+    expect(find(dock, '.context-chip .side')?.textContent).toBe('panneau de gauche');
+    expect(chip()?.title).toBe('Les outils dessinent dans : Tableau blanc, panneau de gauche');
+
+    layout.swap();
+    await Jadis.settled();
+    expect(find(dock, '.context-chip .side')?.textContent).toBe('panneau de droite');
   });
 
   it('offers the pen first, black and medium, each toggle saying whether it is pressed', async () => {
-    inkTargets.attach(fakeInk().target, attachment.signal);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
 
     expect(
@@ -289,7 +320,7 @@ describe('wb-dock', () => {
 
   it('chooses a colour with one tap, for the ink of the focused pane', async () => {
     const ink = fakeInk();
-    inkTargets.attach(ink.target, attachment.signal);
+    inkTargets.attach(ink.target, { signal: attachment.signal });
     const dock = await renderDock();
 
     toggleNamed(dock, 'Rouge')?.click();
@@ -301,7 +332,7 @@ describe('wb-dock', () => {
 
   it('shows the colour and the width chosen on their menus, and closes a menu once one is chosen in it', async () => {
     const ink = fakeInk();
-    inkTargets.attach(ink.target, attachment.signal);
+    inkTargets.attach(ink.target, { signal: attachment.signal });
     const dock = await renderDock();
     const colorMenu = find<JlPopover>(dock, '.color-picker');
     const widthMenu = find<JlPopover>(dock, '.width-picker');
@@ -320,24 +351,30 @@ describe('wb-dock', () => {
     expect([hideColors, hideWidths].map((hide) => hide.mock.calls.length)).toEqual([1, 1]);
   });
 
-  it('shows the two colours used last beside the menu, one tap away', async () => {
-    const ink = fakeInk();
-    inkTargets.attach(ink.target, attachment.signal);
+  it('shows the colour chosen alone, the others in its menu', async () => {
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
+
     toggleNamed(dock, 'Rouge')?.click();
-    toggleNamed(dock, 'Vert')?.click();
-    const recent = (): (string | null)[] =>
-      [...(dock.shadowRoot?.querySelectorAll('.recent') ?? [])].map((button) => button.getAttribute('aria-label'));
-    expect(recent()).toEqual(['Rouge', 'Noir']);
 
-    find<HTMLButtonElement>(dock, '.recent')?.click();
+    expect(dock.shadowRoot?.querySelectorAll('.colors > .swatch')).toHaveLength(0);
+  });
 
-    expect(ink.chosen.at(-1)?.color).toBe('red');
-    expect(recent()).toEqual(['Vert', 'Noir']);
+  it('shows each width as a line as thick as it draws, the one chosen on its menu', async () => {
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    const dock = await renderDock();
+    const thickness = (selector: string): string | undefined =>
+      find<HTMLElement>(dock, selector)?.style.getPropertyValue('--line');
+    expect(dock.shadowRoot?.querySelectorAll('.width .line')).toHaveLength(INK_WIDTH_ORDER.length);
+    expect(thickness('.width-trigger')).toBe(`${DOCK_WIDTH_LINE.medium}px`);
+
+    toggleNamed(dock, 'Épais')?.click();
+
+    expect(thickness('.width-trigger')).toBe(`${DOCK_WIDTH_LINE.thick}px`);
   });
 
   it('hides colours and widths for the eraser', async () => {
-    inkTargets.attach(fakeInk().target, attachment.signal);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
 
     toggleNamed(dock, 'Gomme')?.click();
@@ -349,7 +386,7 @@ describe('wb-dock', () => {
 
   it('moves the focus along its buttons with the arrows, past those hidden or that can do nothing now', async () => {
     layout.openApp(WHITEBOARD);
-    inkTargets.attach(fakeInk().target, attachment.signal);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
     const focused = (): Element | null | undefined => dock.shadowRoot?.activeElement;
     const key = (name: string): void => {
@@ -374,7 +411,7 @@ describe('wb-dock', () => {
 
   it('undoes, redoes and clears the focused ink, as far as its history allows', async () => {
     const ink = fakeInk({ canUndo: true, isEmpty: false });
-    inkTargets.attach(ink.target, attachment.signal);
+    inkTargets.attach(ink.target, { signal: attachment.signal });
     const dock = await renderDock();
     expect(['.undo', '.redo', '.clear'].map((selector) => buttonOf(dock, selector)?.disabled.get())).toEqual([
       false,
@@ -390,12 +427,12 @@ describe('wb-dock', () => {
 
   it("shows the whiteboard's zoom, steps it, and goes back to 100 % from it; the screen's ink has none", async () => {
     const unzoomed = fakeInk();
-    inkTargets.attach(unzoomed.target, attachment.signal);
+    inkTargets.attach(unzoomed.target, { signal: attachment.signal });
     const dock = await renderDock();
     expect(find<HTMLElement>(dock, '.zoom')?.hidden).toBe(true);
 
     const board = fakeInk({ zoom: 1.5 });
-    inkTargets.attach(board.target, attachment.signal);
+    inkTargets.attach(board.target, { signal: attachment.signal });
     press(buttonOf(dock, '.zoom-out'));
     press(buttonOf(dock, '.zoom-level'));
     press(buttonOf(dock, '.zoom-in'));
@@ -407,14 +444,14 @@ describe('wb-dock', () => {
   });
 
   it('cannot zoom further than its ends', async () => {
-    inkTargets.attach(fakeInk({ zoom: INK_ZOOM.max }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ zoom: INK_ZOOM.max }).target, { signal: attachment.signal });
     const dock = await renderDock();
     expect([buttonOf(dock, '.zoom-out')?.disabled.get(), buttonOf(dock, '.zoom-in')?.disabled.get()]).toEqual([
       false,
       true,
     ]);
 
-    inkTargets.attach(fakeInk({ zoom: INK_ZOOM.min }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ zoom: INK_ZOOM.min }).target, { signal: attachment.signal });
 
     expect([buttonOf(dock, '.zoom-out')?.disabled.get(), buttonOf(dock, '.zoom-in')?.disabled.get()]).toEqual([
       true,
@@ -424,17 +461,17 @@ describe('wb-dock', () => {
 
   it('shows freeze and save only with a frame, and "resume" once frozen', async () => {
     const frameless = fakeInk();
-    inkTargets.attach(frameless.target, attachment.signal);
+    inkTargets.attach(frameless.target, { signal: attachment.signal });
     const dock = await renderDock();
     expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(true);
 
     const waiting = new AbortController();
-    inkTargets.attach(fakeInk({ frame: 'unavailable' }).target, waiting.signal);
+    inkTargets.attach(fakeInk({ frame: 'unavailable' }).target, { signal: waiting.signal });
     expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(false);
     expect([buttonOf(dock, '.freeze')?.disabled.get(), buttonOf(dock, '.save')?.disabled.get()]).toEqual([true, true]);
 
     const frozen = fakeInk({ frame: 'frozen' });
-    inkTargets.attach(frozen.target, attachment.signal);
+    inkTargets.attach(frozen.target, { signal: attachment.signal });
     expect(nameOf(buttonOf(dock, '.freeze'))).toBe('Reprendre');
     press(buttonOf(dock, '.freeze'));
     press(buttonOf(dock, '.save'));
@@ -442,25 +479,26 @@ describe('wb-dock', () => {
     waiting.abort();
   });
 
-  it('shows save alone, with nothing to freeze and no screen chip, for ink that saves its page', async () => {
+  it('shows save alone, with nothing to freeze, for ink that saves its page', async () => {
     const worksheet = fakeInk({ canSave: true });
-    inkTargets.attach(worksheet.target, attachment.signal);
+    inkTargets.attach(worksheet.target, { signal: attachment.signal });
     const dock = await renderDock();
 
     expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(false);
     expect(buttonOf(dock, '.freeze')?.hidden).toBe(true);
     expect(buttonOf(dock, '.save')?.disabled.get()).toBe(false);
-    expect(find<HTMLElement>(dock, '.screen-chip')?.hidden).toBe(true);
     press(buttonOf(dock, '.save'));
     expect(worksheet.commands).toEqual(['save']);
   });
 
   it('offers the page’s background only for ink that has a page, its name beside its icon', async () => {
-    inkTargets.attach(fakeInk().target, attachment.signal);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
     expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(true);
 
-    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, {
+      signal: attachment.signal,
+    });
 
     expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(false);
     expect(find(dock, '.background-trigger .name')?.textContent).toBe('Fond');
@@ -468,7 +506,7 @@ describe('wb-dock', () => {
 
   it('lists the seven backgrounds by name, rings the one chosen, and chooses another with one tap', async () => {
     const ink = fakeInk({ page: { background: 'writing', hasSetSquare: false } });
-    inkTargets.attach(ink.target, attachment.signal);
+    inkTargets.attach(ink.target, { signal: attachment.signal });
     const dock = await renderDock();
     const menu = find<JlPopover>(dock, '.background-picker');
     const hide = vi.spyOn(menu ?? new JlPopover(), 'hide');
@@ -501,7 +539,9 @@ describe('wb-dock', () => {
   });
 
   it('names the backgrounds in German', async () => {
-    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, {
+      signal: attachment.signal,
+    });
     const dock = await renderDock();
 
     await i18n.setLocale('de');
@@ -520,7 +560,7 @@ describe('wb-dock', () => {
 
   it('shows or hides the set square with "Géométrie", pressed while it shows', async () => {
     const ink = fakeInk({ page: { background: 'dots', hasSetSquare: true } });
-    inkTargets.attach(ink.target, attachment.signal);
+    inkTargets.attach(ink.target, { signal: attachment.signal });
     const dock = await renderDock();
     const geometry = find<HTMLButtonElement>(dock, '.geometry');
 
@@ -529,7 +569,9 @@ describe('wb-dock', () => {
     geometry?.click();
     expect(ink.commands).toEqual(['setSquare']);
 
-    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, {
+      signal: attachment.signal,
+    });
     expect(geometry?.getAttribute('aria-pressed')).toBe('false');
   });
 

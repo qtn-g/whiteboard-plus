@@ -2,9 +2,8 @@ import { Bus } from '@jadis/core';
 
 import { DEFAULT_INK_SETTINGS } from '../../ink/ink.constants';
 import { settings } from '../settings/settings.service';
-import { rememberColor, shownRecentColors } from './ink-target.rules';
 
-import type { InkColor, InkSettings } from '../../types/ink.types';
+import type { InkSettings } from '../../types/ink.types';
 import type {
   AttachedInk,
   InkDockView,
@@ -19,28 +18,19 @@ import type {
  * it gains focus, or offers it behind the others while not focused; an ink that goes gives the dock back to the one
  * before it. The dock's tool, colour and width go to the ink driven, and to each ink as it is driven.
  */
-export const createInkTargetService = ({
-  keep,
-  keepRecentColors,
-  kept,
-  keptRecentColors,
-}: InkTargetDependencies): InkTargetService => {
+export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): InkTargetService => {
   const bus = new Bus<InkTargetEvents>();
   /** The inks attached, the one the dock drives last. */
   let attachments: readonly AttachedInk[] = [];
   let chosen: InkSettings | undefined;
-  let recent: readonly InkColor[] | undefined;
 
   // Read when first needed: the settings are loaded at start, after this module.
   const settingsNow = (): InkSettings => chosen ?? kept() ?? DEFAULT_INK_SETTINGS;
 
-  const recentNow = (): readonly InkColor[] =>
-    shownRecentColors({ chosen: settingsNow().color, recent: recent ?? keptRecentColors() });
-
   const driven = (): InkTarget | undefined => attachments.at(-1)?.target;
 
   const current = (): InkDockView => ({
-    recentColors: recentNow(),
+    paneId: attachments.at(-1)?.paneId,
     settings: settingsNow(),
     target: driven()?.inkState(),
   });
@@ -49,15 +39,18 @@ export const createInkTargetService = ({
     bus.emit('change', current());
   };
 
-  /** Replaces the inks attached, and tells the one driven now, if it changed, the settings it draws with. */
+  /**
+   * Replaces the inks attached, and tells the one driven now, if it changed, the settings it draws with. The same ink
+   * given from another pane is said again: the dock names its pane.
+   */
   const updateAttachments = (next: readonly AttachedInk[]): void => {
-    const before = driven();
+    const before = attachments.at(-1);
     attachments = next;
-    const after = driven();
-    if (after === before) {
+    const after = attachments.at(-1);
+    if (after?.target === before?.target && after?.paneId === before?.paneId) {
       return;
     }
-    after?.useInkSettings(settingsNow());
+    after?.target.useInkSettings(settingsNow());
     announce();
   };
 
@@ -67,13 +60,13 @@ export const createInkTargetService = ({
 
   /** Puts the ink among those attached, once, where `place` says, and lets it go when its signal aborts. */
   const add = (
-    { signal, target }: AttachedInk,
+    { paneId, signal, target }: AttachedInk,
     place: (others: readonly AttachedInk[], attachment: AttachedInk) => readonly AttachedInk[],
   ): void => {
     if (signal.aborted) {
       return;
     }
-    const attachment: AttachedInk = { signal, target };
+    const attachment: AttachedInk = { paneId, signal, target };
     signal.addEventListener('abort', () => release(attachment), { once: true });
     updateAttachments(
       place(
@@ -83,27 +76,23 @@ export const createInkTargetService = ({
     );
   };
 
-  const attach: InkTargetService['attach'] = (target, signal) => {
-    if (driven() === target) {
+  const attach: InkTargetService['attach'] = (target, { paneId, signal }) => {
+    if (driven() === target && attachments.at(-1)?.paneId === paneId) {
       return;
     }
-    add({ signal, target }, (others, attachment) => [...others, attachment]);
+    add({ paneId, signal, target }, (others, attachment) => [...others, attachment]);
   };
 
-  const offer: InkTargetService['offer'] = (target, signal) => {
+  const offer: InkTargetService['offer'] = (target, { paneId, signal }) => {
     if (attachments.some((each) => each.target === target)) {
       return;
     }
-    add({ signal, target }, (others, attachment) => [attachment, ...others]);
+    add({ paneId, signal, target }, (others, attachment) => [attachment, ...others]);
   };
 
   const choose: InkTargetService['choose'] = (change) => {
     const before = settingsNow();
     const next = { ...before, ...change };
-    if (next.color !== before.color) {
-      recent = rememberColor({ from: before.color, recent: recentNow(), to: next.color });
-      keepRecentColors(recent);
-    }
     chosen = next;
     keep(next);
     driven()?.useInkSettings(next);
@@ -131,7 +120,5 @@ export const createInkTargetService = ({
 
 export const inkTargets: InkTargetService = createInkTargetService({
   keep: (chosen) => settings.set('ink', chosen),
-  keepRecentColors: (colors) => settings.set('recentColors', colors),
   kept: () => settings.get('ink'),
-  keptRecentColors: () => settings.get('recentColors'),
 });

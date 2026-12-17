@@ -265,7 +265,7 @@ export class WbPane extends Jadis {
       return;
     }
     const give = this.focused.get() ? inkTargets.attach : inkTargets.offer;
-    give(attachment.target, attachment.controller.signal);
+    give(attachment.target, { paneId: this.pane.get()?.id, signal: attachment.controller.signal });
   }
 
   private inkTarget(): InkTarget | undefined {
