@@ -1,0 +1,21 @@
+:host {
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* The canvas takes every touch: a stroke must not scroll, zoom or select the page. */
+.live {
+  touch-action: none;
+}
+
+[hidden] {
+  display: none;
+}

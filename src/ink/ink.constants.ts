@@ -68,3 +68,16 @@ export const DEFAULT_INK_SETTINGS: InkSettings = {
   tool: 'pen',
   width: 'medium',
 };
+
+/** The icon names the ink's controls write. */
+export const INK_ICON = {
+  clear: 'trash-2',
+  eraser: 'eraser',
+  freeze: 'snowflake',
+  highlighter: 'highlighter',
+  pen: 'pen',
+  redo: 'redo-2',
+  save: 'download',
+  undo: 'undo-2',
+  unfreeze: 'play',
+} as const;
