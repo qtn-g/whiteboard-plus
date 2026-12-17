@@ -118,6 +118,7 @@ export default defineTranslations(fr, {
       staff: 'Notenlinien',
       writing: 'Linien 1.–2. Kl.',
     },
+    geometry: 'Geometrie',
     home: 'Startseite',
     label: 'Aktionen',
     screen: 'Bildschirm',

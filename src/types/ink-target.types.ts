@@ -2,9 +2,9 @@ import type { Bus } from '@jadis/core';
 import type { BoardBackground } from '../shared.constants';
 import type { InkColor, InkFrameMode, InkSettings } from './ink.types';
 
-/** What the dock asks of the ink it drives. */
+/** What the dock asks of the ink it drives. `setSquare` shows the set square, or hides it. */
 export type InkCommand =
-  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset';
+  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'setSquare';
 
 /** What the dock shows of the ink it drives: what undo, redo and clear can do, the frame controls, and the zoom. */
 export interface InkTargetState {
@@ -18,9 +18,10 @@ export interface InkTargetState {
   readonly page?: InkPageState;
 }
 
-/** What a whiteboard's page shows the dock: its background. */
+/** What a whiteboard's page shows the dock: its background, and whether its set square lies on it. */
 export interface InkPageState {
   readonly background: BoardBackground;
+  readonly hasSetSquare: boolean;
 }
 
 /** Ink the dock can drive: the whiteboard's own surface, or the ink layer over an app. */

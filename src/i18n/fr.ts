@@ -115,6 +115,7 @@ export default defineTranslations({
       staff: 'Portée',
       writing: 'Lignes 1P–2P',
     },
+    geometry: 'Géométrie',
     home: 'Accueil',
     label: 'Actions',
     screen: 'Écran',

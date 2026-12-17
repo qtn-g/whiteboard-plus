@@ -443,14 +443,14 @@ describe('wb-dock', () => {
     const dock = await renderDock();
     expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(true);
 
-    inkTargets.attach(fakeInk({ page: { background: 'dots' } }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
 
     expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(false);
     expect(find(dock, '.background-trigger .name')?.textContent).toBe('Fond');
   });
 
   it('lists the seven backgrounds by name, rings the one chosen, and chooses another with one tap', async () => {
-    const ink = fakeInk({ page: { background: 'writing' } });
+    const ink = fakeInk({ page: { background: 'writing', hasSetSquare: false } });
     inkTargets.attach(ink.target, attachment.signal);
     const dock = await renderDock();
     const menu = find<JlPopover>(dock, '.background-picker');
@@ -484,7 +484,7 @@ describe('wb-dock', () => {
   });
 
   it('names the backgrounds in German', async () => {
-    inkTargets.attach(fakeInk({ page: { background: 'dots' } }).target, attachment.signal);
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
     const dock = await renderDock();
 
     await i18n.setLocale('de');
@@ -499,5 +499,20 @@ describe('wb-dock', () => {
       'Häuschen 1 cm',
       'Notenlinien',
     ]);
+  });
+
+  it('shows or hides the set square with "Géométrie", pressed while it shows', async () => {
+    const ink = fakeInk({ page: { background: 'dots', hasSetSquare: true } });
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    const geometry = find<HTMLButtonElement>(dock, '.geometry');
+
+    expect(geometry?.textContent).toBe('Géométrie');
+    expect(geometry?.getAttribute('aria-pressed')).toBe('true');
+    geometry?.click();
+    expect(ink.commands).toEqual(['setSquare']);
+
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+    expect(geometry?.getAttribute('aria-pressed')).toBe('false');
   });
 });

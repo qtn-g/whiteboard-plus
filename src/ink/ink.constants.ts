@@ -92,6 +92,7 @@ export const INK_ICON = {
   pen: 'pen',
   redo: 'redo-2',
   save: 'download',
+  setSquare: 'triangle-right',
   undo: 'undo-2',
   unfreeze: 'play',
   zoomIn: 'zoom-in',

@@ -1,4 +1,5 @@
 import type { Question } from './notifier.types';
+import type { SetSquareEdge } from './set-square.types';
 
 export type InkTool = 'pen' | 'highlighter' | 'eraser';
 
@@ -68,9 +69,19 @@ export interface InkTarget {
   readonly radius: number;
 }
 
-/** A stroke being drawn, or the strokes an eraser has touched so far. */
+/**
+ * A stroke being drawn, a stroke ruled along an edge of the set square (from where it started along that edge, its
+ * points `spacing` apart), or the strokes an eraser has touched so far.
+ */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }
+  | {
+      readonly kind: 'rule';
+      readonly stroke: Stroke;
+      readonly edge: SetSquareEdge;
+      readonly from: number;
+      readonly spacing: number;
+    }
   | { readonly kind: 'erase'; readonly erased: ReadonlySet<Stroke>; readonly radius: number };
 
 export interface GestureStart {
@@ -92,7 +103,7 @@ export interface InkBackground {
   readonly size: InkSize;
 }
 
-/** How a line of a page's pattern looks: a plain line, the stronger baseline of writing lines, a square's, a staff's. */
+/** How a line of a page's pattern looks: a plain line, the darker baseline of writing lines, a square's, a staff's. */
 export type PaperTone = 'line' | 'baseline' | 'square' | 'staff';
 
 /** A line of a pattern, where it falls in each repeat of it, in the ink's own units. */

@@ -52,6 +52,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     freeze: () => undefined,
     redo: () => this._refs.surface.redo(),
     save: () => undefined,
+    setSquare: () => this.toggleSetSquare(),
     undo: () => this._refs.surface.undo(),
     unfreeze: () => undefined,
     zoomIn: () => this._refs.surface.zoomStep('in'),
@@ -117,7 +118,10 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     return inkStateOf({
       frame: 'none',
       history: this._refs.surface.history(),
-      page: { background: this._board ? backgroundOf(this._board) : DEFAULT_BOARD_BACKGROUND },
+      page: {
+        background: this._board ? backgroundOf(this._board) : DEFAULT_BOARD_BACKGROUND,
+        hasSetSquare: this._refs.surface.setSquare.get() !== undefined,
+      },
       zoom: this._refs.surface.zoom(),
     });
   }
@@ -143,6 +147,15 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
 
   runInk(command: InkCommand): void {
     this._commands[command]();
+  }
+
+  /**
+   * The set square on the board, or off it. It lies over the ink, never in it: it stays where it is when another board
+   * opens in the pane, and goes with a reload.
+   */
+  private toggleSetSquare(): void {
+    this._refs.surface.toggleSetSquare();
+    inkTargets.refresh(this);
   }
 
   /** The view moved, the background with the ink: the dock shows the zoom. */

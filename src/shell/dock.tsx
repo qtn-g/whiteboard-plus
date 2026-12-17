@@ -42,15 +42,15 @@ import type { LayoutState } from '../types/layout.types';
 
 /**
  * The one floating bar at the bottom of the board, with every action within a child's reach: the ink it drives
- * (tool, colour, width, undo, redo, clear, and the whiteboard's zoom and background), then sharing the screen, the
- * split, and the way home to the apps. The colour and the width are menus that show the one chosen, the colour with the two used
- * last beside it, one tap away. It shows only what applies now: no colours for the eraser, no ink controls without
- * ink, swap and full screen once split, "share" while nothing is shared; the share's own actions are in its window.
- * Drawing on the shared screen, it says so with "Écran" at its start, offers freeze and save, and its layout buttons
- * show their icon alone.
+ * (tool, colour, width, undo, redo, clear, and the whiteboard's zoom, background and set square), then sharing the
+ * screen, the split, and the way home to the apps. The colour and the width are menus that show the one chosen, the
+ * colour with the two used last beside it, one tap away. It shows only what applies now: no colours for the eraser,
+ * no ink controls without ink, swap and full screen once split, "share" while nothing is shared; the share's own
+ * actions are in its window. Drawing on the shared screen, it says so with "Écran" at its start, offers freeze and
+ * save, and its layout buttons show their icon alone.
  *
- * The tool, colour, width and background are native toggle buttons: jl-button says nothing of being pressed, and these
- * must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
+ * The tool, colour, width, background and set square are native toggle buttons: jl-button says nothing of being
+ * pressed, and these must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
  */
 export class WbDock extends Jadis {
   static readonly selector = 'wb-dock';
@@ -90,6 +90,8 @@ export class WbDock extends Jadis {
     frame: ref<HTMLDivElement>('.frame'),
     freeze: ref<JlButton>('.freeze'),
     freezeIcon: ref<JlIcon>('.freeze jl-icon'),
+    geometry: ref<HTMLButtonElement>('.geometry'),
+    geometryName: ref<HTMLSpanElement>('.geometry .name'),
     home: ref<JlButton>('.home'),
     inkControls: ref<HTMLDivElement>('.ink-controls'),
     page: ref<HTMLDivElement>('.page'),
@@ -184,7 +186,7 @@ export class WbDock extends Jadis {
               })}
               <span class="separator" aria-hidden="true" />
             </div>
-            {/* The whiteboard's only: its page's background. */}
+            {/* The whiteboard's only: its page's background, and the set square laid on it. */}
             <div class="group page">
               <JlPopover class="picker background-picker" placement="top" onOpen={() => this.paintBackgrounds()}>
                 <button slot="trigger" class="toggle labelled-toggle background-trigger" type="button">
@@ -193,6 +195,10 @@ export class WbDock extends Jadis {
                 </button>
                 <fieldset class="background-choices">{backgrounds}</fieldset>
               </JlPopover>
+              <button class="toggle labelled-toggle geometry" type="button" onclick={() => inkTargets.run('setSquare')}>
+                <JlIcon name={INK_ICON.setSquare} size={DOCK_LABELLED_ICON_SIZE} />
+                <span class="name" />
+              </button>
             </div>
           </div>
           {/* Over a picture only: the shared screen's. */}
@@ -518,6 +524,7 @@ export class WbDock extends Jadis {
       return;
     }
     markPressed(this._backgrounds, page.background);
+    this._refs.geometry.setAttribute('aria-pressed', String(page.hasSetSquare));
   }
 
   /** The zoom, as a percentage that goes back to 100 % when tapped, between the buttons that zoom out and in. */
@@ -557,6 +564,9 @@ export class WbDock extends Jadis {
     backgroundName.textContent = name;
     backgroundTrigger.title = name;
     backgroundPicker.heading.set(i18n.t('dock.backgrounds.label'));
+    const geometry = i18n.t('dock.geometry');
+    this._refs.geometryName.textContent = geometry;
+    this._refs.geometry.title = geometry;
     backgroundChoices.setAttribute('aria-label', i18n.t('dock.backgrounds.label'));
     this._backgrounds.forEach((button, background) => {
       const text = button.querySelector('.name');

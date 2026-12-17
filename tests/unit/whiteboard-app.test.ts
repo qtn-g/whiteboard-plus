@@ -41,7 +41,7 @@ describe('wb-whiteboard-app', () => {
       canUndo: true,
       frame: 'none',
       isEmpty: false,
-      page: { background: 'dots' },
+      page: { background: 'dots', hasSetSquare: false },
       zoom: 1,
     });
     inkTargets.run('undo');

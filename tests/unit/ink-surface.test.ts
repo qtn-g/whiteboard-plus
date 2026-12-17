@@ -260,4 +260,98 @@ describe('wb-ink-surface', () => {
 
     expect(down.defaultPrevented).toBe(true);
   });
+
+  describe('with the set square on it', () => {
+    /** Level, the middle of its long edge at 300, 300: the edge runs from 20 to 580, the right angle at 300, 20. */
+    const withSetSquare = async () => {
+      const rendered = await renderSurface();
+      rendered.surface.zoomable = true;
+      rendered.surface.setSquare.set({ angle: 0, origin: [300, 300] });
+      return rendered;
+    };
+
+    it('lays it in the middle of the view, level, and takes it off', async () => {
+      const { surface } = await renderSurface();
+
+      surface.toggleSetSquare();
+      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [0, 140] });
+      surface.toggleSetSquare();
+
+      expect(surface.setSquare.get()).toBeUndefined();
+    });
+
+    it('rules a pen stroke started beside its long edge straight along it, as a normal stroke', async () => {
+      const { canvas, changes, surface } = await withSetSquare();
+      const finger = pointer(canvas);
+
+      finger.down([100, 315]);
+      finger.move([150, 340], [200, 290]);
+      finger.up([200, 290]);
+
+      const [stroke] = surface.strokes();
+      expect(changes).toHaveLength(1);
+      expect(stroke).toMatchObject({ size: 6, tool: 'pen' });
+      // Against the edge, outside it, half the pen's width off it.
+      expect(stroke?.points.every(([, y]) => y === 303)).toBe(true);
+      expect(stroke?.points[0]?.[0]).toBeCloseTo(100);
+      expect(stroke?.points.at(-1)?.[0]).toBeCloseTo(200);
+      surface.undo();
+      expect(surface.strokes()).toEqual([]);
+    });
+
+    it('slides with one finger on its body, and draws nothing, the pen chosen', async () => {
+      const { canvas, changes, surface } = await withSetSquare();
+      const finger = pointer(canvas);
+
+      finger.down([300, 200]);
+      finger.move([340, 220]);
+      finger.up([340, 220]);
+      finger.down([300, 200]);
+      finger.up([300, 200]);
+
+      expect(surface.strokes()).toEqual([]);
+      expect(changes).toEqual([]);
+      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [340, 320] });
+    });
+
+    it('turns as its handle is dragged round, landing on 45°', async () => {
+      const { canvas, surface } = await withSetSquare();
+      const finger = pointer(canvas);
+      const radians = (43 * Math.PI) / 180;
+
+      finger.down([580, 300]);
+      finger.move([300 + 280 * Math.cos(radians), 300 + 280 * Math.sin(radians)]);
+      finger.up([300, 300]);
+
+      expect(surface.setSquare.get()).toEqual({ angle: 45, origin: [300, 300] });
+      expect(surface.strokes()).toEqual([]);
+    });
+
+    it('lets the eraser erase beside it, never ruled', async () => {
+      const { canvas, surface } = await withSetSquare();
+      pointer(canvas).down([100, 315]);
+      pointer(canvas).up([100, 315]);
+      surface.settings = { color: 'black', tool: 'eraser', width: 'medium' };
+
+      pointer(canvas).down([100, 310]);
+      pointer(canvas).up([100, 310]);
+
+      expect(surface.strokes()).toEqual([]);
+    });
+
+    it('moves the view with two fingers on it, as anywhere else', async () => {
+      const { canvas, surface } = await withSetSquare();
+      const first = pointer(canvas);
+      const second = pointer(canvas, { id: 2, primary: false });
+
+      first.down([300, 200]);
+      second.down([400, 200]);
+      second.move([500, 200]);
+      second.up([500, 200]);
+      first.up([300, 200]);
+
+      expect(surface.zoom()).toBe(2);
+      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [300, 300] });
+    });
+  });
 });

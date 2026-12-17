@@ -109,6 +109,23 @@ Backgrounds, on the whiteboard only:
 - [ ] "Tableaux": each board's picture shows its background behind its ink.
 - [ ] Over the shared screen, the dock shows no "Fond".
 
+The set square, on the whiteboard only:
+
+- [ ] "Géométrie" in the dock: it shows pressed, and the set square lies in the middle of the board, level: a pale
+      triangle, its centimetres from 6 to 0 to 6 along its long edge, the protractor's arc with its ticks every 10°
+      and 30°, 60°, 90°, and the round handle on its right corner. "Géométrie" again: it goes.
+- [ ] Moving and turning the set square on the real board with one pointer: drag its body with one finger, it follows
+      the finger; drag its handle round, it turns about the middle of its long edge, its angle shows above it while it
+      turns, and it lands on 15°, 30°, 45°… when it comes near. A tap on it, the pen chosen, draws nothing.
+- [ ] Two fingers on it, if the board reports them: the view zooms and slides as anywhere else. The set square grows
+      and shrinks with the zoom; at 100 %, 1 cm on it is one square of "Carreaux 1 cm".
+- [ ] Straight lines along it: with the pen, start a stroke a finger's width from its long edge and draw roughly
+      along it: the line is straight, against the edge, from where it started to where the finger left, never past the
+      edge's ends. The same along each leg, and with the highlighter. Away from it, strokes are free as before. The
+      eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
+- [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
+      PNG; after a reload, it is gone.
+
 ## 5. Drawing over the shared screen
 
 - [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The dock starts with a black "Écran" chip, shows
