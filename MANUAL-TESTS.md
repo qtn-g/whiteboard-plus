@@ -193,20 +193,60 @@ The set square, on the whiteboard only:
 - [ ] "Deutsch": "Timer", "Stoppuhr", "Uhr", "von 10 Minuten", "Zeit abgelaufen", "Timer · 10 Min.", with no reload.
 - [ ] Close the timer's pane: nothing asks first. Open the timer again: a new countdown, not started.
 
-## 8. Languages
+## 8. PDF worksheets
+
+Have at hand: a scanned worksheet of about 10 MB (several pages, scanned at 300 dpi), a worksheet exported from Word
+or Pages, a PDF protected by a password, a PDF over 30 MB, and a photo.
+
+- [ ] "Fiches PDF" on the apps, with its page icon and "Ouvrir une fiche et écrire dessus, page par page.": one tap
+      opens it, with the big "Ouvrir une fiche PDF" button; split, it opens beside the app in use.
+- [ ] "Ouvrir une fiche PDF": the Finder's picker offers PDFs only. Pick the scanned 10 MB worksheet: it opens on its
+      first page within a few seconds, as wide as the pane, on a light grey ground. The header says its name without
+      ".pdf", "· 1 / 4" (its page and its page count) and "Enregistré sur ce Mac".
+- [ ] Drag a PDF from the Finder onto the pane, on the button or anywhere else in it, also while a worksheet shows:
+      the pane says "Déposez le PDF pour l’ouvrir", and the PDF opens. Dropped beside the pane, nothing opens in its
+      place.
+- [ ] The scanned page is sharp on the board: its small print reads from the front row, not blurred. Zoom in from
+      the dock or with two fingers: after a moment, the page is drawn sharp again at that zoom.
+- [ ] The large ‹ and › on the page's edges, one tap each, turn the pages quickly; ‹ is greyed on the first page and
+      › on the last. Each page opens as wide as the pane, from its top. The next page shows at once (drawn ahead).
+- [ ] Writing on it at the board: pen, highlighter over the printed words (they show through), eraser, colours,
+      widths, undo, redo and "Tout effacer" work on the page shown only. Write on page 2, go to page 3 and back: the
+      ink is on page 2 alone, on the same words.
+- [ ] The ink stays on the words: split the screen, drag the divider to 30 % then 70 %, zoom in and out, move the
+      window to the MacBook's screen and back. Two fingers slide the page down to its last lines.
+- [ ] "Enregistrer" in the dock: a PNG of the page shown with its ink lands in Downloads, named
+      `Whiteboard+ <date> <time>.png`, the whole page, even zoomed in.
+- [ ] Reload (Cmd-R) after writing on page 3: the same worksheet opens on page 3 with all its ink. Quit the browser
+      and open it again: the same.
+- [ ] "Fiches" in the header: the worksheets opened before, the newest first, each with its first page's picture and
+      its name. A tap opens one on the page shown last. The bin asks first, then the worksheet is gone, also after a
+      reload. Open the same file twice: two worksheets, each with its own ink.
+- [ ] Split, the worksheets in both panes: the one shown beside says "Ouverte à côté", greyed, and cannot be opened
+      twice or removed.
+- [ ] Refused, with a clear message, and nothing added to the list: the photo ("Ce fichier n’est pas un PDF."), the
+      PDF over 30 MB ("Ce PDF dépasse 30 Mo."), the PDF with a password, and a PDF cut short (a copy of a PDF with its
+      end removed).
+- [ ] Safari: the same, from opening the scanned worksheet to the reload on page 3 and "Enregistrer". Then the Wi-Fi
+      off, Safari quit and opened again: a worksheet still opens and turns its pages.
+- [ ] "Deutsch": "PDF-Arbeitsblätter", "PDF-Arbeitsblatt öffnen", "Auf diesem Mac gespeichert", "Arbeitsblätter",
+      and the refusals in German.
+
+## 9. Languages
 
 - [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. "Deutsch", then "Français": French again.
 
-## 9. Without internet
+## 10. Without internet
 
 - [ ] Open Whiteboard+ once with internet, then turn Wi-Fi off and quit the browser.
-- [ ] Open it again: it starts, in both languages, and shares the screen, draws and runs the timer as before.
+- [ ] Open it again: it starts, in both languages, and shares the screen, draws, runs the timer and opens a
+      worksheet kept before, as before.
 - [ ] Build a new version and serve it with internet back: "Nouvelle version disponible" shows and stays.
       Nothing reloads until "Mettre à jour" is tapped.
 
-## 10. A whole lesson
+## 11. A whole lesson
 
 - [ ] 45 minutes of use: switching apps, sharing, drawing, freezing, saving. Nothing slows down, nothing is lost.
