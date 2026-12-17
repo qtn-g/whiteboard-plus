@@ -35,9 +35,21 @@ macOS reports the board's touch as one mouse pointer.
 ## 3. Screen sharing
 
 - [ ] "Partager l'écran" in the dock the first time: the tip to share a window shows, then the browser's picker.
-- [ ] Share the Keynote, PowerPoint or PDF window: it shows on the left, the app in use stays on the right.
+- [ ] Share the Keynote, PowerPoint or PDF window: it shows on the left in a framed window, the app in use stays on
+      the right. The window's bar shows a red dot, the window's name (or "Fenêtre", "Écran entier", "Onglet"),
+      "En direct" under it, then "Dessiner", "Autre fenêtre" and "Arrêter"; the pane shows no header of its own.
+- [ ] While it shares, the dock has no "Partager l'écran": the window's bar stops the share.
+- [ ] "Autre fenêtre", then pick another window: the bar says "Choix d'une fenêtre…" and the picture dims while the
+      picker is open; the new window shows, and the share never stopped.
+- [ ] "Autre fenêtre", then "Annuler" in the picker: the same window shows again, with no message.
+- [ ] "Arrêter" in the bar: the share stops, the whiteboard takes the whole board, and a message says "Partage
+      arrêté" with "Partager à nouveau", which shares again.
+- [ ] Close the screen's pane another way ("Plein écran" on the other pane, "Applications"): the share stops too
+      (the browser's sharing bar goes), with the same message.
 - [ ] Share the entire screen while the board mirrors the Mac: the mirror loop shows, as the tip warned.
-- [ ] The browser's own "Stop sharing": the screen pane says the share stopped, and "Arrêter le partage" (black, with a red dot) goes away.
+- [ ] The browser's own "Stop sharing": the frame and the dot go grey, the bar says "Partage arrêté" with "Fermer",
+      and the window "Le partage est arrêté" with "Partager à nouveau". "Fermer" gives the board back to the other
+      pane.
 - [ ] macOS without the permission (System Settings → Privacy & Security → Screen & System Audio Recording, browser
       off): the help with the three steps shows. Allow it, restart the browser: sharing works.
 - [ ] Reload during a share: the screen pane shows its big share button again.
@@ -54,16 +66,21 @@ macOS reports the board's touch as one mouse pointer.
 
 ## 5. Drawing over the shared screen
 
-- [ ] "Dessiner" in the screen pane's header: the dock's tools now draw over the screen, and "Figer" and
-      "Enregistrer" show in the dock; draw around a word of the slide.
+- [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The dock starts with a black "Écran" chip, shows
+      "Figer" and "Enregistrer", and its layout buttons show their icon alone; draw around a word of the slide.
+- [ ] Tap the whiteboard: the dock draws on the board again, the chip goes, and the ink on the screen stays. Tap
+      the screen while not drawing on it: the dock keeps drawing on the board.
 - [ ] Drag the divider to 30 % then 70 %: the ink stays on the word.
 - [ ] Move the shared window between the MacBook's screen and the board: the ink stays on the word.
 - [ ] "Figer", then scroll the document: the frozen slide stays under the ink. "Reprendre": the live screen again.
 - [ ] "Enregistrer": a PNG of the slide and the ink lands in Downloads, named `Whiteboard+ <date> <time>.png`.
       In Safari too.
 - [ ] "Terminer" then "Dessiner": the ink is still there.
-- [ ] "Applications" in the dock (or "Changer" in a split pane) with ink over the screen: it asks first;
-      "Garder le dessin" keeps it.
+- [ ] "Autre fenêtre" with ink over the screen: it asks "Effacer le dessin ?" first; once another window is
+      chosen, the ink is gone. Cancelled in the picker, the ink stays.
+- [ ] "Arrêter" with ink over the screen: it asks "Arrêter le partage ?"; "Continuer le partage" keeps both,
+      "Arrêter et effacer" stops the share and says so. The same with "Applications" or "Plein écran" on the other
+      pane.
 
 ## 6. Boards are kept
 
