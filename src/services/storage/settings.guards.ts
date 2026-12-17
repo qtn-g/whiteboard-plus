@@ -1,4 +1,4 @@
-import { INK_COLOR_ORDER, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../../ink/ink.constants';
+import { DEFAULT_INK_SETTINGS, INK_COLOR_ORDER, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../../ink/ink.constants';
 import { LAYOUT_RATIO } from '../layout/layout.constants';
 
 import type { InkSettings } from '../../types/ink.types';
@@ -41,6 +41,17 @@ export const isInkSettings = (value: unknown): value is InkSettings =>
   isOneOf(INK_TOOL_ORDER, value.tool) &&
   isOneOf(INK_COLOR_ORDER, value.color) &&
   isOneOf(INK_WIDTH_ORDER, value.width);
+
+/**
+ * The ink settings as the app offers them now: a colour it no longer has (yellow and white went with the dock) gives
+ * way to the first one, and the tool and width chosen are kept. Anything else is left for the guard to refuse.
+ */
+export const withKnownInkColor = (value: unknown): unknown => {
+  if (!isRecord(value) || isOneOf(INK_COLOR_ORDER, value.color)) {
+    return value;
+  }
+  return { ...value, color: DEFAULT_INK_SETTINGS.color };
+};
 
 const isBoardOfPane = (value: unknown): value is Settings['boardOfPane'] =>
   isRecord(value) && Object.values(value).every((boardId) => typeof boardId === 'string');
