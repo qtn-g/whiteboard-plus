@@ -1,8 +1,8 @@
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
-// Blue of the app's icon and of the blue ink: the window's frame when installed.
-const THEME_COLOR = '#1d4ed8';
+// White, as the theme's paper: the window's frame when installed.
+const THEME_COLOR = '#ffffff';
 
 export default defineConfig({
   oxc: { jsx: { importSource: '@jadis/core', runtime: 'automatic' } },

@@ -1,4 +1,7 @@
+// Inter from the app's own files: the PWA starts with no network, so no font comes from the web.
+import '@fontsource-variable/inter';
 import './styles/document.css';
+import './styles/theme.css';
 import './styles/board-mode.css';
 
 import { jlTexts } from '@syware/jlib';
