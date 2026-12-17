@@ -1,3 +1,11 @@
+/*
+ * jlib's toasts at a width the board's larger text needs: at its 380 pixels, an action such as "Partager à nouveau"
+ * leaves the text a column a few words wide.
+ */
+jl-toaster {
+  --width: 480px;
+}
+
 html,
 body {
   height: 100%;

@@ -17,8 +17,11 @@
   overflow: hidden;
 }
 
-/* The focused pane of two, outlined in black over its app. */
-:host(.split.focused) .frame::after {
+/*
+ * The focused pane of two, outlined in black over its app. An app that draws its own frame, as the shared screen
+ * does, is not outlined twice.
+ */
+:host(.split.focused:not(.own-bar)) .frame::after {
   content: "";
   position: absolute;
   z-index: 3;

@@ -201,6 +201,7 @@ export class WbPane extends Jadis {
   private drawHeading(heading: PaneHeading): void {
     const { appAction, appActionIcon, header, identity, status, subject } = this._refs;
     header.hidden = heading.drawsOwnBar;
+    this.toggleClass('own-bar', heading.drawsOwnBar);
     subject.textContent = heading.subject;
     identity.classList.toggle('has-subject', heading.subject !== '');
     status.textContent = heading.status;
