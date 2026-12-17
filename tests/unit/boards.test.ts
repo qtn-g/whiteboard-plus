@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseBoard, createBoard, gridScale, numberSameNames } from '../../src/apps/whiteboard/whiteboard.rules';
+import { backgroundOf, chooseBoard, createBoard, numberSameNames } from '../../src/apps/whiteboard/whiteboard.rules';
 import { createBoardStore } from '../../src/services/boards/boards.service';
 
 import type { Board, BoardRepository, Settings, SettingsService } from '../../src/types/storage.types';
@@ -104,12 +104,18 @@ describe('createBoardStore', () => {
   });
 });
 
-describe('gridScale', () => {
-  it('zooms the grid with the ink', () => {
-    expect([gridScale(1), gridScale(2), gridScale(0.5)]).toEqual([1, 2, 0.5]);
+describe('backgroundOf', () => {
+  it('starts a new board on the dots', () => {
+    expect(backgroundOf(createBoard(1))).toBe('dots');
   });
 
-  it('leaves dots out zoomed far out, so they never crowd', () => {
-    expect([gridScale(0.4), gridScale(0.25)]).toEqual([0.8, 0.5]);
+  it('reads a board kept before boards had a background as the dots it showed', () => {
+    const { background: _none, ...old } = createBoard(1);
+
+    expect(backgroundOf(old)).toBe('dots');
+  });
+
+  it('keeps the background a board was given', () => {
+    expect(backgroundOf({ ...createBoard(1), background: 'staff' })).toBe('staff');
   });
 });

@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 
 import { i18n } from '../../src/i18n/i18n';
 import { DEFAULT_INK_SETTINGS, INK_ZOOM } from '../../src/ink/ink.constants';
+import { covers } from '../../src/services/cover/cover.service';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { layout } from '../../src/services/layout/layout.service';
@@ -13,6 +14,7 @@ import { WbDock } from '../../src/shell/dock';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
 import type { JlButton } from '@syware/jlib';
+import type { BoardBackground } from '../../src/shared.constants';
 import type { InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
@@ -46,12 +48,14 @@ const renderDock = async (): Promise<WbDock> => {
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
+  const backgrounds: BoardBackground[] = [];
   const target: InkTarget = {
     inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, zoom: undefined, ...state }),
     runInk: (command) => commands.push(command),
+    useBackground: (background) => backgrounds.push(background),
     useInkSettings: (each) => chosen.push(each),
   };
-  return { chosen, commands, target };
+  return { backgrounds, chosen, commands, target };
 };
 
 // The dock follows the app's one layout service and its one ink target: each test starts from one pane, no ink.
@@ -356,7 +360,10 @@ describe('wb-dock', () => {
 
     // The eraser hides the colours and widths; nothing is drawn, so undo, redo and clear can do nothing.
     key('ArrowRight');
+    expect(focused()).toBe(find(dock, '.cover'));
+    key('ArrowRight');
     expect(focused()).toBe(buttonOf(dock, '.share'));
+    key('ArrowLeft');
     key('ArrowLeft');
     expect(focused()).toBe(toggleNamed(dock, 'Gomme'));
     key('End');
@@ -433,5 +440,101 @@ describe('wb-dock', () => {
     press(buttonOf(dock, '.save'));
     expect(frozen.commands).toEqual(['unfreeze', 'save']);
     waiting.abort();
+  });
+
+  it('offers the page’s background only for ink that has a page, its name beside its icon', async () => {
+    inkTargets.attach(fakeInk().target, attachment.signal);
+    const dock = await renderDock();
+    expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(true);
+
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+
+    expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(false);
+    expect(find(dock, '.background-trigger .name')?.textContent).toBe('Fond');
+  });
+
+  it('lists the seven backgrounds by name, rings the one chosen, and chooses another with one tap', async () => {
+    const ink = fakeInk({ page: { background: 'writing', hasSetSquare: false } });
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    const menu = find<JlPopover>(dock, '.background-picker');
+    const hide = vi.spyOn(menu ?? new JlPopover(), 'hide');
+    const choices = [...(dock.shadowRoot?.querySelectorAll<HTMLButtonElement>('.background') ?? [])];
+
+    expect(menu?.heading.get()).toBe('Fond de page');
+    expect(choices.map((choice) => choice.textContent)).toEqual([
+      'Blanc',
+      'Points',
+      'Lignes 1P–2P',
+      'Lignes',
+      'Carreaux 5 mm',
+      'Carreaux 1 cm',
+      'Portée',
+    ]);
+    expect(choices.map((choice) => choice.getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'false',
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
+
+    choices[5]?.click();
+
+    expect(ink.backgrounds).toEqual(['squares']);
+    expect(hide).toHaveBeenCalledTimes(1);
+  });
+
+  it('names the backgrounds in German', async () => {
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+    const dock = await renderDock();
+
+    await i18n.setLocale('de');
+
+    expect(find(dock, '.background-trigger .name')?.textContent).toBe('Hintergrund');
+    expect([...(dock.shadowRoot?.querySelectorAll('.background') ?? [])].map((choice) => choice.textContent)).toEqual([
+      'Weiss',
+      'Punkte',
+      'Linien 1.–2. Kl.',
+      'Linien',
+      'Häuschen 5 mm',
+      'Häuschen 1 cm',
+      'Notenlinien',
+    ]);
+  });
+
+  it('shows or hides the set square with "Géométrie", pressed while it shows', async () => {
+    const ink = fakeInk({ page: { background: 'dots', hasSetSquare: true } });
+    inkTargets.attach(ink.target, attachment.signal);
+    const dock = await renderDock();
+    const geometry = find<HTMLButtonElement>(dock, '.geometry');
+
+    expect(geometry?.textContent).toBe('Géométrie');
+    expect(geometry?.getAttribute('aria-pressed')).toBe('true');
+    geometry?.click();
+    expect(ink.commands).toEqual(['setSquare']);
+
+    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, attachment.signal);
+    expect(geometry?.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('lays the cover over the focused pane with "Rideau", on any app but the launcher, pressed while it covers', async () => {
+    const dock = await renderDock();
+    const cover = find<HTMLButtonElement>(dock, '.cover');
+    expect(find<HTMLElement>(dock, '.cover-group')?.hidden).toBe(true);
+
+    layout.openApp(SCREEN);
+    const paneId = layout.current().focusedPaneId;
+    expect(find<HTMLElement>(dock, '.cover-group')?.hidden).toBe(false);
+    expect(cover?.textContent).toBe('Rideau');
+    cover?.click();
+
+    expect(covers.isCovered(paneId)).toBe(true);
+    expect(cover?.getAttribute('aria-pressed')).toBe('true');
+    cover?.click();
+    expect(covers.isCovered(paneId)).toBe(false);
+    expect(cover?.getAttribute('aria-pressed')).toBe('false');
   });
 });

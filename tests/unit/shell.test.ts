@@ -6,6 +6,7 @@ import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { WbWhiteboardApp } from '../../src/apps/whiteboard/whiteboard-app';
+import { covers } from '../../src/services/cover/cover.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
 import { layout } from '../../src/services/layout/layout.service';
@@ -253,6 +254,7 @@ describe('wb-shell', () => {
       canUndo: false,
       frame: 'none',
       isEmpty: true,
+      page: { background: 'dots', hasSetSquare: false },
       zoom: 1,
     });
 
@@ -430,5 +432,31 @@ describe('wb-shell', () => {
       expect(layout.current().panes.map((pane) => pane.appId)).toEqual([launcherApp.id]);
       expect(screenShare.current()).toBeUndefined();
     });
+  });
+
+  it('covers the focused pane’s content under its header, until "Rideau" again or another app', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(whiteboardApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [pane] = panesOf(shell);
+    const coverOf = (): HTMLElement | null | undefined => pane?.shadowRoot?.querySelector('wb-pane-cover');
+    const rideau = (): void => {
+      shell.shadowRoot
+        ?.querySelector<WbDock>('wb-dock')
+        ?.shadowRoot?.querySelector<HTMLButtonElement>('.cover')
+        ?.click();
+    };
+    expect(coverOf()?.hidden).toBe(true);
+
+    rideau();
+    expect(coverOf()?.hidden).toBe(false);
+    rideau();
+    expect(coverOf()?.hidden).toBe(true);
+
+    rideau();
+    layout.openApp(screenApp.id);
+    expect(coverOf()?.hidden).toBe(true);
+    expect(covers.isCovered(layout.current().focusedPaneId)).toBe(false);
   });
 });

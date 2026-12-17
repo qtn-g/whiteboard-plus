@@ -1,9 +1,10 @@
 import type { Bus } from '@jadis/core';
+import type { BoardBackground } from '../shared.constants';
 import type { InkColor, InkFrameMode, InkSettings } from './ink.types';
 
-/** What the dock asks of the ink it drives. */
+/** What the dock asks of the ink it drives. `setSquare` shows the set square, or hides it. */
 export type InkCommand =
-  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset';
+  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'setSquare';
 
 /** What the dock shows of the ink it drives: what undo, redo and clear can do, the frame controls, and the zoom. */
 export interface InkTargetState {
@@ -13,6 +14,14 @@ export interface InkTargetState {
   readonly frame: InkFrameMode;
   /** How much its view is zoomed, 1 at the ink's own size; none for ink that stays on its picture. */
   readonly zoom: number | undefined;
+  /** What its page offers beyond the ink, as the whiteboard's does; none for ink over a picture. */
+  readonly page?: InkPageState;
+}
+
+/** What a whiteboard's page shows the dock: its background, and whether its set square lies on it. */
+export interface InkPageState {
+  readonly background: BoardBackground;
+  readonly hasSetSquare: boolean;
 }
 
 /** Ink the dock can drive: the whiteboard's own surface, or the ink layer over an app. */
@@ -21,6 +30,8 @@ export interface InkTarget {
   /** The tool, colour and width its next stroke takes. */
   useInkSettings(settings: InkSettings): void;
   runInk(command: InkCommand): void;
+  /** Shows its page on another background: only ink whose state has a page takes one. */
+  useBackground?(background: BoardBackground): void;
 }
 
 /** What the dock draws: the tool, colour and width chosen, and the focused pane's ink, when it has some. */
@@ -71,6 +82,8 @@ export interface InkTargetService {
   choose(change: Partial<InkSettings>): void;
   /** Runs a command on the ink driven, if there is one. */
   run(command: InkCommand): void;
+  /** Shows the page of the ink driven on another background, if it has a page. */
+  chooseBackground(background: BoardBackground): void;
   /** Makes this ink the one the dock drives, until the signal aborts or another ink is attached. */
   attach(target: InkTarget, signal: AbortSignal): void;
   /** Offers this ink behind the others, until the signal aborts: the dock drives it once no other is attached. */

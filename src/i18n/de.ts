@@ -107,6 +107,19 @@ export default defineTranslations(fr, {
     },
   },
   dock: {
+    background: 'Hintergrund',
+    backgrounds: {
+      blank: 'Weiss',
+      dots: 'Punkte',
+      label: 'Seitenhintergrund',
+      lines: 'Linien',
+      smallSquares: 'Häuschen 5 mm',
+      squares: 'Häuschen 1 cm',
+      staff: 'Notenlinien',
+      writing: 'Linien 1.–2. Kl.',
+    },
+    cover: 'Vorhang',
+    geometry: 'Geometrie',
     home: 'Startseite',
     label: 'Aktionen',
     screen: 'Bildschirm',
@@ -163,6 +176,8 @@ export default defineTranslations(fr, {
   pane: {
     changeAppHint: 'Eine andere Anwendung in diesem Bereich öffnen',
     close: 'Diesen Bereich schliessen',
+    cover: 'Vorhang',
+    coverHint: 'Nach unten ziehen zum Aufdecken',
   },
   pwa: {
     offlineHeading: 'Offline bereit',

@@ -1,4 +1,5 @@
 import type { Question } from './notifier.types';
+import type { SetSquareEdge } from './set-square.types';
 
 export type InkTool = 'pen' | 'highlighter' | 'eraser';
 
@@ -68,9 +69,19 @@ export interface InkTarget {
   readonly radius: number;
 }
 
-/** A stroke being drawn, or the strokes an eraser has touched so far. */
+/**
+ * A stroke being drawn, a stroke ruled along an edge of the set square (from where it started along that edge, its
+ * points `spacing` apart), or the strokes an eraser has touched so far.
+ */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }
+  | {
+      readonly kind: 'rule';
+      readonly stroke: Stroke;
+      readonly edge: SetSquareEdge;
+      readonly from: number;
+      readonly spacing: number;
+    }
   | { readonly kind: 'erase'; readonly erased: ReadonlySet<Stroke>; readonly radius: number };
 
 export interface GestureStart {
@@ -90,6 +101,77 @@ export interface GestureStep {
 export interface InkBackground {
   readonly image: CanvasImageSource;
   readonly size: InkSize;
+}
+
+/** How a line of a page's pattern looks: a plain line, the darker baseline of writing lines, a square's, a staff's. */
+export type PaperTone = 'line' | 'baseline' | 'square' | 'staff';
+
+/** A line of a pattern, where it falls in each repeat of it, in the ink's own units. */
+export interface PaperLine {
+  readonly offset: number;
+  readonly tone: PaperTone;
+}
+
+/** A shaded band of a pattern, between two places in each repeat of it: the x-height of writing lines. */
+export interface PaperBand {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** Lines repeated every `period` along one direction, in the ink's own units, from the board's top left corner. */
+export interface PaperRuling {
+  readonly period: number;
+  readonly lines: readonly PaperLine[];
+  readonly bands: readonly PaperBand[];
+}
+
+/**
+ * What a page shows under its ink, in the ink's own units from its top left corner: nothing, a grid of dots `step`
+ * apart, or lines repeated down the page (`rows`) and, for squares, across it (`columns`).
+ */
+export type InkPaper =
+  | { readonly kind: 'blank' }
+  | { readonly kind: 'dots'; readonly step: number }
+  | { readonly kind: 'ruled'; readonly rows: PaperRuling; readonly columns: PaperRuling | undefined };
+
+/** A line of a pattern on the canvas: where it falls, in CSS pixels from the canvas's edge, and how it looks. */
+export interface PaperMark {
+  readonly position: number;
+  readonly tone: PaperTone;
+}
+
+/** A shaded band on the canvas, in CSS pixels from its top. */
+export interface PaperSpan {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** The dots on the canvas: the first one's place and their spacing, in CSS pixels. */
+export interface PaperDots {
+  readonly left: number;
+  readonly top: number;
+  readonly step: number;
+}
+
+/** What a pattern draws on a canvas of a given size, seen through a viewport: only what shows. */
+export interface PaperMarks {
+  readonly rows: readonly PaperMark[];
+  readonly columns: readonly PaperMark[];
+  readonly bands: readonly PaperSpan[];
+  readonly dots: PaperDots | undefined;
+}
+
+/** A page's pattern on a canvas: the canvas's size in CSS pixels, and the viewport the ink is seen through. */
+export interface PaperView {
+  readonly paper: InkPaper;
+  readonly viewport: InkViewport;
+  readonly size: InkSize;
+}
+
+/** How a tone draws: its colour, and its thickness in the canvas's own pixels, the screen's. */
+export interface PaperToneStyle {
+  readonly color: string;
+  readonly thickness: number;
 }
 
 export interface InkScene {

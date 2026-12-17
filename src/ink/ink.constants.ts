@@ -1,4 +1,15 @@
-import type { InkColor, InkSettings, InkSize, InkTool, InkWidth, StrokeShape, StrokeTool } from '../types/ink.types';
+import type {
+  InkColor,
+  InkPaper,
+  InkSettings,
+  InkSize,
+  InkTool,
+  InkWidth,
+  PaperTone,
+  PaperToneStyle,
+  StrokeShape,
+  StrokeTool,
+} from '../types/ink.types';
 
 /** Strong colours a class reads from the back of the room: the only colours on the board. */
 export const INK_COLORS: Record<InkColor, string> = {
@@ -71,6 +82,7 @@ export const DEFAULT_INK_SETTINGS: InkSettings = {
 
 /** The icon names the ink's controls write. */
 export const INK_ICON = {
+  background: 'rows-3',
   clear: 'trash-2',
   eraser: 'eraser',
   freeze: 'snowflake',
@@ -80,6 +92,7 @@ export const INK_ICON = {
   pen: 'pen',
   redo: 'redo-2',
   save: 'download',
+  setSquare: 'triangle-right',
   undo: 'undo-2',
   unfreeze: 'play',
   zoomIn: 'zoom-in',
@@ -97,3 +110,29 @@ export const THUMBNAIL_SIZE: InkSize = { height: 200, width: 320 };
 
 /** The smallest part of a board a picture shows: a few strokes in a corner stay a few strokes, not a close-up. */
 export const THUMBNAIL_MIN_EXTENT: InkSize = { height: 800, width: 1280 };
+
+/** A page with nothing under the ink: the shared screen's, and the whiteboard's "Blanc". */
+export const BLANK_PAPER: InkPaper = { kind: 'blank' };
+
+/**
+ * How each line of a page's pattern draws: light greys, and the light blue of squared paper, that the ink reads above.
+ * One pixel of the screen thick at any zoom, the baseline of writing lines two and darker.
+ */
+export const PAPER_TONES: Readonly<Record<PaperTone, PaperToneStyle>> = {
+  baseline: { color: '#8a8a88', thickness: 2 },
+  line: { color: '#c9c9c7', thickness: 1 },
+  square: { color: '#d3dce6', thickness: 1 },
+  staff: { color: '#8a8a88', thickness: 1 },
+};
+
+/** The shade of the x-height band of writing lines. */
+export const PAPER_BAND_COLOR = '#f4f4f2';
+
+/** The dots' colour, and their radius in CSS pixels at any zoom. */
+export const PAPER_DOT = { color: '#dcdcda', radius: 1.4 } as const;
+
+/** The dots no closer than half their spacing at 100 %: zoomed far out, every other dot shows, and so on. */
+export const PAPER_DOT_MIN_SCALE = 0.5;
+
+/** How much the dots' spacing grows each time dots are left out. */
+export const PAPER_DOT_SKIP = 2;

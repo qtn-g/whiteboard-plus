@@ -1,7 +1,9 @@
 import { registerIcons } from '@syware/jlib';
 import {
   ArrowLeftRight,
+  Blinds,
   ChevronDown,
+  ChevronsDown,
   ChevronUp,
   Columns2,
   Download,
@@ -22,11 +24,13 @@ import {
   Redo2,
   RefreshCw,
   RotateCcw,
+  Rows3,
   ScreenShare,
   Snowflake,
   Square,
   Timer,
   Trash2,
+  TriangleRight,
   Undo2,
   X,
   ZoomIn,
@@ -38,6 +42,7 @@ import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../apps/whiteboard/whiteboard.constants';
 import { INK_ICON } from '../ink/ink.constants';
+import { PANE_COVER_ICON } from '../shell/pane-cover.constants';
 import { SHELL_ICON } from '../shell/shell.constants';
 
 // The one module that knows where the icons come from: the rest of the app writes their names only. One group per
@@ -60,6 +65,10 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [SHELL_ICON.unsplit]: Maximize2,
   },
   {
+    [PANE_COVER_ICON.cover]: Blinds,
+    [PANE_COVER_ICON.reveal]: ChevronsDown,
+  },
+  {
     [SCREEN_BAR_ICON.changeSource]: RefreshCw,
     [SCREEN_BAR_ICON.draw]: Pencil,
     [SCREEN_BAR_ICON.stop]: Square,
@@ -78,6 +87,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [TIMER_CONTROL_ICON.start]: Play,
   },
   {
+    [INK_ICON.background]: Rows3,
     [INK_ICON.clear]: Trash2,
     [INK_ICON.eraser]: Eraser,
     [INK_ICON.freeze]: Snowflake,
@@ -86,6 +96,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [INK_ICON.pen]: Pen,
     [INK_ICON.redo]: Redo2,
     [INK_ICON.save]: Download,
+    [INK_ICON.setSquare]: TriangleRight,
     [INK_ICON.undo]: Undo2,
     [INK_ICON.unfreeze]: Play,
     [INK_ICON.zoomIn]: ZoomIn,

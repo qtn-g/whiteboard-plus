@@ -33,6 +33,8 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
     freeze: () => this.freeze(),
     redo: () => this._refs.surface.redo(),
     save: () => this.save(),
+    // The ink over a picture has no page: no set square on it.
+    setSquare: () => undefined,
     undo: () => this._refs.surface.undo(),
     unfreeze: () => this._frozen.set(undefined),
     // The ink stays on its picture: the picture does not zoom.

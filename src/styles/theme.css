@@ -61,8 +61,6 @@
   --wb-swatch-size: 32px;
   --wb-header-height: 52px;
   --wb-dot-size: 10px;
-  --wb-grid-step: 32px;
-  --wb-grid-dot: 1.4px;
   /* What the dock covers at the bottom of the board: its height and its gap to the edge. */
   --wb-dock-gap: var(--jl-space-8);
   --wb-dock-clearance: calc(var(--jl-control-md) + var(--jl-space-5) + var(--wb-dock-gap) + var(--jl-space-4));

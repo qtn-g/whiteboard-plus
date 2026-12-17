@@ -1,3 +1,4 @@
+import type { BoardBackground } from '../shared.constants';
 import type { InkColor, InkSettings, Stroke } from './ink.types';
 import type { LayoutState, PaneId } from './layout.types';
 import type { Result } from './result.types';
@@ -5,12 +6,14 @@ import type { TimerState } from './timer.types';
 
 export type BoardId = string;
 
-/** A whiteboard as it is kept on the Mac: its ink, and when it was made and last changed. */
+/** A whiteboard as it is kept on the Mac: its ink, its background, and when it was made and last changed. */
 export interface Board {
   readonly id: BoardId;
   readonly createdAt: number;
   readonly updatedAt: number;
   readonly strokes: readonly Stroke[];
+  /** What its page shows under the ink. None on a board kept before boards had one: it shows the dots. */
+  readonly background?: BoardBackground;
 }
 
 /** `unavailable`: the browser keeps nothing here, such as in a private window. `failed`: one read or write did not. */

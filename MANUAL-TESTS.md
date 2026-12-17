@@ -92,6 +92,40 @@ Zoom, on the whiteboard only:
 - [ ] Open another board from "Tableaux": it shows at 100 %, from its top left corner.
 - [ ] Over the shared screen, the dock shows no zoom, and two fingers or the trackpad move nothing.
 
+Backgrounds, on the whiteboard only:
+
+- [ ] "Fond" in the dock (its icon alone on the MacBook's screen): "Fond de page" opens with 7 pictures, four to a
+      row, each as big as a finger with its name: Blanc, Points, Lignes 1P–2P, Lignes, Carreaux 5 mm, Carreaux 1 cm,
+      Portée. The board's own is ringed in black. One tap on another: the menu closes and the board shows it.
+- [ ] Writing on the lines with a finger: "Lignes 1P–2P", then write "Le chat dort." on the board with a finger.
+      Each row has its four lines, the baseline darker, the band between the x-height and the baseline lightly
+      shaded; a child's letters fit between them, read from the back of the room, and the ink reads above the lines.
+- [ ] Lines, squares and staves stay hairlines and light grey zoomed in to 400 % and out to 25 %; they move with the
+      ink and never slide past the board's top left corner. Only the dots thin out, zoomed far out.
+- [ ] Measure a square of "Carreaux 1 cm" on the board with a ruler: write down how big it is (40 px at 100 %), to
+      tune it.
+- [ ] Undo and "Tout effacer" leave the background as it is. Reload: each board shows its own background again. A new
+      board with only a background chosen is kept. A board kept before this version shows the dots.
+- [ ] "Tableaux": each board's picture shows its background behind its ink.
+- [ ] Over the shared screen, the dock shows no "Fond".
+
+The set square, on the whiteboard only:
+
+- [ ] "Géométrie" in the dock: it shows pressed, and the set square lies in the middle of the board, level: a pale
+      triangle, its centimetres from 6 to 0 to 6 along its long edge, the protractor's arc with its ticks every 10°
+      and 30°, 60°, 90°, and the round handle on its right corner. "Géométrie" again: it goes.
+- [ ] Moving and turning the set square on the real board with one pointer: drag its body with one finger, it follows
+      the finger; drag its handle round, it turns about the middle of its long edge, its angle shows above it while it
+      turns, and it lands on 15°, 30°, 45°… when it comes near. A tap on it, the pen chosen, draws nothing.
+- [ ] Two fingers on it, if the board reports them: the view zooms and slides as anywhere else. The set square grows
+      and shrinks with the zoom; at 100 %, 1 cm on it is one square of "Carreaux 1 cm".
+- [ ] Straight lines along it: with the pen, start a stroke a finger's width from its long edge and draw roughly
+      along it: the line is straight, against the edge, from where it started to where the finger left, never past the
+      edge's ends. The same along each leg, and with the highlighter. Away from it, strokes are free as before. The
+      eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
+- [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
+      PNG; after a reload, it is gone.
+
 ## 5. Drawing over the shared screen
 
 - [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The dock starts with a black "Écran" chip, shows
@@ -108,6 +142,12 @@ Zoom, on the whiteboard only:
       chosen, the ink is gone. Cancelled in the picker, the ink stays.
 - [ ] "Arrêter" with ink over the screen: it asks "Arrêter le partage ?"; "Continuer le partage" keeps both,
       "Arrêter et effacer" stops the share and says so. The same with "Plein écran" on the other pane.
+- [ ] The cover over a shared slide: split, the whiteboard beside a shared slide, the screen's pane focused. "Rideau"
+      in the dock: it shows pressed, and an opaque sheet hides the slide under the window's bar, which stays in reach.
+      Drag its edge down with one finger: the slide shows line by line, the rest stays hidden. A tap or a stroke on
+      the sheet, drawing on the screen, does nothing. The share window, on the other screen, shows the slide whole.
+      "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its header; on
+      the apps, "Rideau" is not offered. Open another app in a covered pane, or reload: the cover is gone.
 
 ## 6. Boards are kept
 

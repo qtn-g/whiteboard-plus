@@ -104,6 +104,19 @@ export default defineTranslations({
     },
   },
   dock: {
+    background: 'Fond',
+    backgrounds: {
+      blank: 'Blanc',
+      dots: 'Points',
+      label: 'Fond de page',
+      lines: 'Lignes',
+      smallSquares: 'Carreaux 5 mm',
+      squares: 'Carreaux 1 cm',
+      staff: 'Portée',
+      writing: 'Lignes 1P–2P',
+    },
+    cover: 'Rideau',
+    geometry: 'Géométrie',
     home: 'Accueil',
     label: 'Actions',
     screen: 'Écran',
@@ -160,6 +173,8 @@ export default defineTranslations({
   pane: {
     changeAppHint: 'Ouvrir une autre application dans ce panneau',
     close: 'Fermer ce panneau',
+    cover: 'Rideau',
+    coverHint: 'Glissez vers le bas pour découvrir',
   },
   pwa: {
     offlineHeading: 'Prêt hors ligne',

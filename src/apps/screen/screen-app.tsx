@@ -11,6 +11,7 @@ import { sourceOf } from './screen-source';
 import { WbShareDialog } from './share-dialog';
 
 import type { AppContext } from '../../types/app.types';
+import type { CoverHost } from '../../types/cover.types';
 import type { InkFrameSource, InkHolder, InkLossAsker } from '../../types/ink.types';
 import type { LayoutChange } from '../../types/ink-guard.types';
 import type { Question } from '../../types/notifier.types';
@@ -22,7 +23,7 @@ import type { ScreenView } from '../../types/screen-app.types';
  * Every screen pane shows the one capture. Without one, a big button shares the screen, and says "again" once a
  * share has ended; stopped by the browser or macOS, the window goes grey and says so, with the way back.
  */
-export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder, InkLossAsker {
+export class WbScreenApp extends Jadis implements CoverHost, InkFrameSource, InkHolder, InkLossAsker {
   static readonly selector = 'wb-screen-app';
 
   appContext: AppContext | undefined = undefined;
@@ -37,6 +38,7 @@ export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder, Ink
   private readonly _isDrawing = this.useChange(false, (isDrawing) => this.drawDrawing(isDrawing), { immediate: true });
 
   private readonly _refs = this.useRefs((ref) => ({
+    bar: ref<HTMLDivElement>('.bar'),
     changeSource: ref<JlButton>('.change-source'),
     changeSourceName: ref('.change-source .name'),
     close: ref<JlButton>('.close'),
@@ -58,6 +60,17 @@ export class WbScreenApp extends Jadis implements InkFrameSource, InkHolder, Ink
   constructor() {
     super();
     this.useTranslation(i18n, () => this.writeTexts());
+  }
+
+  /**
+   * Where the cover starts over a share: under the window's own bar, which keeps its actions in reach. Without a share,
+   * the pane's header shows, and says.
+   */
+  coverTop(): number | undefined {
+    if (this._view.get() === 'idle') {
+      return undefined;
+    }
+    return this._refs.bar.getBoundingClientRect().bottom - this.getBoundingClientRect().top;
   }
 
   templateHtml(): Node {
