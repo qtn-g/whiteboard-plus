@@ -15,6 +15,9 @@ export const createInitialLayout = (): LayoutState => ({
 
 export const hasPane = (state: LayoutState, paneId: PaneId): boolean => state.panes.some((pane) => pane.id === paneId);
 
+/** Whether a pane of the layout shows the app, shown or kept past the split view's two slots. */
+export const showsApp = (state: LayoutState, appId: AppId): boolean => state.panes.some((pane) => pane.appId === appId);
+
 /** The other pane of a split, the one a "close" keeps. */
 export const findOtherPane = (state: LayoutState, paneId: PaneId): Pane | undefined =>
   state.panes.find((pane) => pane.id !== paneId);

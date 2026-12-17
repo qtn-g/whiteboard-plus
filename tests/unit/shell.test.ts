@@ -9,12 +9,14 @@ import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
 import { layout } from '../../src/services/layout/layout.service';
+import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { WbShell } from '../../src/shell/shell';
-import { flush } from './support/fake-capture';
+import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 import { pointer } from './support/pointer';
 
 import type { JlButton, JlSplitView } from '@syware/jlib';
 import type { WbInkLayer } from '../../src/ink/ink-layer';
+import type { WbDock } from '../../src/shell/dock';
 import type { WbPane } from '../../src/shell/pane';
 
 const panesOf = (shell: WbShell): WbPane[] => [
@@ -33,16 +35,34 @@ const nameOf = (button: JlButton | null | undefined): string | null | undefined 
 const appOf = (pane: WbPane | undefined): Element | null | undefined =>
   pane?.shadowRoot?.querySelector('.app')?.firstElementChild;
 
+const dockButtonOf = (shell: WbShell, selector: string): JlButton | null | undefined =>
+  shell.shadowRoot?.querySelector<WbDock>('wb-dock')?.shadowRoot?.querySelector<JlButton>(selector);
+
+/** The whiteboard on the left, the shared screen on the right, focused. */
+const shareBesideBoard = async () => {
+  layout.unsplit(layout.current().focusedPaneId);
+  layout.openApp(whiteboardApp.id);
+  layout.split(screenApp.id);
+  const shell = document.body.appendChild(new WbShell());
+  await Jadis.settled();
+  await screenShare.start();
+  const [board, screen] = layout.current().panes;
+  return { board, screen, shell };
+};
+
 // The shell follows the app's one layout service: each test sets the layout it starts from.
 describe('wb-shell', () => {
   beforeAll(() => {
     registerApps([launcherApp, whiteboardApp, screenApp]);
+    stubModalDialogs();
+    stubMediaDevices(fakeDevices(sharing));
     // jsdom draws nothing: the ink surfaces skip painting without a 2D context.
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   afterEach(() => {
     vi.restoreAllMocks();
+    screenShare.stop();
     document.body.replaceChildren();
   });
 
@@ -280,5 +300,49 @@ describe('wb-shell', () => {
     await changeApp();
     expect(ask).toHaveBeenCalledTimes(2);
     expect(layout.current().panes[0]?.appId).toBe(launcherApp.id);
+  });
+  describe('stops the share whatever closes its pane', () => {
+    it("with the pane's ×", async () => {
+      const { screen, shell } = await shareBesideBoard();
+
+      barButtonOf(paneById(shell, screen?.id), '.close')?.events.emit('press');
+      await flush();
+
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([whiteboardApp.id]);
+      expect(screenShare.current()).toBeUndefined();
+    });
+
+    it('with "Plein écran" on the other pane', async () => {
+      const { board, shell } = await shareBesideBoard();
+      layout.focus(board?.id ?? '');
+
+      dockButtonOf(shell, '.unsplit')?.events.emit('press');
+      await flush();
+
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([whiteboardApp.id]);
+      expect(screenShare.current()).toBeUndefined();
+    });
+
+    it('with "Changer" on the screen pane', async () => {
+      const { screen, shell } = await shareBesideBoard();
+
+      barButtonOf(paneById(shell, screen?.id), '.change-app')?.events.emit('press');
+      await flush();
+
+      expect(layout.current().panes[1]?.appId).toBe(launcherApp.id);
+      expect(screenShare.current()).toBeUndefined();
+    });
+
+    it('with "Applications" in the dock, the screen alone on the board', async () => {
+      const { screen, shell } = await shareBesideBoard();
+      layout.unsplit(screen?.id ?? '');
+      expect(screenShare.current()).toBeDefined();
+
+      dockButtonOf(shell, '.apps')?.events.emit('press');
+      await flush();
+
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([launcherApp.id]);
+      expect(screenShare.current()).toBeUndefined();
+    });
   });
 });

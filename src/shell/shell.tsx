@@ -4,9 +4,11 @@ import { JlSplitView } from '@syware/jlib';
 import { i18n } from '../i18n/i18n';
 import { LAYOUT_RATIO } from '../services/layout/layout.constants';
 import { layout } from '../services/layout/layout.service';
+import { screenShare } from '../services/screen-share/screen-share.service';
 import { PERCENT } from '../shared.constants';
 import { WbDock } from './dock';
 import { WbPane } from './pane';
+import { stopShareWithItsWindow } from './share-window';
 import {
   PANE_HIDDEN_SLOT,
   PANE_SLOTS,
@@ -23,8 +25,8 @@ import type { LayoutState, PaneId } from '../types/layout.types';
 /**
  * The frame of Whiteboard+: the panes, side by side in a split view, and the dock floating over their bottom. It
  * follows the layout service and keeps one `wb-pane` per pane: a swap only changes their slots, so the apps keep
- * their state. The divider is dragged from 15 % to 85 %, saying the split as it goes; a double tap puts it back in the
- * middle.
+ * their state, and the screen stays shared as long as a pane shows it. The divider is dragged from 15 % to 85 %,
+ * saying the split as it goes; a double tap puts it back in the middle.
  */
 export class WbShell extends Jadis {
   static readonly selector = 'wb-shell';
@@ -72,6 +74,7 @@ export class WbShell extends Jadis {
   onConnect(): void {
     this._layout.set(layout.current());
     this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
+    stopShareWithItsWindow({ layout, screenShare, signal: this.killSignal });
     const split = this._refs.split;
     // The split view's own drag runs first, at its divider: these read where it has put it. jl-split-view says
     // nothing while the divider moves, only once it stops: to go once it does (to be raised on jlib's issues).
