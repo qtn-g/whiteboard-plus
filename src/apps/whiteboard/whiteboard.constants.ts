@@ -9,6 +9,3 @@ export const BOARD_ICON = {
   list: 'layout-grid',
   remove: 'trash-2',
 };
-
-/** How long a board waits after the last stroke before it is written: a stroke drawn fast is written once. */
-export const BOARD_SAVE_DELAY = 400;

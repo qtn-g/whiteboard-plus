@@ -10,11 +10,18 @@ import { WbDatabase } from '../../src/services/storage/database';
 import { stubModalDialogs } from './support/fake-capture';
 import { pointer } from './support/pointer';
 
+// A toast needs browser features jsdom lacks; what the teacher is told is not what these tests check.
+vi.mock('../../src/services/settings/settings.service', async (original) => ({
+  ...(await original()),
+  warnStorageFailed: vi.fn(),
+}));
+
 import type { WbBoardList } from '../../src/apps/whiteboard/board-list';
 import type { WbInkSurface } from '../../src/ink/ink-surface';
 import type { BoardStore } from '../../src/types/boards.types';
 import type { PaneId } from '../../src/types/layout.types';
-import type { Settings, SettingsService } from '../../src/types/storage.types';
+import type { Result } from '../../src/types/result.types';
+import type { Board, Settings, SettingsService, StorageError } from '../../src/types/storage.types';
 
 const memorySettings = (): Pick<SettingsService, 'get' | 'set'> => {
   let kept: Partial<Settings> = {};
@@ -29,18 +36,36 @@ const memorySettings = (): Pick<SettingsService, 'get' | 'set'> => {
 const databases: WbDatabase[] = [];
 
 /** The boards of one Mac: a database of its own, and what the panes showed. */
-const createMac = (): BoardStore => {
+const createMac = (settings = memorySettings()): BoardStore => {
   const database = new WbDatabase(`test-${crypto.randomUUID()}`);
   databases.push(database);
-  return createBoardStore({ repository: createBoardRepository(database), settings: memorySettings() });
+  return createBoardStore({ repository: createBoardRepository(database), settings });
 };
 
-const openWhiteboard = async ({ boards, paneId }: { boards: BoardStore; paneId: PaneId }) => {
+/** A Mac whose browser keeps nothing: every read and write fails. */
+const createMacWithoutStorage = (): BoardStore => {
+  const failed = <T>(): Promise<Result<T, StorageError>> => Promise.resolve({ error: 'unavailable', ok: false });
+  return createBoardStore({
+    repository: { get: failed, ids: failed, list: failed, remove: failed, save: failed },
+    settings: memorySettings(),
+  });
+};
+
+/** A whiteboard connected without waiting for its board. */
+const connectWhiteboard = ({ boards, paneId }: { boards: BoardStore; paneId: PaneId }): WbWhiteboardApp => {
   const app = new WbWhiteboardApp();
   app.appContext = { boards, layout, paneId, screenShare };
   document.body.append(app);
+  return app;
+};
+
+const surfaceOf = (app: WbWhiteboardApp): WbInkSurface | null | undefined =>
+  app.shadowRoot?.querySelector<WbInkSurface>('wb-ink-surface');
+
+const openWhiteboard = async ({ boards, paneId }: { boards: BoardStore; paneId: PaneId }) => {
+  const app = connectWhiteboard({ boards, paneId });
   await Jadis.settled();
-  const surface = app.shadowRoot?.querySelector<WbInkSurface>('wb-ink-surface');
+  const surface = surfaceOf(app);
   const canvas = surface?.shadowRoot?.querySelector('.live');
   if (!(surface && canvas)) {
     throw new Error('The whiteboard has no surface.');
@@ -148,6 +173,71 @@ describe('wb-whiteboard-app boards', () => {
 
     await vi.waitFor(async () => expect(await keptStrokeCounts(boards)).toEqual([1]));
     await vi.waitFor(() => expect(surface.strokes()).toHaveLength(1));
+  });
+
+  it('gives two panes that load at once two boards, each the one it remembers', async () => {
+    const settings = memorySettings();
+    const boards = createMac(settings);
+    const kept = (id: string, updatedAt: number): Board => ({ createdAt: 0, id, strokes: [], updatedAt });
+    await boards.save(kept('left board', 1));
+    await boards.save(kept('right board', 2));
+    // The left pane showed a board never drawn on, so never kept; the right one, the board changed last.
+    settings.set('boardOfPane', { 'pane-1': 'never kept', 'pane-2': 'right board' });
+
+    const left = connectWhiteboard({ boards, paneId: 'pane-1' });
+    const right = connectWhiteboard({ boards, paneId: 'pane-2' });
+
+    await vi.waitFor(() => expect(boards.remembered('pane-1')).toBe('left board'));
+    expect(boards.remembered('pane-2')).toBe('right board');
+    expect(left.classList.contains('ready')).toBe(true);
+    expect(right.classList.contains('ready')).toBe(true);
+  });
+
+  it('never gives two panes that load at once, remembering nothing, the same board', async () => {
+    const boards = createMac();
+    await boards.save({ createdAt: 0, id: 'only board', strokes: [], updatedAt: 0 });
+
+    connectWhiteboard({ boards, paneId: 'pane-1' });
+    connectWhiteboard({ boards, paneId: 'pane-2' });
+
+    await vi.waitFor(() => expect(boards.takenFrom('another pane').size).toBe(2));
+    expect([boards.remembered('pane-1'), boards.remembered('pane-2')]).toContain('only board');
+    expect(boards.remembered('pane-1')).not.toBe(boards.remembered('pane-2'));
+  });
+
+  it('takes no ink until its board is read, as the board would replace it', async () => {
+    const boards = createMac();
+
+    const app = connectWhiteboard({ boards, paneId: 'pane-1' });
+
+    expect(app.classList.contains('ready')).toBe(false);
+    await vi.waitFor(() => expect(app.classList.contains('ready')).toBe(true));
+  });
+
+  it('asks before leaving when the Mac keeps nothing', async () => {
+    const boards = createMacWithoutStorage();
+    const app = connectWhiteboard({ boards, paneId: 'pane-1' });
+    await vi.waitFor(() => expect(app.classList.contains('ready')).toBe(true));
+    const canvas = surfaceOf(app)?.shadowRoot?.querySelector('.live');
+    if (!canvas) {
+      throw new Error('The whiteboard has no surface.');
+    }
+
+    expect(app.hasInk()).toBe(false);
+    pointer(canvas).down([10, 10]);
+    pointer(canvas).up([10, 10]);
+
+    expect(app.hasInk()).toBe(true);
+  });
+
+  it('writes each stroke as it ends', async () => {
+    const boards = createMac();
+    const { draw } = await openWhiteboard({ boards, paneId: 'pane-1' });
+    const save = vi.spyOn(boards, 'save');
+
+    draw([10, 10]);
+
+    expect(save).toHaveBeenCalledTimes(1);
   });
 });
 

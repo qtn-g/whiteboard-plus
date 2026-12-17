@@ -39,6 +39,10 @@ export type SettingGuards = { readonly [K in SettingKey]: (value: unknown) => va
 export interface BoardRepository {
   /** Every board, the one changed last first. */
   list(): Stored<readonly Board[]>;
+  /** The ids of every board, the one changed last first: what choosing a board needs, without reading any ink. */
+  ids(): Stored<readonly BoardId[]>;
+  /** One board, with its ink. None: it is not kept, or no longer. */
+  get(id: BoardId): Stored<Board | undefined>;
   save(board: Board): Stored<void>;
   remove(id: BoardId): Stored<void>;
 }

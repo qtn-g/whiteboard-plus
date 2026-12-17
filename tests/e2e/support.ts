@@ -65,3 +65,22 @@ export const strokeCounts = (page: Page): Promise<number[]> =>
       'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes().length : -1,
     );
   });
+
+/** The number of boards the browser keeps, read from the app's database. */
+export const keptBoardCount = (page: Page): Promise<number> =>
+  page.evaluate(
+    () =>
+      new Promise<number>((resolve, reject) => {
+        const opening = indexedDB.open('whiteboard-plus');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const counting = database.transaction('boards').objectStore('boards').count();
+          counting.onsuccess = () => {
+            resolve(counting.result);
+            database.close();
+          };
+          counting.onerror = () => reject(counting.error);
+        };
+      }),
+  );

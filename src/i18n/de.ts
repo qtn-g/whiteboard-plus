@@ -28,6 +28,7 @@ export default defineTranslations(fr, {
         heading: 'Tafeln',
         list: 'Tafeln',
         name: 'Tafel vom {date}',
+        nameNumbered: 'Tafel vom {date} ({number})',
         open: 'Öffnen',
         openElsewhere: 'Daneben geöffnet',
         openHere: 'Hier geöffnet',

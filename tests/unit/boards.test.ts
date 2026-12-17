@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseBoard, createBoard } from '../../src/apps/whiteboard/whiteboard.rules';
+import { chooseBoard, createBoard, numberSameNames } from '../../src/apps/whiteboard/whiteboard.rules';
 import { createBoardStore } from '../../src/services/boards/boards.service';
 
 import type { Board, BoardRepository, Settings, SettingsService } from '../../src/types/storage.types';
@@ -17,21 +17,48 @@ const memorySettings = (): Pick<SettingsService, 'get' | 'set'> => {
   };
 };
 
-const listedFirst = [board('recent'), board('older'), board('oldest')];
+const listedFirst = ['recent', 'older', 'oldest'];
 
 describe('chooseBoard', () => {
+  const none = new Set<string>();
+
   it('opens the board the pane showed last', () => {
-    expect(chooseBoard({ boards: listedFirst, remembered: 'older', taken: new Set() })?.id).toBe('older');
+    expect(chooseBoard({ ids: listedFirst, remembered: 'older', reserved: none, taken: none })).toBe('older');
   });
 
   it('else the one changed last, never one another pane shows', () => {
-    expect(chooseBoard({ boards: listedFirst, remembered: undefined, taken: new Set() })?.id).toBe('recent');
-    expect(chooseBoard({ boards: listedFirst, remembered: 'recent', taken: new Set(['recent']) })?.id).toBe('older');
+    expect(chooseBoard({ ids: listedFirst, remembered: undefined, reserved: none, taken: none })).toBe('recent');
+    const shown = new Set(['recent']);
+    expect(chooseBoard({ ids: listedFirst, remembered: 'recent', reserved: shown, taken: shown })).toBe('older');
+  });
+
+  it('leaves another pane the board it remembers, while that pane loads', () => {
+    const otherPaneRemembers = new Set(['recent']);
+    expect(chooseBoard({ ids: listedFirst, remembered: 'gone', reserved: otherPaneRemembers, taken: none })).toBe(
+      'older',
+    );
   });
 
   it('gives none when every board is shown elsewhere, or there is none', () => {
-    expect(chooseBoard({ boards: [board('only')], remembered: undefined, taken: new Set(['only']) })).toBeUndefined();
-    expect(chooseBoard({ boards: [], remembered: undefined, taken: new Set() })).toBeUndefined();
+    const only = new Set(['only']);
+    expect(chooseBoard({ ids: ['only'], remembered: undefined, reserved: only, taken: only })).toBeUndefined();
+    expect(chooseBoard({ ids: [], remembered: undefined, reserved: none, taken: none })).toBeUndefined();
+  });
+});
+
+describe('numberSameNames', () => {
+  it('numbers the boards that share a name, the first created 1', () => {
+    const boards = [
+      { ...board('later'), createdAt: 20 },
+      { ...board('first'), createdAt: 10 },
+      { ...board('alone'), createdAt: 90 },
+    ];
+    const nameOf = (each: Board): string => (each.createdAt < 60 ? 'same minute' : 'another minute');
+
+    expect([...numberSameNames({ boards, nameOf })]).toEqual([
+      ['first', 1],
+      ['later', 2],
+    ]);
   });
 });
 
@@ -46,6 +73,8 @@ describe('createBoard', () => {
 
 describe('createBoardStore', () => {
   const repository: BoardRepository = {
+    get: () => Promise.resolve({ ok: true, value: undefined }),
+    ids: () => Promise.resolve({ ok: true, value: [] }),
     list: () => Promise.resolve({ ok: true, value: [] }),
     remove: () => Promise.resolve({ ok: true, value: undefined }),
     save: () => Promise.resolve({ ok: true, value: undefined }),
@@ -59,8 +88,18 @@ describe('createBoardStore', () => {
 
     expect(store.remembered('pane-1')).toBe('a');
     expect([...store.takenFrom('pane-1')]).toEqual(['b']);
+    expect([...store.reservedFrom('pane-1')]).toEqual(['b']);
     store.release('pane-2');
     expect([...store.takenFrom('pane-1')]).toEqual([]);
-    expect(store.remembered('pane-2')).toBe('b');
+    expect(store.remembered('pane-2')).toBeUndefined();
+  });
+
+  it('reserves the board another pane remembers, until that pane shows it', () => {
+    const settings = memorySettings();
+    settings.set('boardOfPane', { 'pane-1': 'a', 'pane-2': 'b' });
+    const store = createBoardStore({ repository, settings });
+
+    expect([...store.reservedFrom('pane-2')]).toEqual(['a']);
+    expect([...store.takenFrom('pane-2')]).toEqual([]);
   });
 });

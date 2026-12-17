@@ -9,6 +9,9 @@ import type { BoardId } from '../../types/storage.types';
 export const createBoardStore = ({ repository, settings: kept }: BoardStoreDependencies): BoardStore => {
   const shown = new Map<PaneId, BoardId>();
 
+  const othersOf = (entries: Iterable<readonly [PaneId, BoardId]>, paneId: PaneId): readonly BoardId[] =>
+    [...entries].filter(([otherPaneId]) => otherPaneId !== paneId).map(([, boardId]) => boardId);
+
   return {
     ...repository,
     claim: ({ boardId, paneId }) => {
@@ -17,10 +20,13 @@ export const createBoardStore = ({ repository, settings: kept }: BoardStoreDepen
     },
     release: (paneId) => {
       shown.delete(paneId);
+      const { [paneId]: _released, ...others } = kept.get('boardOfPane') ?? {};
+      kept.set('boardOfPane', others);
     },
     remembered: (paneId) => kept.get('boardOfPane')?.[paneId],
-    takenFrom: (paneId) =>
-      new Set([...shown].filter(([otherPaneId]) => otherPaneId !== paneId).map(([, boardId]) => boardId)),
+    reservedFrom: (paneId) =>
+      new Set([...othersOf(shown, paneId), ...othersOf(Object.entries(kept.get('boardOfPane') ?? {}), paneId)]),
+    takenFrom: (paneId) => new Set(othersOf(shown, paneId)),
   };
 };
 

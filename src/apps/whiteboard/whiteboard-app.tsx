@@ -8,7 +8,7 @@ import { WbInkSurface } from '../../ink/ink-surface';
 import { WbInkToolbox } from '../../ink/ink-toolbox';
 import { warnStorageFailed } from '../../services/settings/settings.service';
 import { WbBoardList } from './board-list';
-import { BOARD_ICON, BOARD_SAVE_DELAY } from './whiteboard.constants';
+import { BOARD_ICON } from './whiteboard.constants';
 import { chooseBoard, createBoard } from './whiteboard.rules';
 import styles from './whiteboard-app.css?inline';
 
@@ -20,8 +20,9 @@ import type { Board, BoardId, StorageError } from '../../types/storage.types';
 registerIcons({ [BOARD_ICON.list]: LayoutGrid });
 
 /**
- * A board as big as its pane, its tools under it, kept on the Mac as it is drawn: a reload, or another app in the
- * pane, loses nothing. Its ink is in CSS pixels: a narrower pane hides, not shrinks.
+ * A board as big as its pane, its tools under it, kept on the Mac as it is drawn: each stroke is written as it ends,
+ * so a reload, or another app in the pane, loses nothing. Its ink is in CSS pixels: a narrower pane hides, not
+ * shrinks.
  */
 export class WbWhiteboardApp extends Jadis implements InkHolder {
   static readonly selector = 'wb-whiteboard-app';
@@ -37,9 +38,8 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   /** The ink as it was last written, or read: nothing to write while the surface still has it. */
   private _writtenStrokes: readonly Stroke[] = [];
 
-  private _saveTimer: ReturnType<typeof setTimeout> | undefined = undefined;
-
-  private _hasSaveFailed = false;
+  /** Whether the Mac cannot keep boards: the database did not answer, or a write failed. Leaving then loses ink. */
+  private _isStorageBroken = false;
 
   private readonly _refs = this.useRefs((ref) => ({
     boardList: ref(WbBoardList),
@@ -60,7 +60,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
       </WbInkToolbox>
     );
     linkToolbox(surface, toolbox);
-    surface.events.register('change', (history) => this.scheduleSave(history.strokes));
+    surface.events.register('change', () => this.saveNow());
     return (
       <div class="whiteboard">
         {surface}
@@ -83,7 +83,10 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
     if (!context) {
       return;
     }
-    // Leaving the page, or the pane showing another app: what is drawn is written at once.
+    // Nothing draws until the board is read: what was drawn before would be replaced by it.
+    this.toggleClass('ready', Boolean(this._board));
+    // Leaving the page, or the pane showing another app: whatever is not written yet is, at once.
+    this.on(document, 'visibilitychange', () => this.saveNow());
     this.on(window, 'pagehide', () => this.saveNow());
     this.killSignal.addEventListener('abort', () => {
       this.saveNow();
@@ -92,9 +95,9 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
     void this.openFirstBoard(context);
   }
 
-  /** Whether leaving would lose a drawing: only when the Mac could not keep it. */
+  /** Whether leaving would lose a drawing: only when the Mac cannot keep it. */
   hasInk(): boolean {
-    return this._hasSaveFailed && this._refs.surface.strokes().length > 0;
+    return this._isStorageBroken && this._refs.surface.strokes().length > 0;
   }
 
   private async openFirstBoard(context: AppContext): Promise<void> {
@@ -103,24 +106,38 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
       context.boards.claim({ boardId: board.id, paneId: context.paneId });
       return;
     }
-    const listed = await context.boards.list();
+    const ids = await context.boards.ids();
+    const keptId = chooseBoard({
+      ids: this.storedOr({ fallback: [], stored: ids }),
+      remembered: context.boards.remembered(context.paneId),
+      reserved: context.boards.reservedFrom(context.paneId),
+      taken: context.boards.takenFrom(context.paneId),
+    });
+    const kept = keptId === undefined ? undefined : await context.boards.get(keptId);
+    const keptBoard = kept ? this.storedOr({ fallback: undefined, stored: kept }) : undefined;
     if (!this.isConnected) {
       return;
     }
-    const kept = chooseBoard({
-      boards: this.boardsFrom(listed),
-      remembered: context.boards.remembered(context.paneId),
-      taken: context.boards.takenFrom(context.paneId),
-    });
-    this.show(kept ? { board: kept, isKept: true } : { board: createBoard(Date.now()), isKept: false });
+    // Another pane chose the same board while this one was reading it: choose again, among the boards left.
+    if (keptBoard && context.boards.takenFrom(context.paneId).has(keptBoard.id)) {
+      await this.openFirstBoard(context);
+      return;
+    }
+    this.show(keptBoard ? { board: keptBoard, isKept: true } : { board: createBoard(Date.now()), isKept: false });
   }
 
-  private boardsFrom(listed: Result<readonly Board[], StorageError>): readonly Board[] {
-    if (listed.ok) {
-      return listed.value;
+  /** What the database gave, or the fallback when it failed: the board goes on, in memory, and leaving asks. */
+  private storedOr<T>({ fallback, stored }: { readonly fallback: T; readonly stored: Result<T, StorageError> }): T {
+    if (stored.ok) {
+      return stored.value;
     }
+    this.noteStorageBroken();
+    return fallback;
+  }
+
+  private noteStorageBroken(): void {
+    this._isStorageBroken = true;
     warnStorageFailed();
-    return [];
   }
 
   private show({ board, isKept }: { readonly board: Board; readonly isKept: boolean }): void {
@@ -134,19 +151,10 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
     this._writtenStrokes = board.strokes;
     context.boards.claim({ boardId: board.id, paneId: context.paneId });
     this._refs.surface.load(board.strokes);
-  }
-
-  private scheduleSave(strokes: readonly Stroke[]): void {
-    if (strokes === this._writtenStrokes) {
-      return;
-    }
-    clearTimeout(this._saveTimer);
-    this._saveTimer = setTimeout(() => this.saveNow(), BOARD_SAVE_DELAY);
+    this.toggleClass('ready', true);
   }
 
   private saveNow(): void {
-    clearTimeout(this._saveTimer);
-    this._saveTimer = undefined;
     const board = this._board;
     const context = this.appContext;
     const strokes = this._refs.surface.strokes();
@@ -162,11 +170,11 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   }
 
   private afterSave(written: Result<void, StorageError>): void {
-    this._hasSaveFailed = !written.ok;
     if (written.ok) {
+      this._isStorageBroken = false;
       return;
     }
-    warnStorageFailed();
+    this.noteStorageBroken();
   }
 
   private async showBoards(): Promise<void> {
@@ -181,15 +189,15 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
       return;
     }
     this._refs.boardList.show({
-      boards: this.boardsFrom(listed),
+      boards: this.storedOr({ fallback: [], stored: listed }),
       currentId: this._board?.id,
       taken: context.boards.takenFrom(context.paneId),
     });
   }
 
   private async openBoard(boardId: BoardId): Promise<void> {
-    const listed = await this.appContext?.boards.list();
-    const board = listed?.ok ? listed.value.find((each) => each.id === boardId) : undefined;
+    const read = await this.appContext?.boards.get(boardId);
+    const board = read?.ok ? read.value : undefined;
     if (!(board && this.isConnected)) {
       return;
     }
@@ -222,8 +230,8 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
     if (this._board?.id !== boardId) {
       return;
     }
-    clearTimeout(this._saveTimer);
     this._board = undefined;
+    this.toggleClass('ready', false);
     await this.openFirstBoard(context);
   }
 

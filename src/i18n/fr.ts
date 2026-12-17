@@ -25,6 +25,7 @@ export default defineTranslations({
         heading: 'Tableaux',
         list: 'Tableaux',
         name: 'Tableau du {date}',
+        nameNumbered: 'Tableau du {date} ({number})',
         open: 'Ouvrir',
         openElsewhere: 'Ouvert à côté',
         openHere: 'Ouvert ici',

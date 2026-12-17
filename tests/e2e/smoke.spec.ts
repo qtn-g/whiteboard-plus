@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { drawStroke, fakeScreenCapture, strokeCounts } from './support';
+import { drawStroke, fakeScreenCapture, keptBoardCount, strokeCounts } from './support';
 
 test.beforeEach(async ({ page }) => {
   await fakeScreenCapture(page);
@@ -23,8 +23,8 @@ test('keeps a whiteboard drawing across a reload', async ({ page }) => {
     [700, 340],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  // The board is written shortly after the last stroke.
-  await page.waitForTimeout(800);
+  // Each stroke is written as it ends.
+  await expect.poll(() => keptBoardCount(page)).toBe(1);
 
   await page.reload();
 
@@ -43,6 +43,7 @@ test('keeps the split layout and the language across a reload', async ({ page })
 
   await expect(page.locator('wb-pane')).toHaveCount(2);
   await expect(page.getByRole('button', { name: 'Bildschirm freigeben' })).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   const [left, right] = await Promise.all([0, 1].map((index) => page.locator('wb-pane').nth(index).boundingBox()));
   expect(left && right && left.width / (left.width + right.width)).toBeCloseTo(0.7, 1);
 });
