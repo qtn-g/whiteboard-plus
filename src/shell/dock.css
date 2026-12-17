@@ -208,6 +208,12 @@ fieldset {
   background: var(--jl-surface-3);
 }
 
+/* The eraser takes no colour and no width: their menus stay where they are, greyed, the dock still under the finger. */
+.picker-trigger:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
 /* The width's line sits in a box as big as the colour's chip: the arrow beside it does not move. */
 .line-box {
   display: flex;
@@ -403,7 +409,7 @@ jl-button::part(base) {
  * its tap instead: the button sinks a little under it.
  */
 @media (hover: hover) {
-  .toggle:hover {
+  .toggle:not(:disabled):hover {
     background: var(--jl-surface-3);
   }
 

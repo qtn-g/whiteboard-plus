@@ -44,7 +44,7 @@ import type { LayoutState } from '../types/layout.types';
  * colour, width, undo, redo, clear, the whiteboard's zoom, background and set square, and freeze and save over a
  * picture. Then, on white, what acts on the focused pane and the board: the cover over a pane, sharing the screen, the
  * split, and the way home to the apps. The colour and the width are menus that show the one chosen. It shows only
- * what applies now: no colours for the eraser, no ink zone without ink, swap and full screen once split, "share"
+ * what applies now: the colour and the width greyed for the eraser, no ink zone without ink, swap and full screen once split, "share"
  * while nothing is shared; the share's own actions are in its window. Drawing on the shared screen, its layout
  * buttons show their icon alone.
  *
@@ -80,7 +80,6 @@ export class WbDock extends Jadis {
     backgroundTrigger: ref<HTMLButtonElement>('.background-trigger'),
     clear: ref<JlButton>('.clear'),
     colorPicker: ref<JlPopover>('.color-picker'),
-    colors: ref<HTMLDivElement>('.colors'),
     colorTrigger: ref<HTMLButtonElement>('.color-trigger'),
     contextChip: ref<HTMLSpanElement>('.context-chip'),
     contextIcon: ref<JlIcon>('.context-chip .app-icon'),
@@ -112,7 +111,6 @@ export class WbDock extends Jadis {
     unsplit: ref<JlButton>('.unsplit'),
     widthChoices: ref<HTMLFieldSetElement>('.width-choices'),
     widthPicker: ref<JlPopover>('.width-picker'),
-    widths: ref<HTMLDivElement>('.widths'),
     widthTrigger: ref<HTMLButtonElement>('.width-trigger'),
     zoom: ref<HTMLDivElement>('.zoom'),
     zoomIn: ref<JlButton>('.zoom-in'),
@@ -487,7 +485,7 @@ export class WbDock extends Jadis {
   }
 
   private drawInk({ settings: chosen, target }: InkDockView): void {
-    const { colors, dock, inkControls, inkZone, widths } = this._refs;
+    const { colorTrigger, dock, inkControls, inkZone, widthTrigger } = this._refs;
     const isOnScreen = target !== undefined && target.frame !== 'none';
     dock.classList.toggle('on-screen', isOnScreen);
     this.drawContext();
@@ -497,9 +495,10 @@ export class WbDock extends Jadis {
     markPressed(this._widths, chosen.width);
     dock.style.setProperty('--ink', INK_COLORS[chosen.color]);
     this.drawPickers(chosen);
-    // The eraser takes no colour and no width.
-    colors.hidden = chosen.tool === 'eraser';
-    widths.hidden = chosen.tool === 'eraser';
+    // The eraser takes no colour and no width: their menus stay in their place, greyed, so that the buttons after
+    // them do not move under the finger that goes back to the pen.
+    colorTrigger.disabled = chosen.tool === 'eraser';
+    widthTrigger.disabled = chosen.tool === 'eraser';
     // No ink at all, the launcher alone: nothing to draw with.
     inkZone.hidden = !target;
     inkControls.hidden = !target;

@@ -373,15 +373,28 @@ describe('wb-dock', () => {
     expect(thickness('.width-trigger')).toBe(`${DOCK_WIDTH_LINE.thick}px`);
   });
 
-  it('hides colours and widths for the eraser', async () => {
+  it('greys the colour and the width for the eraser, in their place, and gives them back with the pen', async () => {
     inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
+    const pickers = (): unknown[] =>
+      ['.colors', '.widths'].map((selector) => [
+        find<HTMLElement>(dock, selector)?.hidden,
+        find<HTMLButtonElement>(dock, `${selector} .picker-trigger`)?.disabled,
+      ]);
 
     toggleNamed(dock, 'Gomme')?.click();
 
     expect(toggleNamed(dock, 'Gomme')?.getAttribute('aria-pressed')).toBe('true');
-    expect(find<HTMLElement>(dock, '.colors')?.hidden).toBe(true);
-    expect(find<HTMLElement>(dock, '.widths')?.hidden).toBe(true);
+    expect(pickers()).toEqual([
+      [false, true],
+      [false, true],
+    ]);
+
+    toggleNamed(dock, 'Stylo')?.click();
+    expect(pickers()).toEqual([
+      [false, false],
+      [false, false],
+    ]);
   });
 
   it('moves the focus along its buttons with the arrows, past those hidden or that can do nothing now', async () => {
@@ -395,7 +408,7 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Gomme')?.click();
     toggleNamed(dock, 'Gomme')?.focus();
 
-    // The eraser hides the colours and widths; nothing is drawn, so undo, redo and clear can do nothing.
+    // The eraser greys the colour and the width; nothing is drawn, so undo, redo and clear can do nothing.
     key('ArrowRight');
     expect(focused()).toBe(find(dock, '.cover'));
     key('ArrowRight');
