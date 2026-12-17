@@ -193,6 +193,134 @@ describe('wb-shell', () => {
     expect(layout.current().ratio).toBe(LAYOUT_RATIO.default);
   });
 
+  describe('the divider pulled past its limit', () => {
+    const BOARD = DOMRect.fromRect({ height: 800, width: 1000, x: 0, y: 0 });
+
+    type At = readonly [number, number];
+
+    /** A finger's event as the browser sends it: from where it is, through the split view's shadow, out to the shell. */
+    const fire = (target: Element, type: string, { at: [clientX, clientY], id }: { at: At; id: number }): void => {
+      target.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, button: 0, clientX, clientY, composed: true, pointerId: id }),
+      );
+    };
+
+    /**
+     * Two panes on a board 1000 pixels wide, the left one at 70 %. jsdom has no pointer capture: the divider keeps
+     * every finger that went down on it, as a browser does.
+     */
+    const renderSplit = async () => {
+      layout.unsplit(layout.current().focusedPaneId);
+      layout.openApp(launcherApp.id);
+      layout.split(launcherApp.id);
+      layout.setRatio(0.7);
+      const shell = document.body.appendChild(new WbShell());
+      await Jadis.settled();
+      const split = shell.shadowRoot?.querySelector<JlSplitView>('jl-split-view');
+      const base = split?.shadowRoot?.querySelector('.split');
+      const divider = split?.shadowRoot?.querySelector('.divider');
+      if (!(split && base && divider)) {
+        throw new Error('no split view');
+      }
+      vi.spyOn(split, 'getBoundingClientRect').mockReturnValue(BOARD);
+      vi.spyOn(base, 'getBoundingClientRect').mockReturnValue(BOARD);
+      Object.assign(divider, {
+        hasPointerCapture: () => true,
+        releasePointerCapture: () => undefined,
+        setPointerCapture: () => undefined,
+      });
+      const finger = {
+        down: (at: At) => fire(divider, 'pointerdown', { at, id: 1 }),
+        move: (...points: readonly At[]) => {
+          points.forEach((at) => {
+            fire(divider, 'pointermove', { at, id: 1 });
+          });
+        },
+        up: (at: At) => fire(divider, 'pointerup', { at, id: 1 }),
+      };
+      return { finger, ratio: shell.shadowRoot?.querySelector<HTMLElement>('.ratio'), shell, split };
+    };
+
+    it('snaps to the right edge, says so, and closes the right pane once let go, the next split in the middle', async () => {
+      const { finger, ratio, split } = await renderSplit();
+      const [left] = layout.current().panes;
+
+      finger.down([700, 400]);
+      finger.move([900, 400], [960, 400]);
+      expect(split.getAttribute('data-pull')).toBe('end');
+      expect(split.hasAttribute('data-snapped')).toBe(true);
+      expect(ratio?.textContent).toBe('Lâcher pour fermer');
+
+      finger.up([960, 400]);
+      await Jadis.settled();
+      expect(layout.current().mode).toBe('single');
+      expect(layout.current().panes.map((pane) => pane.id)).toEqual([left?.id]);
+      expect(layout.current().ratio).toBe(LAYOUT_RATIO.default);
+      expect(split.hasAttribute('data-pull')).toBe(false);
+    });
+
+    it('closes the left pane when pulled to the left edge', async () => {
+      const { finger } = await renderSplit();
+      const [, right] = layout.current().panes;
+
+      finger.down([700, 400]);
+      finger.move([100, 400], [40, 400]);
+      finger.up([40, 400]);
+      await Jadis.settled();
+      expect(layout.current().panes.map((pane) => pane.id)).toEqual([right?.id]);
+    });
+
+    it('springs back and keeps both panes when let go before it snaps, its label under the divider', async () => {
+      const { finger, shell, split } = await renderSplit();
+
+      finger.down([700, 400]);
+      finger.move([890, 400]);
+      expect(split.getAttribute('data-pull')).toBe('end');
+      expect(split.hasAttribute('data-snapped')).toBe(false);
+      // Four points past the limit, at a resistance of 0.35: the divider, and its label, 1.4 points past 85 %.
+      const frame = shell.shadowRoot?.querySelector<HTMLElement>('.shell');
+      expect(Number.parseFloat(frame?.style.getPropertyValue('--drag-position') ?? '')).toBeCloseTo(86.4);
+
+      finger.up([890, 400]);
+      await Jadis.settled();
+      expect(layout.current().mode).toBe('split');
+      expect(split.style.getPropertyValue('--wb-pull')).toBe('');
+    });
+
+    it('is pulled by the finger on the divider only: another, drawing in a pane, closes nothing', async () => {
+      const { finger, shell, split } = await renderSplit();
+      const pane = panesOf(shell)[1];
+      if (!pane) {
+        throw new Error('no right pane');
+      }
+
+      finger.down([700, 400]);
+      fire(pane, 'pointerdown', { at: [960, 400], id: 2 });
+      fire(pane, 'pointermove', { at: [990, 400], id: 2 });
+      expect(split.hasAttribute('data-pull')).toBe(false);
+      fire(pane, 'pointerup', { at: [990, 400], id: 2 });
+      expect(layout.current().mode).toBe('split');
+
+      finger.up([700, 400]);
+      await Jadis.settled();
+      expect(layout.current().mode).toBe('split');
+    });
+
+    it('lets go of the pull when the divider loses its finger without a pointerup', async () => {
+      const { finger, split } = await renderSplit();
+      const divider = split.shadowRoot?.querySelector('.divider');
+
+      finger.down([700, 400]);
+      finger.move([960, 400]);
+      expect(split.hasAttribute('data-snapped')).toBe(true);
+      if (divider) {
+        fire(divider, 'lostpointercapture', { at: [960, 400], id: 1 });
+      }
+      expect(split.hasAttribute('data-pull')).toBe(false);
+      expect(layout.current().mode).toBe('split');
+    });
+  });
+
   it('moves the divider by 5 % with the arrow keys, and to either end with Home and End', async () => {
     layout.split();
     layout.setRatio(LAYOUT_RATIO.default);

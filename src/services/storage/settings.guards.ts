@@ -1,14 +1,8 @@
 import { MS_PER_MINUTE, TIMER_MINUTES, TIMER_MODES } from '../../apps/timer/timer.constants';
-import {
-  DEFAULT_INK_SETTINGS,
-  INK_COLOR_ORDER,
-  INK_RECENT_COLOR_COUNT,
-  INK_TOOL_ORDER,
-  INK_WIDTH_ORDER,
-} from '../../ink/ink.constants';
+import { DEFAULT_INK_SETTINGS, INK_COLOR_ORDER, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../../ink/ink.constants';
 import { LAYOUT_RATIO } from '../layout/layout.constants';
 
-import type { InkColor, InkSettings } from '../../types/ink.types';
+import type { InkSettings } from '../../types/ink.types';
 import type { LayoutState, Pane } from '../../types/layout.types';
 import type { SettingGuards, Settings } from '../../types/storage.types';
 import type { CountdownState, StopwatchState, TimerState } from '../../types/timer.types';
@@ -49,11 +43,6 @@ export const isInkSettings = (value: unknown): value is InkSettings =>
   isOneOf(INK_TOOL_ORDER, value.tool) &&
   isOneOf(INK_COLOR_ORDER, value.color) &&
   isOneOf(INK_WIDTH_ORDER, value.width);
-
-const isInkColor = (value: unknown): value is InkColor => INK_COLOR_ORDER.some((color) => color === value);
-
-export const isRecentColors = (value: unknown): value is readonly InkColor[] =>
-  Array.isArray(value) && value.length <= INK_RECENT_COLOR_COUNT && value.every(isInkColor);
 
 /**
  * The ink settings as the app offers them now: a colour it no longer has (yellow and white went with the dock) gives
@@ -139,7 +128,6 @@ export const SETTING_GUARDS: SettingGuards = {
   ink: isInkSettings,
   layout: isLayoutState,
   locale: isLocale,
-  recentColors: isRecentColors,
   timerOfPane: isTimerOfPane,
   timerSound: isTimerSound,
   worksheetOfPane: isWorksheetOfPane,

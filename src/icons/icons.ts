@@ -21,6 +21,8 @@ import {
   LayoutGrid,
   Maximize2,
   Minus,
+  PanelLeft,
+  PanelRight,
   Pause,
   Pen,
   Pencil,
@@ -49,7 +51,7 @@ import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
 import { BOARD_ICON, WHITEBOARD_ICON } from '../apps/whiteboard/whiteboard.constants';
 import { INK_ICON } from '../ink/ink.constants';
 import { PANE_COVER_ICON } from '../shell/pane-cover.constants';
-import { SHELL_ICON } from '../shell/shell.constants';
+import { DOCK_SIDE_ICON, SHELL_ICON } from '../shell/shell.constants';
 
 // The one module that knows where the icons come from: the rest of the app writes their names only. One group per
 // owner, as two owners may give one name to the same picture.
@@ -70,6 +72,10 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [SHELL_ICON.split]: Columns2,
     [SHELL_ICON.swap]: ArrowLeftRight,
     [SHELL_ICON.unsplit]: Maximize2,
+  },
+  {
+    [DOCK_SIDE_ICON.start]: PanelLeft,
+    [DOCK_SIDE_ICON.end]: PanelRight,
   },
   {
     [PANE_COVER_ICON.cover]: Blinds,

@@ -23,9 +23,6 @@ export const INK_COLORS: Record<InkColor, string> = {
 
 export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
 
-/** How many colours used last the dock shows beside its colour menu, one tap away. */
-export const INK_RECENT_COLOR_COUNT = 2;
-
 export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser'];
 
 export const INK_WIDTH_ORDER: readonly InkWidth[] = ['thin', 'medium', 'thick'];

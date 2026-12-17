@@ -1,6 +1,7 @@
 import type { Bus } from '@jadis/core';
 import type { BoardBackground } from '../shared.constants';
-import type { InkColor, InkFrameMode, InkSettings } from './ink.types';
+import type { InkFrameMode, InkSettings } from './ink.types';
+import type { PaneId } from './layout.types';
 
 /** What the dock asks of the ink it drives. `setSquare` shows the set square, or hides it. */
 export type InkCommand =
@@ -36,12 +37,14 @@ export interface InkTarget {
   useBackground?(background: BoardBackground): void;
 }
 
-/** What the dock draws: the tool, colour and width chosen, and the focused pane's ink, when it has some. */
+/**
+ * What the dock draws: the tool, colour and width chosen, and the ink it drives, when there is some, with the pane it
+ * is in: not always the focused one, as a tap on a pane with no ink leaves the dock on the other's.
+ */
 export interface InkDockView {
   readonly settings: InkSettings;
-  /** The colours used before the one chosen, the last first, that the dock shows beside its colour menu. */
-  readonly recentColors: readonly InkColor[];
   readonly target: InkTargetState | undefined;
+  readonly paneId: PaneId | undefined;
 }
 
 // A type, not an interface: a Bus's schema needs the index signature only type literals have.
@@ -54,23 +57,19 @@ export interface InkTargetDependencies {
   readonly kept: () => InkSettings | undefined;
   /** Keeps the settings chosen for the next lesson. */
   readonly keep: (settings: InkSettings) => void;
-  /** The colours used last at the last lesson. */
-  readonly keptRecentColors: () => readonly InkColor[] | undefined;
-  /** Keeps the colours used last for the next lesson. */
-  readonly keepRecentColors: (colors: readonly InkColor[]) => void;
 }
 
-/** A colour given up for another: it goes first among the recent ones. */
-export interface ColorChange {
-  readonly recent: readonly InkColor[];
-  readonly from: InkColor;
-  readonly to: InkColor;
+/** How an ink is given to the dock: until its signal aborts, and from which pane, for the dock to name it. */
+export interface InkAttachOptions {
+  readonly signal: AbortSignal;
+  readonly paneId?: PaneId;
 }
 
 /** An ink the dock may drive, until its signal aborts. */
 export interface AttachedInk {
   readonly target: InkTarget;
   readonly signal: AbortSignal;
+  readonly paneId: PaneId | undefined;
 }
 
 /**
@@ -87,9 +86,9 @@ export interface InkTargetService {
   /** Shows the page of the ink driven on another background, if it has a page. */
   chooseBackground(background: BoardBackground): void;
   /** Makes this ink the one the dock drives, until the signal aborts or another ink is attached. */
-  attach(target: InkTarget, signal: AbortSignal): void;
+  attach(target: InkTarget, options: InkAttachOptions): void;
   /** Offers this ink behind the others, until the signal aborts: the dock drives it once no other is attached. */
-  offer(target: InkTarget, signal: AbortSignal): void;
+  offer(target: InkTarget, options: InkAttachOptions): void;
   /** Says an ink's state changed: the dock shows it again if it is the one attached. */
   refresh(target: InkTarget): void;
 }

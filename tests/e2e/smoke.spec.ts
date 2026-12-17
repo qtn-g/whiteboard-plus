@@ -41,12 +41,10 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   await dock.getByRole('button', { name: 'Gomme' }).click();
   await expect(dock.getByRole('button', { name: 'Rouge' })).toBeHidden();
   await dock.getByRole('button', { name: 'Stylo' }).click();
-  // Green from the colour's menu, which closes; black, the colour given up, waits beside it.
+  // Green from the colour's menu, which closes, its button showing the colour chosen.
   await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
   await dock.getByRole('button', { exact: true, name: 'Vert' }).click();
   await expect(dock.getByRole('button', { exact: true, name: 'Vert' })).toBeHidden();
-  await dock.getByRole('button', { exact: true, name: 'Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Vert' }).click();
   await expect(dock.getByRole('button', { name: 'Couleur : Vert' })).toBeVisible();
   await drawStroke(page, [
     [300, 300],

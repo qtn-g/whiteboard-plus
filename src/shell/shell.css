@@ -41,6 +41,9 @@
 .panes::part(divider):hover {
   border-inline: 1px solid var(--jl-accent-line);
   background: var(--jl-accent-soft);
+  /* Pulled past its limit, the divider shows past it, towards the edge (see the pull, below). */
+  transform: translateX(var(--wb-pull, 0px));
+  transition: transform var(--jl-slow) var(--wb-ease-spring);
 }
 
 .panes::part(divider)::before {
@@ -72,6 +75,63 @@
   background: var(--jl-accent);
 }
 
+/* The grip grows under a finger, and a little while it is dragged: it says it can be taken. */
+.panes::part(divider)::after {
+  transition:
+    width var(--jl-fast) var(--jl-ease),
+    background-color var(--jl-fast) var(--jl-ease);
+}
+
+.panes[dragging]::part(divider)::after {
+  width: 10px;
+}
+
+@media (hover: hover) {
+  .panes::part(divider):hover::after {
+    width: 10px;
+  }
+}
+
+/*
+ * Pulled past its limit, the divider follows the finger with a resistance, then snaps to the edge with a bounce: the
+ * magnet. Let go before it snaps, it springs back. Snapped, the pane on that side greys and shrinks a little, to say it
+ * closes once let go.
+ */
+.panes[data-pull]:not([data-snapped])::part(divider) {
+  transition: transform var(--jl-fast) linear;
+}
+
+.panes[data-snapped]::part(divider) {
+  background: color-mix(in srgb, var(--jl-danger) 15%, transparent);
+}
+
+.panes[data-snapped]::part(divider)::after {
+  background: var(--jl-danger);
+}
+
+.panes::part(start),
+.panes::part(end) {
+  transition:
+    opacity var(--jl-slow) var(--jl-ease),
+    filter var(--jl-slow) var(--jl-ease),
+    transform var(--jl-slow) var(--jl-ease);
+}
+
+.panes::part(start) {
+  transform-origin: left center;
+}
+
+.panes::part(end) {
+  transform-origin: right center;
+}
+
+.panes[data-pull="start"][data-snapped]::part(start),
+.panes[data-pull="end"][data-snapped]::part(end) {
+  opacity: 0.45;
+  filter: grayscale(1);
+  transform: scale(0.96);
+}
+
 /* One pane: the start pane takes the whole width, the divider and the end pane go. */
 .panes.single::part(base) {
   grid-template-columns: minmax(0, 1fr);
@@ -98,6 +158,22 @@
   font-weight: 600;
   white-space: nowrap;
   pointer-events: none;
+  transition:
+    left var(--jl-slow) var(--wb-ease-spring),
+    background-color var(--jl-fast) var(--jl-ease);
+}
+
+/* Snapped to an edge, over the pane that closes: "Lâcher pour fermer". */
+.ratio.closing {
+  background: var(--jl-danger);
+}
+
+/* Every movement of the divider lasts jlib's durations: none, for whom movement is a trouble. */
+@media (prefers-reduced-motion: reduce) {
+  :host {
+    --jl-fast: 0s;
+    --jl-slow: 0s;
+  }
 }
 
 [hidden] {
