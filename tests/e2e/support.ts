@@ -32,6 +32,17 @@ export const fakeScreenCapture = async (page: Page): Promise<void> => {
   });
 };
 
+/** Why the screen cannot be captured in this browser, even by the stand-in; undefined when it can. */
+export const screenCaptureMissing = (page: Page): Promise<string | undefined> =>
+  page.evaluate(() => {
+    if (typeof navigator.mediaDevices?.getDisplayMedia !== 'function') {
+      return 'this browser has no navigator.mediaDevices.getDisplayMedia';
+    }
+    return typeof HTMLCanvasElement.prototype.captureStream === 'function'
+      ? undefined
+      : 'this browser has no canvas.captureStream for the stand-in';
+  });
+
 /** Draws a stroke with the board's one pointer, as macOS reports a touch. */
 export const drawStroke = async (page: Page, points: readonly (readonly [number, number])[]): Promise<void> => {
   const [first, ...rest] = points;

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { drawStroke, fakeScreenCapture, keptBoardCount, strokeCounts } from './support';
+import { drawStroke, fakeScreenCapture, keptBoardCount, screenCaptureMissing, strokeCounts } from './support';
 
 import type { Page } from '@playwright/test';
 
@@ -200,6 +200,10 @@ test('keeps the split layout and the language across a reload', async ({ page })
 });
 
 test('shares the screen beside the app in use, draws over it, freezes and saves it', async ({ page }) => {
+  // Playwright's WebKit on Linux may have no screen capture at all, where Safari on the Mac has it: the real capture,
+  // in Safari, is on the manual checklist.
+  const missing = await screenCaptureMissing(page);
+  test.skip(missing !== undefined, missing);
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await page.getByRole('button', { name: 'Partager l’écran' }).click();
   await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
@@ -223,6 +227,10 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
 });
 
 test('shares another window without stopping, then stops from the bar once the drawing may go', async ({ page }) => {
+  // Playwright's WebKit on Linux may have no screen capture at all, where Safari on the Mac has it: the real capture,
+  // in Safari, is on the manual checklist.
+  const missing = await screenCaptureMissing(page);
+  test.skip(missing !== undefined, missing);
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await page.getByRole('button', { name: 'Partager l’écran' }).click();
   await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
