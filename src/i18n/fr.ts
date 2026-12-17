@@ -16,8 +16,6 @@ export default defineTranslations({
       title: 'Écran partagé',
     },
     whiteboard: {
-      placeholderHeading: 'Tableau blanc',
-      placeholderText: 'Le dessin arrive dans une prochaine version.',
       title: 'Tableau blanc',
     },
   },
