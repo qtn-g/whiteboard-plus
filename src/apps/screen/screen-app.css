@@ -1,0 +1,35 @@
+:host {
+  display: block;
+  height: 100%;
+}
+
+.screen {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+  background: var(--jl-surface-2);
+}
+
+.video,
+.empty {
+  grid-area: 1 / 1;
+}
+
+/* The whole frame shows: a slide must not lose its edges to fill a narrow pane. */
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--jl-surface-3);
+}
+
+/* The button sits low in the pane: children and short adults cannot reach the top of a board. */
+.empty {
+  align-self: end;
+  padding-bottom: var(--jl-space-8);
+}
+
+[hidden] {
+  display: none;
+}

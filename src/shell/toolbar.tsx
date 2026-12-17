@@ -1,10 +1,13 @@
 import { Jadis } from '@jadis/core';
 import { JlButton, registerIcons } from '@syware/jlib';
-import { ArrowLeftRight, Columns2, Maximize2 } from 'lucide';
+import { ArrowLeftRight, Columns2, Maximize2, ScreenShare, ScreenShareOff } from 'lucide';
 
+import { SCREEN_APP_ID } from '../apps/screen/screen.constants';
+import { WbShareDialog } from '../apps/screen/share-dialog';
 import { i18n } from '../i18n/i18n';
 import { LAYOUT_RATIO_PRESETS } from '../services/layout/layout.constants';
 import { layout } from '../services/layout/layout.service';
+import { screenShare } from '../services/screen-share/screen-share.service';
 import { PERCENT } from '../shared.constants';
 import { PRESET_TOLERANCE, SHELL_ICON } from './shell.constants';
 import styles from './toolbar.css?inline';
@@ -12,7 +15,9 @@ import styles from './toolbar.css?inline';
 import type { LayoutMode, LayoutState } from '../types/layout.types';
 
 registerIcons({
+  [SHELL_ICON.share]: ScreenShare,
   [SHELL_ICON.split]: Columns2,
+  [SHELL_ICON.stopShare]: ScreenShareOff,
   [SHELL_ICON.swap]: ArrowLeftRight,
   [SHELL_ICON.unsplit]: Maximize2,
 });
@@ -35,7 +40,10 @@ const sharesOf = (ratio: number): { readonly start: number; readonly end: number
 
 const isPresetChosen = (preset: number, ratio: number): boolean => Math.abs(preset - ratio) < PRESET_TOLERANCE;
 
-/** The app-wide actions, along the bottom of the board: split or unsplit, the split's presets, and swap. */
+/**
+ * The app-wide actions, along the bottom of the board: share the screen and stop sharing, split or unsplit, the
+ * split's presets, and swap.
+ */
 export class WbToolbar extends Jadis {
   static readonly selector = 'wb-toolbar';
 
@@ -43,11 +51,16 @@ export class WbToolbar extends Jadis {
     immediate: true,
   });
 
+  private readonly _isSharing = this.useChange(false, (isSharing) => this.drawSharing(isSharing), { immediate: true });
+
   private readonly _presets = new Map<number, JlButton>();
 
   private readonly _refs = this.useRefs((ref) => ({
+    share: ref<JlButton>('.share'),
+    shareDialog: ref(WbShareDialog),
     splitControls: ref<HTMLDivElement>('.split-controls'),
     splitToggle: ref<JlButton>('.split-toggle'),
+    stopShare: ref<JlButton>('.stop-share'),
     swap: ref<JlButton>('.swap'),
     toolbar: ref<HTMLDivElement>('.toolbar'),
   }));
@@ -60,12 +73,25 @@ export class WbToolbar extends Jadis {
   templateHtml(): Node {
     const presets = LAYOUT_RATIO_PRESETS.map((preset) => this.createPreset(preset));
     return (
-      <div class="toolbar" role="toolbar">
-        <JlButton class="split-toggle" onPress={() => this.toggleSplit()} />
-        <div class="split-controls">
-          <div class="presets">{presets}</div>
-          <JlButton class="swap" icon={SHELL_ICON.swap} onPress={() => layout.swap()} />
+      // The dialog beside the toolbar, not in it: its buttons are not the toolbar's.
+      <div>
+        <div class="toolbar" role="toolbar">
+          <div class="share-controls">
+            <JlButton class="share" icon={SHELL_ICON.share} onPress={() => this.share()} />
+            <JlButton
+              class="stop-share"
+              icon={SHELL_ICON.stopShare}
+              onPress={() => screenShare.stop()}
+              variant="danger"
+            />
+          </div>
+          <JlButton class="split-toggle" onPress={() => this.toggleSplit()} />
+          <div class="split-controls">
+            <div class="presets">{presets}</div>
+            <JlButton class="swap" icon={SHELL_ICON.swap} onPress={() => layout.swap()} />
+          </div>
         </div>
+        <WbShareDialog />
       </div>
     );
   }
@@ -77,6 +103,18 @@ export class WbToolbar extends Jadis {
   onConnect(): void {
     this._layout.set(layout.current());
     this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
+    this._isSharing.set(Boolean(screenShare.current()));
+    this.onBus(screenShare.bus, 'started', () => this._isSharing.set(true));
+    this.onBus(screenShare.bus, 'ended', () => this._isSharing.set(false));
+  }
+
+  /** Shares the screen if it is not, then shows it beside the app in use. */
+  private share(): void {
+    this._refs.shareDialog.capture({ onShared: () => layout.showApp(SCREEN_APP_ID), service: screenShare });
+  }
+
+  private drawSharing(isSharing: boolean): void {
+    this._refs.stopShare.hidden = !isSharing;
   }
 
   private createPreset(preset: number): JlButton {
@@ -108,6 +146,8 @@ export class WbToolbar extends Jadis {
     this._refs.toolbar.setAttribute('aria-label', i18n.t('toolbar.label'));
     this._refs.splitToggle.label.set(i18n.t(SPLIT_TOGGLE_TEXT[this._layout.get().mode]));
     this._refs.swap.label.set(i18n.t('toolbar.swap'));
+    this._refs.share.label.set(i18n.t('toolbar.share'));
+    this._refs.stopShare.label.set(i18n.t('toolbar.stopShare'));
     this._presets.forEach((button, preset) => {
       button.hint.set(i18n.t('toolbar.presetHint', sharesOf(preset)));
     });
