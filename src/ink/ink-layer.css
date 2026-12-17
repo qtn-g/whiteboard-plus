@@ -1,0 +1,41 @@
+:host {
+  display: block;
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+
+:host([hidden]) {
+  display: none;
+}
+
+/* The surface covers the whole app: the ink lands where the app's picture shows, under the toolbox too. */
+.surface {
+  position: absolute;
+  inset: 0;
+}
+
+/* The frozen frame is drawn in the surface: around it, the letterbox the video has, not the screen moving on. */
+.surface.frozen {
+  background: var(--jl-surface-3);
+}
+
+.toolbox {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+/* Nothing to draw on yet: the app under the layer takes the taps, such as its "share" button. */
+:host(.idle) {
+  pointer-events: none;
+}
+
+:host(.idle) .toolbox {
+  display: none;
+}
+
+[hidden] {
+  display: none;
+}

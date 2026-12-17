@@ -2,6 +2,7 @@
 export const SHELL_ICON = {
   changeApp: 'layout-grid',
   close: 'x',
+  draw: 'pencil',
   share: 'screen-share',
   split: 'columns-2',
   stopShare: 'screen-share-off',

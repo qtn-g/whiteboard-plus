@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
 import {
   createInitialLayout,
+  discardedPanes,
   findOtherPane,
   focus,
   openApp,
@@ -230,5 +231,18 @@ describe('findOtherPane', () => {
   it('finds the pane a close keeps', () => {
     expect(findOtherPane(SPLIT, 'pane-1')?.id).toBe('pane-2');
     expect(findOtherPane(SINGLE, 'pane-1')).toBeUndefined();
+  });
+});
+
+describe('discardedPanes', () => {
+  it('names the panes closed, or showing another app', () => {
+    expect(discardedPanes(SPLIT, unsplit(SPLIT, 'pane-2'))).toEqual(['pane-1']);
+    expect(discardedPanes(SPLIT, openApp(SPLIT, { appId: LAUNCHER_APP_ID, paneId: 'pane-2' }))).toEqual(['pane-2']);
+  });
+
+  it('names none when the panes keep their apps, wherever they are', () => {
+    expect(discardedPanes(SPLIT, swap(SPLIT))).toEqual([]);
+    expect(discardedPanes(SPLIT, focus(SPLIT, 'pane-1'))).toEqual([]);
+    expect(discardedPanes(SINGLE, split(SINGLE, SCREEN))).toEqual([]);
   });
 });

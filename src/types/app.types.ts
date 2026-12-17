@@ -13,6 +13,8 @@ export interface AppContext {
 
 export interface AppManifest {
   readonly id: AppId;
+  /** Whether its pane offers "Draw": an ink layer over the app. Not over the launcher, nor over a whiteboard. */
+  readonly canAnnotate: boolean;
   readonly titleKey: AppTitleKey;
   /** A lucide icon name, registered by the app's manifest module. */
   readonly icon: string;
