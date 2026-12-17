@@ -1,8 +1,10 @@
 import { Jadis } from '@jadis/core';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { layout } from '../../src/services/layout/layout.service';
+import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { WbToolbar } from '../../src/shell/toolbar';
+import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
 import type { JlButton } from '@syware/jlib';
 
@@ -28,11 +30,17 @@ const renderToolbar = async (): Promise<WbToolbar> => {
 
 // The toolbar follows the app's one layout service: each test starts from one pane.
 describe('wb-toolbar', () => {
+  beforeAll(() => {
+    stubModalDialogs();
+    stubMediaDevices(fakeDevices(sharing));
+  });
+
   beforeEach(() => {
     layout.unsplit(layout.current().focusedPaneId);
   });
 
   afterEach(() => {
+    screenShare.stop();
     document.body.replaceChildren();
   });
 
@@ -92,5 +100,45 @@ describe('wb-toolbar', () => {
     press(buttonOf(toolbar, '.swap'));
 
     expect(layout.current().panes.map((pane) => pane.id)).toEqual(ids.toReversed());
+  });
+
+  // The first capture of this file: the tip shows only before the app's first capture.
+  it('shares the screen from one pane: the tip, then the screen on the left beside the app in use', async () => {
+    const [inUse] = layout.current().panes;
+    const toolbar = await renderToolbar();
+
+    press(buttonOf(toolbar, '.share'));
+    toolbar.shadowRoot
+      ?.querySelector('wb-share-dialog')
+      ?.shadowRoot?.querySelector<JlButton>('.confirm')
+      ?.events.emit('press');
+    await flush();
+
+    const state = layout.current();
+    expect(state.mode).toBe('split');
+    expect(state.panes.map((pane) => pane.appId)).toEqual(['screen', inUse?.appId]);
+    expect(state.focusedPaneId).toBe(state.panes[0]?.id);
+  });
+
+  it('shows the screen at once while it is shared, in the pane not focused', async () => {
+    await screenShare.start();
+    layout.split();
+    const toolbar = await renderToolbar();
+
+    press(buttonOf(toolbar, '.share'));
+
+    expect(layout.current().panes.map((pane) => pane.appId)).toEqual(['screen', 'launcher']);
+  });
+
+  it('offers "stop" only while the screen is shared, and stops it', async () => {
+    const toolbar = await renderToolbar();
+    expect(buttonOf(toolbar, '.stop-share')?.hidden).toBe(true);
+    await screenShare.start();
+    expect(buttonOf(toolbar, '.stop-share')?.hidden).toBe(false);
+
+    press(buttonOf(toolbar, '.stop-share'));
+
+    expect(screenShare.current()).toBeUndefined();
+    expect(buttonOf(toolbar, '.stop-share')?.hidden).toBe(true);
   });
 });

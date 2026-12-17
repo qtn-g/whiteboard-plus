@@ -12,6 +12,7 @@
   background: var(--jl-surface-2);
 }
 
+.share-controls,
 .split-controls,
 .presets {
   display: flex;
