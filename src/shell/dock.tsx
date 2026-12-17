@@ -145,6 +145,7 @@ export class WbDock extends Jadis {
           <span class="separator" aria-hidden="true" />
           <JlButton class="stop-share" variant="primary" onPress={() => screenShare.stop()}>
             <span class="live-dot" aria-hidden="true" />
+            <JlIcon class="stop-icon" name={SHELL_ICON.stopShare} size={DOCK_LABELLED_ICON_SIZE} />
             <span class="name" />
           </JlButton>
           <JlMenu<AppLocale>
@@ -224,9 +225,10 @@ export class WbDock extends Jadis {
     );
   }
 
+  /** A button with an icon and its name; on a narrow board, its icon alone (see the dock's styles). */
   private createLabelledButton({ className, icon, onPress }: DockButtonOptions): JlButton {
     return (
-      <JlButton class={className} variant="ghost" onPress={onPress}>
+      <JlButton class={`labelled ${className}`} variant="ghost" onPress={onPress}>
         <JlIcon name={icon} size={DOCK_LABELLED_ICON_SIZE} />
         <span class="name" />
       </JlButton>
@@ -341,13 +343,16 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.redo, i18n.t('ink.redo'));
     nameIconButton(this._refs.clear, i18n.t('ink.clear'));
     nameIconButton(this._refs.swap, i18n.t('dock.swap'));
-    nameButton(this._refs.freeze, i18n.t(this._ink.get().target?.frame === 'frozen' ? 'ink.unfreeze' : 'ink.freeze'));
-    nameButton(this._refs.save, i18n.t('ink.save'));
-    nameButton(this._refs.share, i18n.t('dock.share'));
-    nameButton(this._refs.split, i18n.t('dock.split'));
-    nameButton(this._refs.unsplit, i18n.t('dock.unsplit'));
-    nameButton(this._refs.apps, i18n.t('dock.apps'));
-    nameButton(this._refs.stopShare, i18n.t('dock.stopShare'));
+    nameIconButton(
+      this._refs.freeze,
+      i18n.t(this._ink.get().target?.frame === 'frozen' ? 'ink.unfreeze' : 'ink.freeze'),
+    );
+    nameIconButton(this._refs.save, i18n.t('ink.save'));
+    nameIconButton(this._refs.share, i18n.t('dock.share'));
+    nameIconButton(this._refs.split, i18n.t('dock.split'));
+    nameIconButton(this._refs.unsplit, i18n.t('dock.unsplit'));
+    nameIconButton(this._refs.apps, i18n.t('dock.apps'));
+    nameIconButton(this._refs.stopShare, i18n.t('dock.stopShare'));
     languageCode.textContent = LOCALE_LABEL[i18n.locale];
     nameButton(this._refs.languageButton, i18n.t('dock.languageCurrent', { name: LOCALE_NAME[i18n.locale] }));
     language.label.set(i18n.t('dock.language'));

@@ -21,6 +21,9 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] Every button works with one tap of a finger: no double tap, no long press, no hover needed.
 - [ ] The dock sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
       name, "Changer" and its close button sit in a chip at the top of the pane.
+- [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the dock stays on one row,
+      whole on the screen, its buttons showing their icon alone. A message ("Écran partagé"…) shows above the dock,
+      never over it.
 - [ ] The divider moves under a finger, between 15 % and 85 %, showing "42 / 58" while it moves. A double tap puts
       it back at 50 / 50. "Inverser les panneaux" works with one tap.
 - [ ] With a keyboard: Tab to the divider; the arrows move it by 5 %, Home and End to either end.

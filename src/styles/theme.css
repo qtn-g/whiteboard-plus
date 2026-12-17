@@ -64,4 +64,9 @@
   /* What the dock covers at the bottom of the board: its height and its gap to the edge. */
   --wb-dock-gap: var(--jl-space-8);
   --wb-dock-clearance: calc(var(--jl-control-md) + var(--jl-space-5) + var(--wb-dock-gap) + var(--jl-space-4));
+  /*
+   * jlib's toasts keep above a bar at the bottom of the window by this: the dock is one. Without it, a toast in the
+   * bottom corner covers the dock's last buttons ("Figer", "Arrêter le partage") for its five seconds.
+   */
+  --jl-shell-bottom: calc(var(--wb-dock-gap) + var(--jl-control-md) + 2 * var(--jl-space-2));
 }

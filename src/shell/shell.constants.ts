@@ -10,6 +10,8 @@ export const SHELL_ICON = {
   draw: 'pencil',
   share: 'screen-share',
   split: 'columns-2',
+  // "Stop sharing" on a narrow board, where it shows its icon alone.
+  stopShare: 'screen-share-off',
   swap: 'arrow-left-right',
   unsplit: 'maximize-2',
 } as const;

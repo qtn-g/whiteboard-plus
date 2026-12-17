@@ -9,13 +9,17 @@
   background: var(--jl-surface-2);
 }
 
-/* The dock floats over the bottom of the board, centred across both panes. */
+/*
+ * The dock floats over the bottom of the board, centred across both panes. Its element spans the board, so that the
+ * dock knows the room it has; the taps around the dock go to the panes under it.
+ */
 .dock {
   position: absolute;
   z-index: 5;
+  right: var(--wb-dock-gap);
   bottom: var(--wb-dock-gap);
-  left: 50%;
-  transform: translateX(-50%);
+  left: var(--wb-dock-gap);
+  pointer-events: none;
 }
 
 /*

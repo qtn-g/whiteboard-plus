@@ -2,6 +2,17 @@ import { expect, test } from '@playwright/test';
 
 import { drawStroke, fakeScreenCapture, keptBoardCount, strokeCounts } from './support';
 
+import type { Page } from '@playwright/test';
+
+/** The dock whole on the screen, on one row: narrower than the board, its buttons show their icon alone. */
+const expectDockOnScreen = async (page: Page): Promise<void> => {
+  const box = await page.getByRole('toolbar', { name: 'Actions' }).boundingBox();
+  const button = await page.locator('wb-dock .undo').boundingBox();
+  const width = page.viewportSize()?.width ?? 0;
+  expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
+  expect(box && button && box.height < 2 * button.height).toBe(true);
+};
+
 test.beforeEach(async ({ page }) => {
   await fakeScreenCapture(page);
   await page.goto('/');
@@ -24,6 +35,7 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeVisible();
   const dock = page.getByRole('toolbar', { name: 'Actions' });
   await expect(dock.getByRole('button', { name: 'Stylo' })).toHaveAttribute('aria-pressed', 'true');
+  await expectDockOnScreen(page);
 
   await dock.getByRole('button', { name: 'Gomme' }).click();
   await expect(dock.getByRole('button', { name: 'Rouge' })).toBeHidden();
@@ -109,6 +121,8 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
   }
   const middle: readonly [number, number] = [layer.x + layer.width / 2, layer.y + layer.height / 3];
   await drawStroke(page, [middle, [middle[0] + 120, middle[1] + 40]]);
+  // The dock at its widest: split, sharing, drawing over the screen.
+  await expectDockOnScreen(page);
   await page.getByRole('button', { name: 'Figer' }).click();
   await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
   const download = page.waitForEvent('download');

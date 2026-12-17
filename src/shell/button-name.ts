@@ -12,7 +12,7 @@ export const nameButton = (button: JlButton, name: string): void => {
   text.textContent = name;
 };
 
-/** An icon button's name, read by screen readers, and its tooltip. */
+/** The name of a button that shows, or may show, its icon alone: read by screen readers, and its tooltip. */
 export const nameIconButton = (button: JlButton, name: string): void => {
   nameButton(button, name);
   button.hint.set(name);

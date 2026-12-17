@@ -1,9 +1,18 @@
+/* As wide as the board, the dock centred in it: it measures the room it has (see the end of this file). */
 :host {
-  display: block;
+  display: flex;
+  justify-content: center;
+  container-type: inline-size;
 }
 
 .frame-of-dock {
   display: contents;
+}
+
+/* The element is as wide as the board: only the dock and its dialog take taps. */
+.dock,
+wb-share-dialog {
+  pointer-events: auto;
 }
 
 /* White, a hairline and a soft shadow: the one thing that floats over the board. */
@@ -19,6 +28,10 @@
   background: var(--jl-surface);
   box-shadow: var(--jl-shadow-lg);
   white-space: nowrap;
+  /* The last resort, on a window too narrow for one row even at its smallest: two rows, never off the screen. */
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
 }
 
 /* The exclusive choices are fieldsets, each named for screen readers. */
@@ -145,7 +158,11 @@ jl-button[variant="ghost"]::part(base):hover {
   padding: 0;
 }
 
-/* Black, with a red dot: the screen is shared, as long as this shows. */
+/* Black, with a red dot: the screen is shared, as long as this shows. Its icon shows on a narrow board only. */
+.stop-icon {
+  display: none;
+}
+
 .live-dot {
   width: var(--wb-dot-size);
   height: var(--wb-dot-size);
@@ -167,6 +184,86 @@ jl-button[variant="ghost"]::part(base):hover {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/*
+ * The dock in the room it has, measured with every name in French and German. On the board, at 1920 pixels, it shows
+ * them all: 1823 pixels at its widest (split, sharing, drawing over the screen). Narrower, as on a MacBook's own
+ * screen, the buttons with a name show their icon alone, the name still read and shown as a tooltip; narrower still,
+ * every button takes a finger's 48 pixels, the least the board's touch needs, then "stop sharing" its icon alone.
+ * Too narrow even then, the dock takes two rows. The widths are written out: a container query takes no variable.
+ */
+@container (max-width: 1830px) {
+  .labelled .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .labelled::part(base) {
+    width: var(--jl-control-md);
+    padding: 0;
+  }
+}
+
+@container (max-width: 1400px) {
+  .toggle,
+  .swatch {
+    height: var(--jl-control-sm);
+  }
+
+  .toggle {
+    width: var(--jl-control-sm);
+  }
+
+  .width {
+    width: var(--jl-control-sm);
+  }
+
+  .separator {
+    margin: 0 var(--jl-space-1);
+  }
+
+  jl-button::part(base) {
+    height: var(--jl-control-sm);
+  }
+
+  .icon-button::part(base),
+  .labelled::part(base) {
+    width: var(--jl-control-sm);
+  }
+
+  .language-button::part(base) {
+    min-width: var(--jl-control-sm);
+  }
+
+  .dock {
+    min-height: calc(var(--jl-control-sm) + var(--jl-space-2));
+  }
+}
+
+/* Narrower than a MacBook's 1440 pixels, "stop sharing" too: still black, so still the one to stop the share. */
+@container (max-width: 1350px) {
+  .stop-share::part(base) {
+    width: var(--jl-control-sm);
+    padding: 0;
+  }
+
+  /* The red dot stays in the pane's header. */
+  .stop-share .live-dot,
+  .stop-share .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .stop-share .stop-icon {
+    display: block;
+  }
 }
 
 [hidden] {
