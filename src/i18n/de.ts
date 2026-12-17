@@ -9,6 +9,43 @@ export default defineTranslations(fr, {
       description: 'Tippen Sie auf eine Anwendung, um sie in diesem Bereich zu öffnen.',
       title: 'Anwendungen',
     },
+    pdf: {
+      description: 'Ein Arbeitsblatt öffnen und darauf schreiben, Seite für Seite.',
+      drop: 'PDF loslassen, um es zu öffnen',
+      heading: '{name} · {page} / {count}',
+      list: {
+        action: 'Arbeitsblätter',
+        changed: 'Geändert am {date}',
+        heading: 'Geöffnete Arbeitsblätter',
+        openElsewhere: 'Daneben geöffnet',
+        remove: 'Löschen',
+        removeCancel: 'Behalten',
+        removeConfirm: 'Arbeitsblatt löschen',
+        removeHeading: 'Dieses Arbeitsblatt löschen?',
+        removeNamed: '„{name}“ löschen',
+        removeText:
+          'Es wird mit allem, was darauf geschrieben ist, von diesem Mac gelöscht. Das kann nicht rückgängig gemacht werden.',
+      },
+      next: 'Nächste Seite',
+      notSaved: 'Nicht auf diesem Mac gespeichert',
+      open: 'PDF-Arbeitsblatt öffnen',
+      openHint: 'oder ein PDF aus dem Finder auf diesen Bereich ziehen',
+      previous: 'Vorherige Seite',
+      refused: {
+        damaged: 'Dieses PDF ist beschädigt: Es kann nicht gelesen werden.',
+        heading: 'Arbeitsblatt nicht geöffnet',
+        locked:
+          'Dieses PDF ist mit einem Passwort geschützt. Speichern Sie es ohne Passwort und öffnen Sie es dann hier.',
+        notKept:
+          'Dieser Browser speichert keine Arbeitsblätter auf diesem Mac. Öffnen Sie Whiteboard+ nicht im privaten Fenster.',
+        notLoaded:
+          'Der PDF-Leser wurde nicht geladen. Laden Sie die Seite neu (Cmd-R) und öffnen Sie das Arbeitsblatt erneut.',
+        notPdf: 'Diese Datei ist kein PDF. Wählen Sie ein Arbeitsblatt als PDF.',
+        tooLarge: 'Dieses PDF ist grösser als {limit} MB. Wählen Sie eine kleinere Datei.',
+      },
+      saved: 'Auf diesem Mac gespeichert',
+      title: 'PDF-Arbeitsblätter',
+    },
     screen: {
       bar: {
         changeSource: 'Anderes Fenster',

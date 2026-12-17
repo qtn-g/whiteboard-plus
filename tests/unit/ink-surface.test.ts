@@ -233,6 +233,27 @@ describe('wb-ink-surface', () => {
     vi.unstubAllGlobals();
   });
 
+  it('fits a page to its width within its margins, and keeps its ink in the page’s units at any width', async () => {
+    const { canvas, surface } = await renderSurface();
+    surface.pageMargin = { side: 24, top: 96 };
+    const page = { height: 842, width: 595 };
+    const widen = (width: number): void => {
+      Object.defineProperty(surface, 'clientWidth', { configurable: true, value: width });
+      Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 700 });
+      surface.content.set({ ...page });
+    };
+
+    widen(24 + 595 * 2 + 24);
+    expect(surface.fittedScale()).toBe(2);
+    pointer(canvas).down([24 + 200, 96 + 100]);
+    pointer(canvas).up([24 + 200, 96 + 100]);
+    widen(24 + 595 + 24);
+    pointer(canvas).down([24 + 100, 96 + 50]);
+    pointer(canvas).up([24 + 100, 96 + 50]);
+
+    expect(surface.strokes().map((stroke) => stroke.points)).toEqual([[[100, 50]], [[100, 50]]]);
+  });
+
   it('scales the whole history, a stroke kept by several steps staying one stroke', async () => {
     const { canvas, surface } = await renderSurface();
     pointer(canvas).down([10, 20]);

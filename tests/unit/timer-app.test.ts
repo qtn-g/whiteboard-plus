@@ -8,6 +8,7 @@ import { boards } from '../../src/services/boards/boards.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { settings } from '../../src/services/settings/settings.service';
+import { worksheets } from '../../src/services/worksheets/worksheets.service';
 
 import type { JlButton, JlSwitch } from '@syware/jlib';
 import type { PaneHeading } from '../../src/types/app.types';
@@ -37,6 +38,7 @@ const render = async (): Promise<Rendered> => {
     paneId: PANE_ID,
     screenShare,
     showHeading: (heading) => headings.push(heading),
+    worksheets,
   };
   document.body.append(app);
   // Jadis connects in a timeout, which the clock below fakes.

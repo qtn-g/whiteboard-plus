@@ -214,7 +214,7 @@ export class WbDock extends Jadis {
             </button>
             <span class="separator" aria-hidden="true" />
           </div>
-          {/* Over a picture only: the shared screen's. */}
+          {/* Over a picture, the shared screen's; "save" also for a worksheet's page. */}
           <div class="group frame">
             {this.createLabelledButton({
               className: 'freeze',
@@ -514,7 +514,9 @@ export class WbDock extends Jadis {
     widths.hidden = chosen.tool === 'eraser';
     // No ink at all, the launcher alone: nothing to draw with.
     inkControls.hidden = !target;
-    this._refs.frame.hidden = !isOnScreen;
+    // Saving: over a picture, the shared screen's, or for ink that saves its page, a worksheet's.
+    this._refs.frame.hidden = !(isOnScreen || target?.canSave);
+    this._refs.freeze.hidden = !isOnScreen;
     if (!target) {
       return;
     }
@@ -575,7 +577,7 @@ export class WbDock extends Jadis {
     }).format(zoom);
   }
 
-  /** Freeze and save, over a picture only: the shared screen's. */
+  /** Freeze and save, over a picture: the shared screen's. A worksheet's page has save alone, its mode `none`. */
   private drawFrame(mode: InkFrameMode): void {
     const { freeze, freezeIcon, save } = this._refs;
     freezeIcon.name.set(mode === 'frozen' ? INK_ICON.unfreeze : INK_ICON.freeze);

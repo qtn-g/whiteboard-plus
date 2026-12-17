@@ -7,6 +7,7 @@ import { boards } from '../../src/services/boards/boards.service';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { createScreenShareService, screenShare } from '../../src/services/screen-share/screen-share.service';
+import { worksheets } from '../../src/services/worksheets/worksheets.service';
 import { FakeStream, fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 import { pointer } from './support/pointer';
 
@@ -35,6 +36,7 @@ const renderScreen = async (service: ScreenShareService = screenShare) => {
     paneId,
     screenShare: service,
     showHeading: (heading) => headings.push(heading),
+    worksheets,
   };
   document.body.append(app);
   await Jadis.settled();

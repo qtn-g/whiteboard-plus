@@ -11,6 +11,7 @@ import { inkTargets } from '../services/ink-target/ink-target.service';
 import { closePane, openApp } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
+import { worksheets } from '../services/worksheets/worksheets.service';
 import { LAUNCHER_APP_ID } from '../shared.constants';
 import { nameButton, nameIconButton } from './button-name';
 import styles from './pane.css?inline';
@@ -195,6 +196,7 @@ export class WbPane extends Jadis {
         }
         this._heading.set(heading);
       },
+      worksheets,
     });
     host.replaceChildren(this._appElement);
     this.drawInkTarget();

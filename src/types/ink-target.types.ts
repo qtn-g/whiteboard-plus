@@ -16,6 +16,8 @@ export interface InkTargetState {
   readonly zoom: number | undefined;
   /** What its page offers beyond the ink, as the whiteboard's does; none for ink over a picture. */
   readonly page?: InkPageState;
+  /** Whether it saves its picture and its ink with no frame to freeze, as a worksheet's page does. */
+  readonly canSave?: boolean;
 }
 
 /** What a whiteboard's page shows the dock: its background, and whether its set square lies on it. */

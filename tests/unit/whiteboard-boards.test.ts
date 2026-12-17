@@ -8,6 +8,7 @@ import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { createBoardRepository } from '../../src/services/storage/board.repository';
 import { WbDatabase } from '../../src/services/storage/database';
+import { worksheets } from '../../src/services/worksheets/worksheets.service';
 import { stubModalDialogs } from './support/fake-capture';
 import { pointer } from './support/pointer';
 
@@ -66,6 +67,7 @@ const connectWhiteboard = ({ boards, paneId }: { boards: BoardStore; paneId: Pan
     paneId,
     screenShare,
     showHeading: (heading) => headings.push(heading),
+    worksheets,
   };
   document.body.append(app);
   return app;
