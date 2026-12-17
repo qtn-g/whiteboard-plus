@@ -1,22 +1,19 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { Jadis } from '@jadis/core';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { NOTIFIER_UNTIL_CLOSED } from '../../src/services/notifier/notifier.constants';
 import { notifier } from '../../src/services/notifier/notifier.service';
+import { stubModalDialogs } from './support/fake-capture';
 
-import type { confirmDialog, toast } from '@syware/jlib';
+import type { JlButton, JlDialog, toast } from '@syware/jlib';
+import type { Question } from '../../src/types/notifier.types';
 
 type ToastOptions = Parameters<typeof toast>[0];
-type ConfirmOptions = Parameters<typeof confirmDialog>[0];
 
 const toasts: ToastOptions[] = [];
-const questions: ConfirmOptions[] = [];
 
 vi.mock('@syware/jlib', async (original) => ({
   ...(await original()),
-  confirmDialog: (options: ConfirmOptions) => {
-    questions.push(options);
-    return Promise.resolve(true);
-  },
   toast: (options: ToastOptions) => {
     toasts.push(options);
     return { dismiss: () => undefined, update: () => undefined };
@@ -26,9 +23,10 @@ vi.mock('@syware/jlib', async (original) => ({
 const NOTICE = { heading: 'Heading', text: 'Text', tone: 'info' } as const;
 
 describe('notifier', () => {
+  beforeAll(() => stubModalDialogs());
+
   afterEach(() => {
     toasts.splice(0);
-    questions.splice(0);
   });
 
   it('shows a notice as a toast that leaves by itself', () => {
@@ -47,16 +45,57 @@ describe('notifier', () => {
     expect(onAction).toHaveBeenCalledOnce();
   });
 
-  it('asks a question in a confirm dialog and gives its answer', async () => {
-    const question = {
-      cancelLabel: 'No',
-      confirmLabel: 'Yes',
-      heading: 'Sure?',
-      text: 'Text',
+  describe('asks a question', () => {
+    const QUESTION: Question = {
+      cancelLabel: 'Garder le dessin',
+      confirmLabel: 'Effacer le dessin',
+      heading: 'Effacer le dessin ?',
+      text: 'Cela ne peut pas être annulé.',
       tone: 'danger',
-    } as const;
+    };
 
-    await expect(notifier.confirm(question)).resolves.toBe(true);
-    expect(questions).toEqual([question]);
+    const open = () => {
+      const answer = notifier.confirm(QUESTION);
+      // The one just opened: an earlier one leaves the page once its close has been told.
+      const host = [...document.querySelectorAll('wb-question-dialog')].at(-1);
+      const find = <T extends Element>(selector: string): T | null | undefined =>
+        host?.shadowRoot?.querySelector<T>(selector);
+      return { answer, dialog: find<JlDialog>('jl-dialog'), find, host };
+    };
+
+    it('in a dialog of its own words, its confirm red when it loses something', () => {
+      const { dialog, find } = open();
+
+      expect(dialog?.open.get()).toBe(true);
+      expect([dialog?.heading.get(), dialog?.description.get()]).toEqual([QUESTION.heading, QUESTION.text]);
+      expect(find<JlButton>('.cancel')?.label.get()).toBe(QUESTION.cancelLabel);
+      expect(find<JlButton>('.confirm')?.label.get()).toBe(QUESTION.confirmLabel);
+      expect(find<JlButton>('.confirm')?.variant.get()).toBe('danger');
+      find<JlButton>('.cancel')?.events.emit('press');
+    });
+
+    afterEach(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+
+    it('resolves true once confirmed, and leaves the page', async () => {
+      const { answer, find } = open();
+
+      find<JlButton>('.confirm')?.events.emit('press');
+
+      await expect(answer).resolves.toBe(true);
+      await Jadis.settled();
+      expect(document.querySelector('wb-question-dialog')).toBeNull();
+    });
+
+    it('resolves false once cancelled or closed', async () => {
+      const cancelled = open();
+      cancelled.find<JlButton>('.cancel')?.events.emit('press');
+      await expect(cancelled.answer).resolves.toBe(false);
+
+      const closed = open();
+      closed.dialog?.close();
+      await expect(closed.answer).resolves.toBe(false);
+    });
   });
 });
