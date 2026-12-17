@@ -20,6 +20,8 @@ export interface InkGuard {
   track(pane: PaneInk, signal: AbortSignal): void;
   /** Whether the change would take a pane that holds ink away. Synchronous, so a tap can go on within its gesture. */
   losesInk(change: LayoutChange): boolean;
+  /** Whether any pane holds ink a reload would lose. */
+  holdsInk(): boolean;
   /** Asks the teacher whether to lose the ink. */
   ask(): Promise<boolean>;
 }

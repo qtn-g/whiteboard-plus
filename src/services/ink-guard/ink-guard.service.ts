@@ -7,8 +7,8 @@ import { layout } from '../layout/layout.service';
 import type { InkGuard, InkGuardDependencies, PaneInk } from '../../types/ink-guard.types';
 
 /**
- * Ink lives in memory: a pane closed, or showing another app, loses what was drawn in it. The guard says which
- * changes would, so they ask first; the others go on at once.
+ * Ink lives in memory: a pane closed, or showing another app, loses what was drawn in it, and a reload loses it all.
+ * The guard says which changes would, so they ask first; the others go on at once.
  */
 export const createInkGuard = ({ ask, layout: board }: InkGuardDependencies): InkGuard => {
   const panes = new Set<PaneInk>();
@@ -24,7 +24,9 @@ export const createInkGuard = ({ ask, layout: board }: InkGuardDependencies): In
     return [...panes].some((pane) => lost.has(pane.paneId() ?? '') && pane.hasInk());
   };
 
-  return { ask, losesInk, track };
+  const holdsInk: InkGuard['holdsInk'] = () => [...panes].some((pane) => pane.hasInk());
+
+  return { ask, holdsInk, losesInk, track };
 };
 
 export const inkGuard: InkGuard = createInkGuard({
