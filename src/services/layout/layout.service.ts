@@ -1,7 +1,7 @@
 import { Bus } from '@jadis/core';
 
 import { LAUNCHER_APP_ID } from '../../shared.constants';
-import { createInitialLayout, focus, openApp, setRatio, split, swap, unsplit } from './layout.rules';
+import { createInitialLayout, focus, openApp, setRatio, showApp, split, swap, unsplit } from './layout.rules';
 
 import type { LayoutEvents, LayoutService, LayoutState } from '../../types/layout.types';
 
@@ -50,6 +50,7 @@ export const createLayoutService = (initial: LayoutState): LayoutService => {
     focus: (paneId) => update(focus(state, paneId)),
     openApp: (appId, paneId = state.focusedPaneId) => update(openApp(state, { appId, paneId })),
     setRatio: (ratio) => update(setRatio(state, ratio)),
+    showApp: (appId) => update(showApp(state, appId)),
     split: (appId = LAUNCHER_APP_ID) => update(split(state, appId)),
     swap: () => update(swap(state)),
     unsplit: (keepPaneId) => update(unsplit(state, keepPaneId)),

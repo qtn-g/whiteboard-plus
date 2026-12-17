@@ -56,6 +56,23 @@ export const split = (state: LayoutState, appId: AppId): LayoutState => {
   return { ...state, focusedPaneId: pane.id, mode: 'split', panes: [...state.panes, pane] };
 };
 
+/**
+ * Shows an app beside the one in use, and focuses it: the pane that shows it already; in single mode, a new pane on
+ * the left; in split mode, the pane not focused.
+ */
+export const showApp = (state: LayoutState, appId: AppId): LayoutState => {
+  const shown = state.panes.find((pane) => pane.appId === appId);
+  if (shown) {
+    return focus(state, shown.id);
+  }
+  if (state.mode === 'single') {
+    const pane: Pane = { appId, id: nextPaneId(state.panes) };
+    return { ...state, focusedPaneId: pane.id, mode: 'split', panes: [pane, ...state.panes] };
+  }
+  const other = findOtherPane(state, state.focusedPaneId);
+  return other ? openApp(state, { appId, paneId: other.id }) : state;
+};
+
 export const unsplit = (state: LayoutState, keepPaneId: PaneId): LayoutState => {
   if (state.mode === 'single' || !hasPane(state, keepPaneId)) {
     return state;

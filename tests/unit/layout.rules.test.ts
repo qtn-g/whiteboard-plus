@@ -7,6 +7,7 @@ import {
   focus,
   openApp,
   setRatio,
+  showApp,
   split,
   swap,
   unsplit,
@@ -96,6 +97,47 @@ describe('split', () => {
 
   it('changes nothing when already split', () => {
     expect(split(SPLIT, LAUNCHER_APP_ID)).toBe(SPLIT);
+  });
+});
+
+describe('showApp', () => {
+  const NOTES = 'notes';
+
+  it('in single mode, splits with the app on the left, keeps the pane in use on the right, and focuses the app', () => {
+    const next = showApp(SINGLE, SCREEN);
+
+    expect(next.mode).toBe('split');
+    expect(next.panes).toEqual([{ appId: SCREEN, id: 'pane-2' }, SINGLE.panes[0]]);
+    expect(next.focusedPaneId).toBe('pane-2');
+    expect(next.ratio).toBe(SINGLE.ratio);
+  });
+
+  it('in split mode, shows the app in the pane not focused, and focuses it', () => {
+    const state: LayoutState = {
+      ...SPLIT,
+      focusedPaneId: 'pane-1',
+      panes: [
+        { appId: WHITEBOARD, id: 'pane-1' },
+        { appId: NOTES, id: 'pane-2' },
+      ],
+    };
+
+    const next = showApp(state, SCREEN);
+
+    expect(next.panes).toEqual([state.panes[0], { appId: SCREEN, id: 'pane-2' }]);
+    expect(next.focusedPaneId).toBe('pane-2');
+  });
+
+  it('focuses the pane that already shows the app, and changes nothing else', () => {
+    const state: LayoutState = { ...SPLIT, focusedPaneId: 'pane-1' };
+
+    expect(showApp(state, SCREEN)).toEqual({ ...state, focusedPaneId: 'pane-2' });
+  });
+
+  it('gives the same layout when the focused pane already shows the app', () => {
+    expect(showApp(SPLIT, SCREEN)).toBe(SPLIT);
+    const single: LayoutState = { ...SINGLE, panes: [{ appId: SCREEN, id: 'pane-1' }] };
+    expect(showApp(single, SCREEN)).toBe(single);
   });
 });
 

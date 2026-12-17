@@ -35,6 +35,11 @@ export type LayoutEvents = {
 export interface LayoutCommands {
   /** Shows an app in a pane, the focused one by default, and focuses that pane. */
   openApp(appId: AppId, paneId?: PaneId): void;
+  /**
+   * Shows an app beside the one in use, and focuses it: the pane that shows it already, else in single mode a new
+   * pane on the left, in split mode the pane not focused.
+   */
+  showApp(appId: AppId): void;
   /** In single mode, adds a pane on the right showing an app, the launcher by default, and focuses it. */
   split(appId?: AppId): void;
   /** In split mode, keeps one pane and closes the others. */
