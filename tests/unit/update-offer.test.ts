@@ -2,23 +2,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { offerUpdate } from '../../src/pwa/update-offer';
 
-import type { toast } from '@syware/jlib';
+import type { Notice, Offer } from '../../src/types/notifier.types';
 
-type ToastOptions = Parameters<typeof toast>[0];
+const offers: Offer[] = [];
+const notices: Notice[] = [];
 
-const toasts: ToastOptions[] = [];
-
-vi.mock('@syware/jlib', async (original) => ({
-  ...(await original()),
-  toast: (options: ToastOptions) => {
-    toasts.push(options);
-    return { dismiss: () => undefined, update: () => undefined };
+const notifier = {
+  notify: (notice: Notice) => {
+    notices.push(notice);
   },
-}));
+  offer: (offer: Offer) => {
+    offers.push(offer);
+  },
+};
 
-/** Taps "update" on the toast shown last, and waits for what it does. */
+/** Taps "update" on the offer shown last, and waits for what it does. */
 const tapUpdate = async (): Promise<void> => {
-  toasts.at(-1)?.onAction?.();
+  offers.at(-1)?.onAction();
   await new Promise((resolve) => setTimeout(resolve));
 };
 
@@ -29,15 +29,17 @@ const guardOf = ({ holdsInk, keepsInk }: { holdsInk: boolean; keepsInk: boolean 
 
 describe('offerUpdate', () => {
   afterEach(() => {
-    toasts.splice(0);
+    offers.splice(0);
+    notices.splice(0);
   });
 
   it('stays until tapped, and updates at once when no ink would be lost', async () => {
     const guard = guardOf({ holdsInk: false, keepsInk: false });
     const update = vi.fn(() => Promise.resolve());
 
-    offerUpdate({ guard, update });
-    expect(toasts.at(-1)?.duration).toBe(0);
+    offerUpdate({ guard, notifier, update });
+    expect(offers).toHaveLength(1);
+    expect(notices).toEqual([]);
     expect(update).not.toHaveBeenCalled();
     await tapUpdate();
 
@@ -49,19 +51,19 @@ describe('offerUpdate', () => {
     const guard = guardOf({ holdsInk: true, keepsInk: true });
     const update = vi.fn(() => Promise.resolve());
 
-    offerUpdate({ guard, update });
+    offerUpdate({ guard, notifier, update });
     await tapUpdate();
 
     expect(guard.ask).toHaveBeenCalledOnce();
     expect(update).not.toHaveBeenCalled();
-    expect(toasts).toHaveLength(2);
+    expect(offers).toHaveLength(2);
   });
 
   it('updates once the teacher lets the ink go', async () => {
     const guard = guardOf({ holdsInk: true, keepsInk: false });
     const update = vi.fn(() => Promise.resolve());
 
-    offerUpdate({ guard, update });
+    offerUpdate({ guard, notifier, update });
     await tapUpdate();
 
     expect(update).toHaveBeenCalledOnce();

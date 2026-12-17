@@ -1,6 +1,5 @@
 import { Jadis } from '@jadis/core';
-import { JlButton, JlEmpty, registerIcons } from '@syware/jlib';
-import { ScreenShare } from 'lucide';
+import { JlButton, JlEmpty } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
 import { SCREEN_ICON } from './screen.constants';
@@ -9,8 +8,6 @@ import { WbShareDialog } from './share-dialog';
 
 import type { AppContext } from '../../types/app.types';
 import type { InkFrameSource } from '../../types/ink.types';
-
-registerIcons({ [SCREEN_ICON]: ScreenShare });
 
 /**
  * The shared screen, as big as the pane lets it be. Every screen pane shows the one capture; without one, a big

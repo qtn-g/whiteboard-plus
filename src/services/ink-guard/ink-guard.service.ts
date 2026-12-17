@@ -1,8 +1,7 @@
-import { confirmDialog } from '@syware/jlib';
-
 import { i18n } from '../../i18n/i18n';
 import { discardedPanes } from '../layout/layout.rules';
 import { layout } from '../layout/layout.service';
+import { notifier } from '../notifier/notifier.service';
 
 import type { InkGuard, InkGuardDependencies, PaneInk } from '../../types/ink-guard.types';
 
@@ -31,7 +30,7 @@ export const createInkGuard = ({ ask, layout: board }: InkGuardDependencies): In
 
 export const inkGuard: InkGuard = createInkGuard({
   ask: () =>
-    confirmDialog({
+    notifier.confirm({
       cancelLabel: i18n.t('inkGuard.cancel'),
       confirmLabel: i18n.t('inkGuard.confirm'),
       heading: i18n.t('inkGuard.heading'),

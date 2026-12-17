@@ -1,6 +1,5 @@
 import { Jadis } from '@jadis/core';
-import { JlButton, JlIcon, registerIcons } from '@syware/jlib';
-import { LayoutGrid, Pencil, X } from 'lucide';
+import { JlButton, JlIcon } from '@syware/jlib';
 
 import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
@@ -16,8 +15,6 @@ import styles from './pane.css?inline';
 import { PANE_TITLE_ICON_SIZE, SHELL_ICON } from './shell.constants';
 
 import type { Pane } from '../types/layout.types';
-
-registerIcons({ [SHELL_ICON.changeApp]: LayoutGrid, [SHELL_ICON.close]: X, [SHELL_ICON.draw]: Pencil });
 
 /** One pane: the app it shows, ink over it on demand, and under it a bar: the app's name, "draw", "change app", "close". */
 export class WbPane extends Jadis {

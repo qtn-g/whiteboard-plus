@@ -18,7 +18,7 @@ export interface AppManifest {
   /** Whether its pane offers "Draw": an ink layer over the app. Not over the launcher, nor over a whiteboard. */
   readonly canAnnotate: boolean;
   readonly titleKey: AppTitleKey;
-  /** A lucide icon name, registered by the app's manifest module. */
+  /** An icon's name, registered with all the others by `registerAppIcons`. */
   readonly icon: string;
   create(context: AppContext): HTMLElement;
 }

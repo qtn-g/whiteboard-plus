@@ -1,17 +1,15 @@
 import { Jadis } from '@jadis/core';
-import { confirmDialog, JlButton, JlCard, JlDialog, JlEmpty, registerIcons } from '@syware/jlib';
-import { FolderOpen, Plus, Trash2 } from 'lucide';
+import { JlButton, JlCard, JlDialog, JlEmpty } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
 import { paintThumbnail } from '../../ink/ink-render';
+import { notifier } from '../../services/notifier/notifier.service';
 import styles from './board-list.css?inline';
 import { BOARD_ICON } from './whiteboard.constants';
 import { numberSameNames } from './whiteboard.rules';
 
 import type { BoardListing } from '../../types/boards.types';
 import type { Board, BoardId } from '../../types/storage.types';
-
-registerIcons({ [BOARD_ICON.create]: Plus, [BOARD_ICON.empty]: FolderOpen, [BOARD_ICON.remove]: Trash2 });
 
 /** The boards kept on this Mac, by their picture: one tap opens one, or starts a new one. */
 export class WbBoardList extends Jadis {
@@ -109,7 +107,7 @@ export class WbBoardList extends Jadis {
 
   /** A board removed is gone from the Mac: it asks first. */
   private async askRemove(boardId: BoardId): Promise<void> {
-    const isConfirmed = await confirmDialog({
+    const isConfirmed = await notifier.confirm({
       cancelLabel: i18n.t('apps.whiteboard.boards.removeCancel'),
       confirmLabel: i18n.t('apps.whiteboard.boards.removeConfirm'),
       heading: i18n.t('apps.whiteboard.boards.removeHeading'),

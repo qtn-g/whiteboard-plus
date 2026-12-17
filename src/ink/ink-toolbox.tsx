@@ -1,6 +1,5 @@
 import { Jadis } from '@jadis/core';
-import { JlButton, JlSegmented, registerIcons } from '@syware/jlib';
-import { Download, Eraser, Highlighter, Pen, Play, Redo2, Snowflake, Trash2, Undo2 } from 'lucide';
+import { JlButton, JlSegmented } from '@syware/jlib';
 
 import { i18n } from '../i18n/i18n';
 import {
@@ -14,18 +13,6 @@ import {
 import styles from './ink-toolbox.css?inline';
 
 import type { InkColor, InkFrameMode, InkSettings, InkTool, InkWidth } from '../types/ink.types';
-
-registerIcons({
-  [INK_ICON.clear]: Trash2,
-  [INK_ICON.eraser]: Eraser,
-  [INK_ICON.freeze]: Snowflake,
-  [INK_ICON.highlighter]: Highlighter,
-  [INK_ICON.pen]: Pen,
-  [INK_ICON.redo]: Redo2,
-  [INK_ICON.save]: Download,
-  [INK_ICON.undo]: Undo2,
-  [INK_ICON.unfreeze]: Play,
-});
 
 /**
  * The ink's controls, along the bottom of what they draw on: tool, colour, width, undo, redo, clear, and on the
