@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createInitialLayout } from '../../src/services/layout/layout.rules';
 import { createLayoutService } from '../../src/services/layout/layout.service';
@@ -15,7 +15,12 @@ const listen = (service: LayoutService, signal: AbortSignal): ((state: LayoutSta
 };
 
 describe('layout service', () => {
-  const controller = new AbortController();
+  // A new controller for each test: an aborted signal registers no listener at all.
+  let controller = new AbortController();
+
+  beforeEach(() => {
+    controller = new AbortController();
+  });
 
   afterEach(() => controller.abort());
 
@@ -54,6 +59,34 @@ describe('layout service', () => {
       panes: [{ appId: 'screen', id: right }],
       ratio: 0.7,
     });
+  });
+
+  it('announces a change a listener makes after the one it hears, to every listener in order', () => {
+    const service = createLayoutService(createInitialLayout());
+    const heard: string[] = [];
+    service.bus.register(
+      'change',
+      (state) => {
+        heard.push(`first:${state.mode}`);
+        service.openApp(WHITEBOARD);
+      },
+      controller.signal,
+    );
+    service.bus.register(
+      'change',
+      (state) => heard.push(`second:${state.mode}:${state.panes[1]?.appId}`),
+      controller.signal,
+    );
+
+    service.split();
+
+    expect(heard).toEqual([
+      'first:split',
+      `second:split:${LAUNCHER_APP_ID}`,
+      'first:split',
+      `second:split:${WHITEBOARD}`,
+    ]);
+    expect(service.current().panes[1]?.appId).toBe(WHITEBOARD);
   });
 
   it('announces nothing when a command changes nothing', () => {
