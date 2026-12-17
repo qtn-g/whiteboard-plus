@@ -73,7 +73,8 @@ export default defineConfig({
         lang: 'fr',
         name: 'Whiteboard+',
         short_name: 'Whiteboard+',
-        start_url: '/',
+        // No start_url nor scope: the plugin gives the build's base, so the installed app opens where it is served,
+        // at the root locally, under the repository's name on GitHub Pages.
         theme_color: THEME_COLOR,
       },
       registerType: 'prompt',
