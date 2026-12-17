@@ -1,16 +1,20 @@
 import type { Page } from '@playwright/test';
 
+/** The name the stand-in's `getDisplayMedia` carries, so a test can tell it from the browser's own. */
+const STAND_IN_NAME = 'standInGetDisplayMedia';
+
 /**
  * A stand-in for the Mac's screen: headless browsers cannot capture a real window, so `getDisplayMedia` gives a
- * canvas drawn as a slide. The real capture is on the manual checklist.
+ * canvas drawn as a slide. It replaces the method on `MediaDevices.prototype`, where every browser declares it, rather
+ * than on `navigator.mediaDevices`: WebKit kept its own there, which waits for a picker a headless browser never
+ * shows. The real capture is on the manual checklist.
  */
 export const fakeScreenCapture = async (page: Page): Promise<void> => {
-  await page.addInitScript(() => {
-    const devices = navigator.mediaDevices;
-    if (!devices) {
+  await page.addInitScript((name) => {
+    if (typeof MediaDevices === 'undefined') {
       return;
     }
-    devices.getDisplayMedia = async () => {
+    const standIn = async (): Promise<MediaStream> => {
       const canvas = document.createElement('canvas');
       canvas.width = 1600;
       canvas.height = 900;
@@ -29,8 +33,25 @@ export const fakeScreenCapture = async (page: Page): Promise<void> => {
       setInterval(draw, 100);
       return canvas.captureStream(10);
     };
-  });
+    Object.defineProperty(standIn, 'name', { value: name });
+    Object.defineProperty(MediaDevices.prototype, 'getDisplayMedia', {
+      configurable: true,
+      value: standIn,
+      writable: true,
+    });
+  }, STAND_IN_NAME);
 };
+
+/** Why the stand-in cannot share a screen in this browser; undefined when it can. */
+export const screenCaptureMissing = (page: Page): Promise<string | undefined> =>
+  page.evaluate((name) => {
+    if (navigator.mediaDevices?.getDisplayMedia?.name !== name) {
+      return 'the stand-in for getDisplayMedia is not in place in this browser';
+    }
+    return typeof HTMLCanvasElement.prototype.captureStream === 'function'
+      ? undefined
+      : 'this browser has no canvas.captureStream for the stand-in';
+  }, STAND_IN_NAME);
 
 /** Draws a stroke with the board's one pointer, as macOS reports a touch. */
 export const drawStroke = async (page: Page, points: readonly (readonly [number, number])[]): Promise<void> => {

@@ -11,7 +11,8 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   testDir: 'tests/e2e',
-  use: { baseURL: PREVIEW_URL },
+  // A failed test keeps its trace in test-results/, its console included, to open with `npx playwright show-trace`.
+  use: { baseURL: PREVIEW_URL, trace: 'retain-on-failure' },
   webServer: {
     command: `npm run build && npm run preview -- --port ${PREVIEW_PORT} --strictPort`,
     reuseExistingServer: false,
