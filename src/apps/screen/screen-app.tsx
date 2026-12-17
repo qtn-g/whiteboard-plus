@@ -8,6 +8,7 @@ import styles from './screen-app.css?inline';
 import { WbShareDialog } from './share-dialog';
 
 import type { AppContext } from '../../types/app.types';
+import type { InkFrameSource } from '../../types/ink.types';
 
 registerIcons({ [SCREEN_ICON]: ScreenShare });
 
@@ -15,7 +16,7 @@ registerIcons({ [SCREEN_ICON]: ScreenShare });
  * The shared screen, as big as the pane lets it be. Every screen pane shows the one capture; without one, a big
  * button shares the screen, and says "again" once a share has ended.
  */
-export class WbScreenApp extends Jadis {
+export class WbScreenApp extends Jadis implements InkFrameSource {
   static readonly selector = 'wb-screen-app';
 
   appContext: AppContext | undefined = undefined;
@@ -61,6 +62,11 @@ export class WbScreenApp extends Jadis {
     this._stream.set(service.current());
     this.onBus(service.bus, 'started', (stream) => this._stream.set(stream));
     this.onBus(service.bus, 'ended', () => this._stream.set(undefined));
+  }
+
+  /** The video an ink layer freezes and saves: the screen as it shows now. */
+  inkFrame(): HTMLVideoElement {
+    return this._refs.video;
   }
 
   private drawStream(stream: MediaStream | undefined): void {

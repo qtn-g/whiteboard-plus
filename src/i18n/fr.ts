@@ -56,6 +56,9 @@ export default defineTranslations({
     changeApp: 'Changer',
     changeAppHint: 'Ouvrir une autre application dans ce panneau',
     close: 'Fermer',
+    draw: 'Dessiner',
+    drawHint: 'Dessiner par-dessus cette application',
+    stopDrawing: 'Terminer',
   },
   shareDialog: {
     blocked: {

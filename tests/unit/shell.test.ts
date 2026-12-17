@@ -1,13 +1,15 @@
 import { Jadis } from '@jadis/core';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
 import { registerApps } from '../../src/apps/registry';
+import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { layout } from '../../src/services/layout/layout.service';
 import { WbShell } from '../../src/shell/shell';
 
 import type { JlButton, JlSplitView } from '@syware/jlib';
+import type { WbInkLayer } from '../../src/ink/ink-layer';
 import type { WbPane } from '../../src/shell/pane';
 
 const panesOf = (shell: WbShell): WbPane[] => [
@@ -26,7 +28,9 @@ const appOf = (pane: WbPane | undefined): Element | null | undefined =>
 // The shell follows the app's one layout service: each test sets the layout it starts from.
 describe('wb-shell', () => {
   beforeAll(() => {
-    registerApps([launcherApp, whiteboardApp]);
+    registerApps([launcherApp, whiteboardApp, screenApp]);
+    // jsdom draws nothing: the ink surfaces skip painting without a 2D context.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
   afterEach(() => {
@@ -128,5 +132,45 @@ describe('wb-shell', () => {
     await Jadis.settled();
 
     expect(layout.current().ratio).toBe(0.7);
+  });
+
+  it('offers "draw" over the screen, not over the launcher nor the whiteboard', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(launcherApp.id);
+    layout.split(screenApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [launcherPane, screenPane] = layout.current().panes.map((pane) => paneById(shell, pane.id));
+
+    expect(barButtonOf(launcherPane, '.draw')?.hidden).toBe(true);
+    expect(barButtonOf(screenPane, '.draw')?.hidden).toBe(false);
+    layout.openApp(whiteboardApp.id, layout.current().panes[0]?.id);
+    expect(barButtonOf(launcherPane, '.draw')?.hidden).toBe(true);
+  });
+
+  it('draws over the screen with its video, stops drawing, and drops the ink with the app', async () => {
+    layout.unsplit(layout.current().focusedPaneId);
+    layout.openApp(screenApp.id);
+    const shell = document.body.appendChild(new WbShell());
+    await Jadis.settled();
+    const [pane] = panesOf(shell);
+    const layerOf = (): WbInkLayer | null | undefined => pane?.shadowRoot?.querySelector<WbInkLayer>('wb-ink-layer');
+    const draw = barButtonOf(pane, '.draw');
+
+    draw?.events.emit('press');
+    const layer = layerOf();
+    expect(layer?.hidden).toBe(false);
+    expect(layer?.frameSource).toBe(appOf(pane));
+    expect(draw?.label.get()).toBe('Terminer');
+
+    draw?.events.emit('press');
+    expect(layerOf()).toBe(layer);
+    expect(layer?.hidden).toBe(true);
+    expect(draw?.label.get()).toBe('Dessiner');
+
+    draw?.events.emit('press');
+    layout.openApp(launcherApp.id);
+    expect(layerOf()).toBeNull();
+    expect(draw?.label.get()).toBe('Dessiner');
   });
 });

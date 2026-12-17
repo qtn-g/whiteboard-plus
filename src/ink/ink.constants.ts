@@ -81,3 +81,6 @@ export const INK_ICON = {
   undo: 'undo-2',
   unfreeze: 'play',
 } as const;
+
+/** How long a saved image's address lives, in milliseconds: long enough for the browser to start the download. */
+export const DOWNLOAD_URL_LIFETIME = 60_000;
