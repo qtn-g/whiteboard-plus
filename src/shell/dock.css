@@ -1,0 +1,330 @@
+/* As wide as the board, the dock centred in it: it measures the room it has (see the end of this file). */
+:host {
+  display: flex;
+  justify-content: center;
+  container-type: inline-size;
+}
+
+.frame-of-dock {
+  display: contents;
+}
+
+/* The element is as wide as the board: only the dock and its dialog take taps. */
+.dock,
+wb-share-dialog {
+  pointer-events: auto;
+}
+
+/* White, a hairline and a soft shadow: the one thing that floats over the board. */
+.dock {
+  display: flex;
+  align-items: center;
+  gap: var(--jl-space-1);
+  /* As tall with the tools' rail as without it: the dock does not jump when a pane has no ink. */
+  min-height: calc(var(--jl-control-md) + var(--jl-space-2));
+  padding: var(--jl-space-2);
+  border: 1px solid var(--jl-line);
+  border-radius: var(--wb-radius-dock);
+  background: var(--jl-surface);
+  box-shadow: var(--jl-shadow-lg);
+  white-space: nowrap;
+  /* The last resort, on a window too narrow for one row even at its smallest: two rows, never off the screen. */
+  flex-wrap: wrap;
+  justify-content: center;
+  max-width: 100%;
+}
+
+/* The exclusive choices are fieldsets, each named for screen readers. */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.group {
+  display: flex;
+  align-items: center;
+  gap: var(--jl-space-1);
+}
+
+/* The exclusive tools sit on a grey rail: one of them is always chosen. */
+.rail {
+  display: flex;
+  gap: var(--jl-space-1);
+  padding: var(--jl-space-1);
+  border-radius: var(--wb-radius-rail);
+  background: var(--jl-surface-2);
+}
+
+.separator {
+  flex: none;
+  width: 1px;
+  height: var(--jl-space-10);
+  margin: 0 var(--jl-space-2);
+  background: var(--jl-line-strong);
+}
+
+/* The native toggles: tools, colours and widths. */
+.toggle,
+.swatch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--jl-control-md);
+  padding: 0;
+  border: none;
+  border-radius: var(--wb-radius-control);
+  background: transparent;
+  color: var(--jl-text);
+  cursor: pointer;
+  transition: background-color var(--jl-fast) var(--jl-ease);
+}
+
+.toggle {
+  width: var(--jl-control-md);
+}
+
+/* As wide as a finger, the chip in the ink's colour; the chosen one ringed in black. */
+.swatch {
+  width: var(--jl-control-sm);
+}
+
+.toggle:hover {
+  background: var(--jl-surface-3);
+}
+
+.toggle:focus-visible,
+.swatch:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
+}
+
+.tool[aria-pressed="true"],
+.tool[aria-pressed="true"]:hover {
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+}
+
+.colors {
+  gap: 0;
+  padding: 0 var(--jl-space-1);
+}
+
+/* The colour's and the width's menus: the one chosen, and an arrow that says the others are a tap away. */
+.toggle.picker-trigger {
+  gap: var(--jl-space-1);
+  width: auto;
+  padding: 0 var(--jl-space-2) 0 var(--jl-space-3);
+}
+
+.picker-trigger jl-icon {
+  color: var(--jl-muted);
+}
+
+.picker-trigger[aria-expanded="true"] {
+  background: var(--jl-surface-3);
+}
+
+/* The width's dot sits in a box as wide as the thickest: the arrow beside it does not move. */
+.dot-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--wb-swatch-size);
+  height: var(--wb-swatch-size);
+}
+
+/* In a menu, every colour and every width as big as a finger. */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(3, var(--jl-control-md));
+  gap: var(--jl-space-2);
+}
+
+.palette .swatch {
+  width: var(--jl-control-md);
+  height: var(--jl-control-md);
+}
+
+.width-choices {
+  display: flex;
+  gap: var(--jl-space-2);
+}
+
+.width-choices .width {
+  width: var(--jl-control-md);
+  height: var(--jl-control-md);
+}
+
+.chip {
+  width: var(--wb-swatch-size);
+  height: var(--wb-swatch-size);
+  border-radius: var(--jl-radius-pill);
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px var(--jl-line-strong);
+}
+
+.swatch[aria-pressed="true"] .chip {
+  box-shadow:
+    0 0 0 3px var(--jl-surface),
+    0 0 0 5px var(--jl-accent);
+}
+
+.width[aria-pressed="true"],
+.width[aria-pressed="true"]:hover {
+  background: var(--jl-accent-soft);
+}
+
+.dot {
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: var(--jl-radius-pill);
+  background: var(--ink);
+}
+
+/* jl-buttons, in the dock's shape: square with an icon alone, a finger's height. */
+jl-button::part(base) {
+  gap: var(--jl-space-2);
+  padding: 0 var(--jl-space-5);
+  border-radius: var(--wb-radius-control);
+  font-weight: 500;
+}
+
+jl-button[variant="ghost"]::part(base):hover {
+  background: var(--jl-surface-3);
+}
+
+.icon-button::part(base) {
+  width: var(--jl-control-md);
+  padding: 0;
+}
+
+/* The zoom, as wide as "100 %" in its figures, whatever the zoom: the buttons beside it do not move. */
+.zoom-level::part(base) {
+  min-width: calc(var(--jl-control-md) + var(--jl-space-6));
+  padding: 0 var(--jl-space-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* Drawing on the shared screen, a black chip at the start says where the tools draw. */
+.screen-chip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--jl-space-2);
+  height: var(--jl-control-md);
+  box-sizing: border-box;
+  margin-right: var(--jl-space-1);
+  padding: 0 var(--jl-space-5) 0 var(--jl-space-4);
+  border-radius: var(--wb-radius-rail);
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
+  font-size: var(--jl-font-md);
+  font-weight: 600;
+}
+
+/* Drawing on the shared screen: the layout buttons show their icon alone, leaving the room to freeze and save. */
+.on-screen .layout .labelled .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.on-screen .layout .labelled::part(base) {
+  width: var(--jl-control-md);
+  padding: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * The dock in the room it has, measured with every name in French and German. On the board, at 1920 pixels, it shows
+ * them all. Narrower, as on a MacBook's own screen, the buttons with a name show their icon alone, the name still
+ * read and shown as a tooltip; narrower still, every button takes a finger's 48 pixels, the least the board's touch
+ * needs. Too narrow even then, the dock takes two rows. The widths are written out: a container query takes no
+ * variable.
+ */
+@container (max-width: 1830px) {
+  .labelled .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .labelled::part(base) {
+    width: var(--jl-control-md);
+    padding: 0;
+  }
+}
+
+@container (max-width: 1400px) {
+  .toggle,
+  .swatch {
+    height: var(--jl-control-sm);
+  }
+
+  .toggle {
+    width: var(--jl-control-sm);
+  }
+
+  .separator {
+    margin: 0 var(--jl-space-1);
+  }
+
+  jl-button::part(base) {
+    height: var(--jl-control-sm);
+  }
+
+  .icon-button::part(base),
+  .labelled::part(base),
+  .on-screen .layout .labelled::part(base) {
+    width: var(--jl-control-sm);
+  }
+
+  .zoom-level::part(base) {
+    min-width: calc(var(--jl-control-sm) + var(--jl-space-6));
+  }
+
+  /* On a MacBook's own screen, its trackpad zooms: the dock shows the zoom, which goes back to 100 %, and no more. */
+  .zoom-out,
+  .zoom-in {
+    display: none;
+  }
+
+  /* The chip keeps its black and its icon, which say the screen: its name is still read. */
+  .screen-chip {
+    justify-content: center;
+    width: var(--jl-control-sm);
+    height: var(--jl-control-sm);
+    padding: 0;
+  }
+
+  .screen-chip .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .dock {
+    min-height: calc(var(--jl-control-sm) + var(--jl-space-2));
+  }
+}
+
+[hidden] {
+  display: none;
+}

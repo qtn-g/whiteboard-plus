@@ -1,6 +1,6 @@
 import type { InkColor, InkSettings, InkSize, InkTool, InkWidth, StrokeShape, StrokeTool } from '../types/ink.types';
 
-/** Strong colours a class reads from the back of the room, white for a dark slide. */
+/** Strong colours a class reads from the back of the room: the only colours on the board. */
 export const INK_COLORS: Record<InkColor, string> = {
   black: '#1f2328',
   blue: '#1d4ed8',
@@ -8,20 +8,12 @@ export const INK_COLORS: Record<InkColor, string> = {
   orange: '#ea580c',
   purple: '#7e22ce',
   red: '#dc2626',
-  white: '#ffffff',
-  yellow: '#facc15',
 };
 
-export const INK_COLOR_ORDER: readonly InkColor[] = [
-  'black',
-  'blue',
-  'red',
-  'green',
-  'orange',
-  'purple',
-  'yellow',
-  'white',
-];
+export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
+
+/** How many colours used last the dock shows beside its colour menu, one tap away. */
+export const INK_RECENT_COLOR_COUNT = 2;
 
 export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser'];
 
@@ -62,6 +54,15 @@ export const MIN_POINT_DISTANCE = 1;
 
 export const INK_HISTORY_LIMIT = 100;
 
+/** How far the whiteboard zooms: out to a quarter, to see a whole lesson; in to four times, to write small. */
+export const INK_ZOOM = { max: 4, min: 0.25 } as const;
+
+/** The zooms the dock's buttons go through, one tap each. */
+export const INK_ZOOM_STEPS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+
+/** How close a zoom may be to a step and still be it: a pinch rarely lands on 100 % exactly. */
+export const INK_ZOOM_STEP_TOLERANCE = 0.02;
+
 export const DEFAULT_INK_SETTINGS: InkSettings = {
   color: 'black',
   tool: 'pen',
@@ -74,11 +75,15 @@ export const INK_ICON = {
   eraser: 'eraser',
   freeze: 'snowflake',
   highlighter: 'highlighter',
+  // The colour's and the width's menus open upwards, over the dock.
+  openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
   save: 'download',
   undo: 'undo-2',
   unfreeze: 'play',
+  zoomIn: 'zoom-in',
+  zoomOut: 'zoom-out',
 } as const;
 
 /**

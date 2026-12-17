@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { LAYOUT_RATIO } from '../../src/services/layout/layout.constants';
 import {
+  closePane,
   createInitialLayout,
   discardedPanes,
   findOtherPane,
@@ -9,6 +10,7 @@ import {
   openApp,
   setRatio,
   showApp,
+  showsApp,
   split,
   swap,
   unsplit,
@@ -181,6 +183,26 @@ describe('unsplit', () => {
   it('changes nothing in single mode, or for a pane that does not exist', () => {
     expect(unsplit(SINGLE, 'pane-1')).toBe(SINGLE);
     expect(unsplit(SPLIT, 'pane-9')).toBe(SPLIT);
+  });
+});
+
+describe('closePane', () => {
+  it('gives the board to the other pane of a split', () => {
+    expect(closePane(SPLIT, 'pane-2')).toEqual(unsplit(SPLIT, 'pane-1'));
+  });
+
+  it('shows the launcher in a pane alone', () => {
+    expect(closePane(SINGLE, 'pane-1').panes).toEqual([{ appId: LAUNCHER_APP_ID, id: 'pane-1' }]);
+  });
+
+  it('changes nothing for a pane that is not there', () => {
+    expect(closePane(SPLIT, 'pane-9')).toBe(SPLIT);
+  });
+});
+
+describe('showsApp', () => {
+  it('says whether a pane shows the app', () => {
+    expect([showsApp(SPLIT, SCREEN), showsApp(SINGLE, SCREEN)]).toEqual([true, false]);
   });
 });
 

@@ -1,27 +1,29 @@
 import { Jadis } from '@jadis/core';
-import { JlButton } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
-import { linkToolbox } from '../../ink/ink-link';
 import { WbInkSurface } from '../../ink/ink-surface';
-import { WbInkToolbox } from '../../ink/ink-toolbox';
+import { inkStateOf } from '../../ink/ink-target';
+import { inkTargets } from '../../services/ink-target/ink-target.service';
 import { warnStorageFailed } from '../../services/settings/settings.service';
 import { WbBoardList } from './board-list';
+import { boardName } from './board-name';
 import { BOARD_ICON } from './whiteboard.constants';
-import { chooseBoard, createBoard } from './whiteboard.rules';
+import { chooseBoard, createBoard, gridScale } from './whiteboard.rules';
 import styles from './whiteboard-app.css?inline';
 
 import type { AppContext } from '../../types/app.types';
-import type { InkHolder, Stroke } from '../../types/ink.types';
+import type { InkHolder, InkSettings, InkViewport, Stroke } from '../../types/ink.types';
+import type { InkCommand, InkTarget, InkTargetState } from '../../types/ink-target.types';
 import type { Result } from '../../types/result.types';
 import type { Board, BoardId, StorageError } from '../../types/storage.types';
 
 /**
- * A board as big as its pane, its tools under it, kept on the Mac as it is drawn: each stroke is written as it ends,
- * so a reload, or another app in the pane, loses nothing. Its ink is in CSS pixels: a narrower pane hides, not
- * shrinks.
+ * A board as big as its pane, drawn with the dock's tools, kept on the Mac as it is drawn: each stroke is written as
+ * it ends, so a reload, or another app in the pane, loses nothing. Its ink is in CSS pixels: a narrower pane hides,
+ * not shrinks. Two fingers, a trackpad or the dock zoom and slide it; each board opens at 100 %. Its pane's header
+ * names the board, says it is kept, and opens the list of boards.
  */
-export class WbWhiteboardApp extends Jadis implements InkHolder {
+export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   static readonly selector = 'wb-whiteboard-app';
 
   appContext: AppContext | undefined = undefined;
@@ -38,10 +40,23 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   /** Whether the Mac cannot keep boards: the database did not answer, or a write failed. Leaving then loses ink. */
   private _isStorageBroken = false;
 
+  /** A board has no picture under its ink: nothing to freeze or save. */
+  private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
+    clear: () => this._refs.surface.clear(),
+    freeze: () => undefined,
+    redo: () => this._refs.surface.redo(),
+    save: () => undefined,
+    undo: () => this._refs.surface.undo(),
+    unfreeze: () => undefined,
+    zoomIn: () => this._refs.surface.zoomStep('in'),
+    zoomOut: () => this._refs.surface.zoomStep('out'),
+    zoomReset: () => this._refs.surface.resetView(),
+  };
+
   private readonly _refs = this.useRefs((ref) => ({
     boardList: ref(WbBoardList),
-    boards: ref<JlButton>('.boards'),
     surface: ref(WbInkSurface),
+    whiteboard: ref<HTMLDivElement>('.whiteboard'),
   }));
 
   constructor() {
@@ -50,18 +65,14 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   }
 
   templateHtml(): Node {
-    const surface: WbInkSurface = <WbInkSurface class="surface" />;
-    const toolbox: WbInkToolbox = (
-      <WbInkToolbox>
-        <JlButton class="boards" icon={BOARD_ICON.list} onPress={() => void this.showBoards()} />
-      </WbInkToolbox>
-    );
-    linkToolbox(surface, toolbox);
-    surface.events.register('change', () => this.saveNow());
     return (
       <div class="whiteboard">
-        {surface}
-        {toolbox}
+        <WbInkSurface
+          class="surface"
+          zoomable={true}
+          onChange={() => this.inkChanged()}
+          onView={(view) => this.viewMoved(view)}
+        />
         <WbBoardList
           onCreate={() => this.show({ board: createBoard(Date.now()), isKept: false })}
           onOpen={(boardId) => void this.openBoard(boardId)}
@@ -95,6 +106,33 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   /** Whether leaving would lose a drawing: only when the Mac cannot keep it. */
   hasInk(): boolean {
     return this._isStorageBroken && this._refs.surface.strokes().length > 0;
+  }
+
+  inkState(): InkTargetState {
+    return inkStateOf({ frame: 'none', history: this._refs.surface.history(), zoom: this._refs.surface.zoom() });
+  }
+
+  useInkSettings(settings: InkSettings): void {
+    this._refs.surface.settings = settings;
+  }
+
+  runInk(command: InkCommand): void {
+    this._commands[command]();
+  }
+
+  /** The view moved: the grid moves with the ink, and the dock shows the zoom. */
+  private viewMoved(view: InkViewport): void {
+    const { style } = this._refs.whiteboard;
+    style.setProperty('--grid-scale', String(gridScale(view.scale)));
+    style.setProperty('--grid-left', `${view.left}px`);
+    style.setProperty('--grid-top', `${view.top}px`);
+    inkTargets.refresh(this);
+  }
+
+  /** A stroke ended, or was undone: it is written, and the dock shows what undo, redo and clear can do now. */
+  private inkChanged(): void {
+    this.saveNow();
+    inkTargets.refresh(this);
   }
 
   private async openFirstBoard(context: AppContext): Promise<void> {
@@ -135,6 +173,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   private noteStorageBroken(): void {
     this._isStorageBroken = true;
     warnStorageFailed();
+    this.drawHeading();
   }
 
   private show({ board, isKept }: { readonly board: Board; readonly isKept: boolean }): void {
@@ -149,6 +188,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
     context.boards.claim({ boardId: board.id, paneId: context.paneId });
     this._refs.surface.load(board.strokes);
     this.toggleClass('ready', true);
+    this.drawHeading();
   }
 
   private saveNow(): void {
@@ -169,6 +209,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
   private afterSave(written: Result<void, StorageError>): void {
     if (written.ok) {
       this._isStorageBroken = false;
+      this.drawHeading();
       return;
     }
     this.noteStorageBroken();
@@ -232,8 +273,37 @@ export class WbWhiteboardApp extends Jadis implements InkHolder {
     await this.openFirstBoard(context);
   }
 
+  /** The pane's header: the board's name, whether the Mac keeps it, and the list of boards. */
+  private drawHeading(): void {
+    const board = this._board;
+    this.appContext?.showHeading({
+      action: {
+        icon: BOARD_ICON.list,
+        label: i18n.t('apps.whiteboard.boards.list'),
+        run: () => void this.showBoards(),
+      },
+      drawsOwnBar: false,
+      status: this.storageStatus(),
+      subject: board ? boardName({ board, number: undefined }) : '',
+    });
+  }
+
+  /**
+   * Where the board is kept, said only once it is true: nothing while it is read, nor for a new board, kept once it
+   * holds ink. Not kept whenever the Mac failed to keep it.
+   */
+  private storageStatus(): string {
+    if (this._isStorageBroken) {
+      return i18n.t('apps.whiteboard.notSaved');
+    }
+    if (!(this._board && this._isKept)) {
+      return '';
+    }
+    return i18n.t('apps.whiteboard.saved');
+  }
+
   private writeTexts(): void {
-    this._refs.boards.label.set(i18n.t('apps.whiteboard.boards.list'));
+    this.drawHeading();
   }
 }
 

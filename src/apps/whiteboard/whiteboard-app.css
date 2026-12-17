@@ -8,11 +8,15 @@
   pointer-events: none;
 }
 
+/* Paper with a light grid of dots: something to write straight along, that fades behind the ink. */
 .whiteboard {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
   height: 100%;
-  background: var(--jl-surface);
+  background-color: var(--jl-surface);
+  background-image: radial-gradient(var(--jl-accent-line) var(--wb-grid-dot), transparent var(--wb-grid-dot));
+  background-size: calc(var(--wb-grid-step) * var(--grid-scale, 1)) calc(var(--wb-grid-step) * var(--grid-scale, 1));
+  /* The grid moves and zooms with the ink, as the teacher moves the view. */
+  background-position: var(--grid-left, 0) var(--grid-top, 0);
 }
 
 [hidden] {

@@ -2,9 +2,29 @@ import { vi } from 'vitest';
 
 import type { DisplayCapture, ScreenCaptureOptions } from '../../../src/types/screen-share.types';
 
+/** What the browser says of a capture's source: Chrome gives an id as its label, Safari the window's title. */
+export interface FakeSource {
+  readonly label?: string;
+  readonly displaySurface?: string;
+}
+
 /** A captured track: `end()` does what the browser's "Stop sharing" does. */
 export class FakeTrack extends EventTarget {
   isStopped = false;
+
+  readonly label: string;
+
+  private readonly _displaySurface: string | undefined;
+
+  constructor({ displaySurface = 'window', label = 'window:1234:0' }: FakeSource = {}) {
+    super();
+    this.label = label;
+    this._displaySurface = displaySurface;
+  }
+
+  getSettings(): { readonly displaySurface?: string } {
+    return this._displaySurface === undefined ? {} : { displaySurface: this._displaySurface };
+  }
 
   stop(): void {
     this.isStopped = true;
@@ -16,7 +36,11 @@ export class FakeTrack extends EventTarget {
 }
 
 export class FakeStream {
-  readonly track = new FakeTrack();
+  readonly track: FakeTrack;
+
+  constructor(source: FakeSource = {}) {
+    this.track = new FakeTrack(source);
+  }
 
   getTracks(): readonly FakeTrack[] {
     return [this.track];

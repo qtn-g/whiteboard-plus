@@ -1,22 +1,23 @@
 import { Jadis } from '@jadis/core';
 
 import { i18n } from '../i18n/i18n';
+import { inkTargets } from '../services/ink-target/ink-target.service';
 import { downloadCanvas, fileStamp } from './ink-download';
 import { rescaleFactor } from './ink-geometry';
 import styles from './ink-layer.css?inline';
-import { linkToolbox } from './ink-link';
 import { copyFrame, renderInkImage } from './ink-render';
 import { WbInkSurface } from './ink-surface';
-import { WbInkToolbox } from './ink-toolbox';
+import { inkStateOf } from './ink-target';
 
-import type { InkBackground, InkFrameMode, InkFrameSource, InkHolder, InkSize } from '../types/ink.types';
+import type { InkBackground, InkFrameMode, InkFrameSource, InkHolder, InkSettings, InkSize } from '../types/ink.types';
+import type { InkCommand, InkTarget, InkTargetState } from '../types/ink-target.types';
 
 /**
- * Ink over an app, its tools along its bottom. Over the shared screen, the ink is in the screen's own pixels, so it
- * stays on what it marks at any pane size; "Freeze" keeps the current frame under it while the screen moves on, and
- * "Save" exports the frame and the ink as one PNG.
+ * Ink over an app, driven by the dock while its pane has the focus. Over the shared screen, the ink is in the
+ * screen's own pixels, so it stays on what it marks at any pane size; "Freeze" keeps the current frame under it while
+ * the screen moves on, and "Save" exports the frame and the ink as one PNG.
  */
-export class WbInkLayer extends Jadis implements InkHolder {
+export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
   static readonly selector = 'wb-ink-layer';
 
   /** The app's picture to freeze and save, if it has one: set before the layer is connected. */
@@ -27,29 +28,25 @@ export class WbInkLayer extends Jadis implements InkHolder {
   /** The picture's last size: when the share ends, the ink keeps its place instead of jumping. */
   private _contentSize: InkSize | undefined = undefined;
 
+  private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
+    clear: () => this._refs.surface.clear(),
+    freeze: () => this.freeze(),
+    redo: () => this._refs.surface.redo(),
+    save: () => this.save(),
+    undo: () => this._refs.surface.undo(),
+    unfreeze: () => this._frozen.set(undefined),
+    // The ink stays on its picture: the picture does not zoom.
+    zoomIn: () => undefined,
+    zoomOut: () => undefined,
+    zoomReset: () => undefined,
+  };
+
   private readonly _refs = this.useRefs((ref) => ({
     surface: ref(WbInkSurface),
-    toolbox: ref(WbInkToolbox),
   }));
 
   templateHtml(): Node {
-    const surface: WbInkSurface = <WbInkSurface class="surface" />;
-    const toolbox: WbInkToolbox = (
-      <WbInkToolbox
-        class="toolbox"
-        onFreeze={() => this.freeze()}
-        onSave={() => this.save()}
-        onUnfreeze={() => this._frozen.set(undefined)}
-      />
-    );
-    linkToolbox(surface, toolbox);
-    surface.events.register('change', () => this.drawFrame());
-    return (
-      <>
-        {surface}
-        {toolbox}
-      </>
-    );
+    return <WbInkSurface class="surface" onChange={() => this.drawFrame()} />;
   }
 
   templateCss(): string {
@@ -69,6 +66,22 @@ export class WbInkLayer extends Jadis implements InkHolder {
   /** Whether leaving would lose something: ink, or a frozen frame. */
   hasInk(): boolean {
     return this._refs.surface.strokes().length > 0 || this._frozen.get() !== undefined;
+  }
+
+  inkState(): InkTargetState {
+    return inkStateOf({
+      frame: this.frameMode(this.liveFrame()),
+      history: this._refs.surface.history(),
+      zoom: undefined,
+    });
+  }
+
+  useInkSettings(settings: InkSettings): void {
+    this._refs.surface.settings = settings;
+  }
+
+  runInk(command: InkCommand): void {
+    this._commands[command]();
   }
 
   /** The picture as it shows now, if there is one. */
@@ -94,15 +107,15 @@ export class WbInkLayer extends Jadis implements InkHolder {
     const frozen = this._frozen.get();
     const live = this.liveFrame();
     const mode = this.frameMode(live);
-    const { surface, toolbox } = this._refs;
+    const { surface } = this._refs;
     this.followContentSize(frozen?.size ?? live?.size);
     surface.content.set(this._contentSize);
     surface.background.set(frozen);
     // Frozen, the live screen must not show around the frame when it changes shape.
     surface.classList.toggle('frozen', mode === 'frozen');
-    toolbox.frame.set(mode);
     // Nothing shared and nothing drawn: nothing to draw on, and the app's own "share" button stays within reach.
     this.toggleClass('idle', mode === 'unavailable' && surface.strokes().length === 0);
+    inkTargets.refresh(this);
   }
 
   /** The same picture in other pixels, such as a window moved to a Retina screen: the ink follows it. */

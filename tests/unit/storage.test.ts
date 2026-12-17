@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSettingsService } from '../../src/services/settings/settings.service';
 import { createBoardRepository } from '../../src/services/storage/board.repository';
 import { WbDatabase } from '../../src/services/storage/database';
-import { isInkSettings, isLayoutState } from '../../src/services/storage/settings.guards';
+import { isInkSettings, isLayoutState, withKnownInkColor } from '../../src/services/storage/settings.guards';
 import { createSettingsRepository } from '../../src/services/storage/settings.repository';
 
 import type { LayoutState } from '../../src/types/layout.types';
@@ -88,14 +88,23 @@ describe('settings repository', () => {
   it('drops a setting an older version wrote in another shape', async () => {
     const database = openDatabase();
     await database.settings.put({ key: 'layout', value: { panes: 'left,right' } });
-    await database.settings.put({ key: 'ink', value: { color: 'pink', tool: 'pen', width: 'thin' } });
+    await database.settings.put({ key: 'ink', value: { color: 'red', tool: 'laser', width: 'thin' } });
 
     const read = await createSettingsRepository(database).readAll();
 
     expect(read).toEqual({
       ok: true,
-      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined },
+      value: { boardOfPane: undefined, ink: undefined, layout: undefined, locale: undefined, recentColors: undefined },
     });
+  });
+
+  it('keeps the tool and width chosen with a colour the dock no longer has', async () => {
+    const database = openDatabase();
+    await database.settings.put({ key: 'ink', value: { color: 'yellow', tool: 'highlighter', width: 'thick' } });
+
+    const read = await createSettingsRepository(database).readAll();
+
+    expect(read.ok && read.value.ink).toEqual({ color: 'black', tool: 'highlighter', width: 'thick' });
   });
 });
 
@@ -116,6 +125,21 @@ describe('setting guards', () => {
   it('accepts the tools, colours and widths the toolbox offers, and nothing else', () => {
     expect(isInkSettings({ color: 'red', tool: 'highlighter', width: 'thick' })).toBe(true);
     expect(isInkSettings({ color: 'red', tool: 'laser', width: 'thick' })).toBe(false);
+  });
+
+  it('keeps the tool and width of a colour the dock no longer has, which gives way to black', () => {
+    expect(withKnownInkColor({ color: 'yellow', tool: 'highlighter', width: 'thick' })).toEqual({
+      color: 'black',
+      tool: 'highlighter',
+      width: 'thick',
+    });
+    expect(withKnownInkColor({ color: 'red', tool: 'pen', width: 'thin' })).toEqual({
+      color: 'red',
+      tool: 'pen',
+      width: 'thin',
+    });
+    expect(isInkSettings(withKnownInkColor({ color: 'white', tool: 'laser', width: 'thick' }))).toBe(false);
+    expect(withKnownInkColor(undefined)).toBeUndefined();
   });
 });
 

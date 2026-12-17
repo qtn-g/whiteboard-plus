@@ -1,4 +1,4 @@
-import type { InkSettings, Stroke } from './ink.types';
+import type { InkColor, InkSettings, Stroke } from './ink.types';
 import type { LayoutState, PaneId } from './layout.types';
 import type { Result } from './result.types';
 
@@ -22,6 +22,8 @@ export interface Settings {
   readonly layout: LayoutState;
   readonly locale: string;
   readonly ink: InkSettings;
+  /** The colours used before the one chosen, the last first. */
+  readonly recentColors: readonly InkColor[];
   /** The board each pane showed, so a reload shows it again. */
   readonly boardOfPane: Readonly<Record<PaneId, BoardId>>;
 }

@@ -44,6 +44,8 @@ export interface LayoutCommands {
   split(appId?: AppId): void;
   /** In split mode, keeps one pane and closes the others. */
   unsplit(keepPaneId: PaneId): void;
+  /** Takes a pane off the board: split, the other pane takes the whole board; alone, it shows the launcher. */
+  close(paneId: PaneId): void;
   /** In split mode, swaps the left and right panes. */
   swap(): void;
   /** Sets the first pane's share of the width, kept within bounds. */

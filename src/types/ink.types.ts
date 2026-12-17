@@ -1,9 +1,11 @@
+import type { Question } from './notifier.types';
+
 export type InkTool = 'pen' | 'highlighter' | 'eraser';
 
 /** The tools that leave a stroke. */
 export type StrokeTool = Exclude<InkTool, 'eraser'>;
 
-export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple' | 'yellow' | 'white';
+export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple';
 
 export type InkWidth = 'thin' | 'medium' | 'thick';
 
@@ -49,6 +51,9 @@ export interface InkSize {
   readonly width: number;
   readonly height: number;
 }
+
+/** Which way the dock's zoom buttons go. */
+export type ZoomDirection = 'in' | 'out';
 
 /** Where the ink's own units land on the canvas, in CSS pixels: x × scale + left. */
 export interface InkViewport {
@@ -105,4 +110,9 @@ export interface InkFrameSource {
 /** An app or a layer that holds ink: leaving it would lose what was drawn. */
 export interface InkHolder {
   hasInk(): boolean;
+}
+
+/** An app that asks in its own words before its ink is lost, as the shared screen does: its share stops with it. */
+export interface InkLossAsker {
+  inkLossQuestion(): Question | undefined;
 }

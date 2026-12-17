@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { chooseBoard, createBoard, numberSameNames } from '../../src/apps/whiteboard/whiteboard.rules';
+import { chooseBoard, createBoard, gridScale, numberSameNames } from '../../src/apps/whiteboard/whiteboard.rules';
 import { createBoardStore } from '../../src/services/boards/boards.service';
 
 import type { Board, BoardRepository, Settings, SettingsService } from '../../src/types/storage.types';
@@ -101,5 +101,15 @@ describe('createBoardStore', () => {
 
     expect([...store.reservedFrom('pane-2')]).toEqual(['a']);
     expect([...store.takenFrom('pane-2')]).toEqual([]);
+  });
+});
+
+describe('gridScale', () => {
+  it('zooms the grid with the ink', () => {
+    expect([gridScale(1), gridScale(2), gridScale(0.5)]).toEqual([1, 2, 0.5]);
+  });
+
+  it('leaves dots out zoomed far out, so they never crowd', () => {
+    expect([gridScale(0.4), gridScale(0.25)]).toEqual([0.8, 0.5]);
   });
 });

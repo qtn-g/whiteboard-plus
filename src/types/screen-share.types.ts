@@ -30,9 +30,15 @@ export interface DisplayCapture<S extends CapturedStream> {
  */
 export type ScreenShareError = 'blocked' | 'failed' | 'unsupported';
 
+/**
+ * `started` when a share begins, `ended` when it ends. `changed` when `switch()` puts another source in place of the
+ * current one: the share goes on, so a view shows the new stream, and what follows a share only (the dock's "share")
+ * hears nothing. A share that ended while the picker showed begins again with the source chosen: `started`.
+ */
 // A type, not an interface: a Bus's schema needs the index signature only type literals have.
 export type ScreenShareEvents<S> = {
   started: S;
+  changed: S;
   ended: undefined;
 };
 
@@ -44,5 +50,10 @@ export interface ScreenShareService<S extends CapturedStream = MediaStream> {
   hasShared(): boolean;
   /** Captures the screen, or gives the capture under way. Call it from a tap: browsers ask for a user gesture. */
   start(): Promise<Result<S, ScreenShareError>>;
+  /**
+   * Asks the browser for another source, from a tap too, and keeps the current one until it arrives. A picker
+   * cancelled changes nothing and ends as `blocked`. With nothing shared, it starts a share.
+   */
+  switch(): Promise<Result<S, ScreenShareError>>;
   stop(): void;
 }

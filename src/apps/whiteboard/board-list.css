@@ -2,17 +2,154 @@
   display: contents;
 }
 
+/* Tiles of one size, a new board first: three to a row in the dialog, the pictures in line, the names under them. */
 .boards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  align-items: start;
   gap: var(--jl-space-4);
+}
+
+.board {
+  position: relative;
+}
+
+/* The whole tile opens its board: its picture, its name and its date are one target, as big as a hand. */
+.tile {
+  display: grid;
+  align-content: start;
+  gap: var(--jl-space-2);
+  width: 100%;
+  margin: 0;
+  padding: var(--jl-space-2);
+  border: 0;
+  border-radius: var(--wb-radius-rail);
+  background: transparent;
+  color: var(--jl-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--jl-fast) var(--jl-ease);
+}
+
+.tile:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
+}
+
+.tile:disabled {
+  cursor: default;
+}
+
+.tile:hover:not(:disabled) {
+  background: var(--jl-surface-2);
+}
+
+.picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--jl-line);
+  border-radius: var(--wb-radius-control);
+  background: var(--jl-surface);
+}
+
+/* The new board: an empty sheet, its plus in the middle. */
+.create .picture {
+  border: 2px dashed var(--jl-line-strong);
+  background: var(--jl-surface-2);
+  color: var(--jl-muted);
+}
+
+/* The board shown here, ringed as the chosen tool is: tapping it only closes the list. */
+.here .picture {
+  border-color: var(--jl-accent);
+  box-shadow: 0 0 0 1px var(--jl-accent);
+}
+
+/* The board shown beside: seen, not opened twice. */
+.elsewhere .picture {
+  opacity: 0.55;
+}
+
+.create:hover .picture {
+  color: var(--jl-text);
 }
 
 .thumbnail {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 10;
-  background: var(--jl-surface);
+  height: 100%;
+}
+
+.place {
+  position: absolute;
+  top: var(--jl-space-2);
+  left: var(--jl-space-2);
+}
+
+/* The name and the date, with the room at their end for the bin. */
+.text {
+  display: grid;
+  gap: var(--jl-space-1);
+  min-height: var(--jl-control-sm);
+  align-content: center;
+  padding: 0 var(--jl-control-sm) 0 var(--jl-space-1);
+}
+
+.create .text {
+  padding-right: 0;
+}
+
+/* Two lines at most for the name: a long one does not push its tile taller than the others. */
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--jl-font-sm);
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.date {
+  color: var(--jl-muted);
+  font-size: var(--jl-font-xs);
+}
+
+/* The bin, at the end of the name's line: one size for every board. */
+.remove {
+  position: absolute;
+  right: var(--jl-space-2);
+  bottom: var(--jl-space-2);
+}
+
+.remove::part(base) {
+  width: var(--jl-control-sm);
+  height: var(--jl-control-sm);
+  padding: 0;
+  border-radius: var(--wb-radius-control);
+  color: var(--jl-muted);
+}
+
+.remove::part(base):hover {
+  color: var(--jl-danger);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+jl-empty {
+  margin-top: var(--jl-space-4);
 }
 
 [hidden] {

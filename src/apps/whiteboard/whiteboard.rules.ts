@@ -1,3 +1,5 @@
+import { WHITEBOARD_GRID_MIN_SCALE, WHITEBOARD_GRID_SKIP } from './whiteboard.constants';
+
 import type { BoardChoice } from '../../types/boards.types';
 import type { Board, BoardId } from '../../types/storage.types';
 
@@ -38,3 +40,10 @@ export const createBoard = (now: number): Board => ({
   strokes: [],
   updatedAt: now,
 });
+
+/**
+ * How much the grid's spacing is scaled at a zoom: as much as the ink, so the grid moves with it; zoomed far out, by
+ * a multiple of it, the dots too close together left out.
+ */
+export const gridScale = (zoom: number): number =>
+  zoom >= WHITEBOARD_GRID_MIN_SCALE || zoom <= 0 ? zoom : gridScale(zoom * WHITEBOARD_GRID_SKIP);

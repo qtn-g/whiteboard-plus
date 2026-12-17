@@ -12,22 +12,54 @@ Note for each line: ✅ works, ❌ fails (what happened), or — not tried.
 - [ ] Chrome offers to install Whiteboard+ (icon in the address bar). Once installed, it opens in its own window,
       with the blue icon in the Dock.
 - [ ] Safari: File → Add to Dock. It opens in its own window.
-- [ ] The Mac in dark mode: Whiteboard+ stays light.
+- [ ] The Mac in dark mode: Whiteboard+ stays light, black on white, in Inter even with no internet.
 
 ## 2. Touch on the board
 
 macOS reports the board's touch as one mouse pointer.
 
 - [ ] Every button works with one tap of a finger: no double tap, no long press, no hover needed.
-- [ ] The toolbar and each pane's bar sit at the bottom, within reach of a child standing at the board.
-- [ ] The divider moves under a finger; 30 / 70, 50 / 50, 70 / 30 and "Inverser" each work with one tap.
+- [ ] The dock sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
+      chip (its app's name, with an arrow) and its close button sit at the top of the pane.
+- [ ] Tap the chip "Tableau blanc ⌄": the apps show in that pane, alone or split. On the apps, the chip has no
+      arrow and a tap on it does nothing.
+- [ ] The house at the end of the dock: the apps show in the focused pane (a pane with ink asks first). On the apps,
+      the house is greyed.
+- [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the dock stays on one row,
+      whole on the screen, its buttons showing their icon alone. A message ("Écran partagé"…) shows above the dock,
+      never over it.
+- [ ] The divider moves under a finger, between 15 % and 85 %, showing "42 / 58" while it moves. A double tap puts
+      it back at 50 / 50. "Inverser les panneaux" works with one tap.
+- [ ] With a keyboard: Tab to the divider; the arrows move it by 5 %, Home and End to either end.
+- [ ] With a keyboard: Tab into the dock; the arrows go from button to button, past hidden or greyed ones, Home and
+      End to the first and the last.
+- [ ] Split: the pane last tapped has a black outline, and the dock's tools draw in that pane only.
+- [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons; the chip keeps its name.
+- [ ] The apps, from the back of the room: each tile's name and its line under it ("Écrire, dessiner, garder chaque
+      tableau.") read without stepping closer; the grey square of its icon shows on the board's white.
+- [ ] The apps on the whole board: four tiles to a row, the tiles low, just above the dock. Split, the apps in a
+      pane: two to a row; the divider near an end: one to a row, nothing cut and no scrolling sideways.
+- [ ] A tile opens its app in its own pane with one tap anywhere on it, its icon, its name or its line. With a
+      keyboard, Tab reaches each tile, a black ring shows round it, and Enter opens it.
 
 ## 3. Screen sharing
 
-- [ ] "Partager l'écran" the first time: the tip to share a window shows, then the browser's picker.
-- [ ] Share the Keynote, PowerPoint or PDF window: it shows on the left, the app in use stays on the right.
+- [ ] "Partager l'écran" in the dock the first time: the tip to share a window shows, then the browser's picker.
+- [ ] Share the Keynote, PowerPoint or PDF window: it shows on the left in a framed window, the app in use stays on
+      the right. The window's bar shows a red dot, the window's name (or "Fenêtre", "Écran entier", "Onglet"),
+      "En direct" under it, then "Dessiner", "Autre fenêtre" and "Arrêter"; the pane shows no header of its own.
+- [ ] While it shares, the dock has no "Partager l'écran": the window's bar stops the share.
+- [ ] "Autre fenêtre", then pick another window: the bar says "Choix d'une fenêtre…" and the picture dims while the
+      picker is open; the new window shows, and the share never stopped.
+- [ ] "Autre fenêtre", then "Annuler" in the picker: the same window shows again, with no message.
+- [ ] "Arrêter" in the bar: the share stops, the whiteboard takes the whole board, and a message says "Partage
+      arrêté" with "Partager à nouveau", which shares again.
+- [ ] Close the screen's pane another way ("Plein écran" on the other pane): the share stops too
+      (the browser's sharing bar goes), with the same message.
 - [ ] Share the entire screen while the board mirrors the Mac: the mirror loop shows, as the tip warned.
-- [ ] The browser's own "Stop sharing": the screen pane says the share stopped, and "Arrêter le partage" goes away.
+- [ ] The browser's own "Stop sharing": the frame and the dot go grey, the bar says "Partage arrêté" with "Fermer",
+      and the window "Le partage est arrêté" with "Partager à nouveau". "Fermer" gives the board back to the other
+      pane.
 - [ ] macOS without the permission (System Settings → Privacy & Security → Screen & System Audio Recording, browser
       off): the help with the three steps shows. Allow it, restart the browser: sharing works.
 - [ ] Reload during a share: the screen pane shows its big share button again.
@@ -35,35 +67,67 @@ macOS reports the board's touch as one mouse pointer.
 ## 4. Drawing
 
 - [ ] Whiteboard: draw fast circles and writing. The line follows the finger, with no lag and no gaps.
-- [ ] Pen, highlighter, eraser; the 8 colours; the 3 widths; undo, redo, "Tout effacer" then undo.
-- [ ] A palm or a second finger on the board draws nothing.
+- [ ] In the dock: pen, highlighter, eraser; the colour's menu (the colour chosen ⌃) and two colours beside it; the
+      width's menu (its dot ⌃); undo, redo, "Tout effacer" then undo.
+- [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
+      The colour given up is now first beside the menu, the older one second; a tap on either draws with it.
+- [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
+      tap outside a menu, or Escape, closes it.
+- [ ] The eraser hides the colours and the widths; the pen shows them again.
+- [ ] A second finger on the board draws nothing: the stroke under way goes, and the two fingers move the view.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
 - [ ] Draw, then let go outside the window, or press Cmd-Tab mid-stroke: the stroke ends; the next tap draws normally.
 - [ ] Highlighter over a slide: the text shows through.
 
+Zoom, on the whiteboard only:
+
+- [ ] On the board, if it reports more than one finger: spread two fingers apart, the board zooms in around them;
+      move them together, it slides. Lift them: one finger draws again.
+- [ ] On the MacBook's trackpad: pinch zooms around the pointer, two fingers slide the board. A mouse's wheel slides
+      it, with Ctrl it zooms. The page itself never zooms or scrolls.
+- [ ] In the dock, on the board: "−", the zoom ("100 %"), "+". Each tap goes one step, from 25 % to 400 %; a tap on
+      the zoom goes back to 100 %, at the board's top left corner. On the MacBook's screen, the zoom alone shows.
+- [ ] Zoomed in, write small: the pen keeps its width on the screen. Back at 100 %, the writing is small and sharp.
+- [ ] The grid of dots moves and grows with the ink. The board never slides past its top left corner.
+- [ ] Open another board from "Tableaux": it shows at 100 %, from its top left corner.
+- [ ] Over the shared screen, the dock shows no zoom, and two fingers or the trackpad move nothing.
+
 ## 5. Drawing over the shared screen
 
-- [ ] "Dessiner" on the screen pane: the tools show along its bottom; draw around a word of the slide.
-- [ ] Change the split (30 / 70, 70 / 30): the ink stays on the word.
+- [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The dock starts with a black "Écran" chip, shows
+      "Figer" and "Enregistrer", and its layout buttons show their icon alone; draw around a word of the slide.
+- [ ] Tap the whiteboard: the dock draws on the board again, the chip goes, and the ink on the screen stays. Tap
+      the screen while not drawing on it: the dock keeps drawing on the board.
+- [ ] Drag the divider to 30 % then 70 %: the ink stays on the word.
 - [ ] Move the shared window between the MacBook's screen and the board: the ink stays on the word.
 - [ ] "Figer", then scroll the document: the frozen slide stays under the ink. "Reprendre": the live screen again.
 - [ ] "Enregistrer": a PNG of the slide and the ink lands in Downloads, named `Whiteboard+ <date> <time>.png`.
       In Safari too.
 - [ ] "Terminer" then "Dessiner": the ink is still there.
-- [ ] "Changer" with ink over the screen: it asks first; "Garder le dessin" keeps it.
+- [ ] "Autre fenêtre" with ink over the screen: it asks "Effacer le dessin ?" first; once another window is
+      chosen, the ink is gone. Cancelled in the picker, the ink stays.
+- [ ] "Arrêter" with ink over the screen: it asks "Arrêter le partage ?"; "Continuer le partage" keeps both,
+      "Arrêter et effacer" stops the share and says so. The same with "Plein écran" on the other pane.
 
 ## 6. Boards are kept
 
 - [ ] Draw on the whiteboard, close the browser, open Whiteboard+ again: the same panes, the same board, the same ink.
-- [ ] "Tableaux": the boards show by their picture; "Nouveau tableau" starts an empty one; open the earlier one.
+- [ ] The whiteboard's header shows the board's name, and "Enregistré sur ce Mac" once something is drawn on it (a
+      new, empty board is not kept). "Tableaux": tiles of one size, "Nouveau tableau" first, then each board by its
+      picture, name and date, in line. The board shown here is ringed, "Ouvert ici"; a tap on it only closes the list.
+      "Nouveau tableau" starts an empty one; a tap on the earlier one's tile opens it.
+- [ ] Split, a whiteboard in each pane: the other pane's board says "Ouvert à côté", greyed, and cannot be opened or
+      removed.
 - [ ] Two whiteboards side by side: they never show the same board.
-- [ ] Remove a board: it asks first, and it is gone after a reload.
-- [ ] The tool, colour and width chosen last are the first ones after a reload.
+- [ ] Remove a board with the bin beside its name: it asks first, and it is gone after a reload.
+- [ ] The tool, colour and width chosen last, and the two colours beside the menu, are the same after a reload.
 
 ## 7. Languages
 
-- [ ] "DE" in the toolbar: every text in German, the browser's own texts too (dialogs, toasts).
-- [ ] Reload: still German. "FR": French again.
+- [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
+      browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
+      behalten."; in a split pane, the longer German lines wrap inside their tiles.
+- [ ] Reload: still German. "Deutsch", then "Français": French again.
 
 ## 8. Without internet
 

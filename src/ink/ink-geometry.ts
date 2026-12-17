@@ -1,8 +1,9 @@
 import { getStroke } from 'perfect-freehand';
 
-import { SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
+import { INK_ZOOM, INK_ZOOM_STEP_TOLERANCE, INK_ZOOM_STEPS, SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
 
-import type { InkPoint, InkSize, InkTarget, InkViewport, Stroke } from '../types/ink.types';
+import type { InkPoint, InkSize, InkTarget, InkViewport, Stroke, ZoomDirection } from '../types/ink.types';
+import type { ViewChange } from '../types/touch-gesture.types';
 
 /** The ink's own units are CSS pixels, from the canvas's top left corner. */
 export const IDENTITY_VIEWPORT: InkViewport = { left: 0, scale: 1, top: 0 };
@@ -19,6 +20,39 @@ export const fitContain = (content: InkSize, box: InkSize): InkViewport => {
     top: (box.height - content.height * scale) / 2,
   };
 };
+
+/** A view over a viewport: the whiteboard zoomed and slid over its ink, as the teacher moved it. */
+export const composeViewports = (base: InkViewport, view: InkViewport): InkViewport => ({
+  left: view.left + base.left * view.scale,
+  scale: base.scale * view.scale,
+  top: view.top + base.top * view.scale,
+});
+
+const clampZoom = (zoom: number): number => Math.min(INK_ZOOM.max, Math.max(INK_ZOOM.min, zoom));
+
+/**
+ * The view moved by a gesture: slid, then zoomed around the gesture's centre, which stays over the same ink. The zoom
+ * keeps within its bounds, and the board's top left corner never comes past the pane's: a board starts there, as a
+ * page does, and grows right and down.
+ */
+export const moveView = (view: InkViewport, change: ViewChange): InkViewport => {
+  const scale = clampZoom(view.scale * change.zoom);
+  const ratio = scale / view.scale;
+  const [x, y] = change.center;
+  return {
+    left: Math.min(0, x - (x - view.left - change.pan[0]) * ratio),
+    scale,
+    top: Math.min(0, y - (y - view.top - change.pan[1]) * ratio),
+  };
+};
+
+const ZOOM_STEP_FINDERS: Readonly<Record<ZoomDirection, (zoom: number) => number | undefined>> = {
+  in: (zoom) => INK_ZOOM_STEPS.find((step) => step > zoom * (1 + INK_ZOOM_STEP_TOLERANCE)),
+  out: (zoom) => INK_ZOOM_STEPS.findLast((step) => step < zoom * (1 - INK_ZOOM_STEP_TOLERANCE)),
+};
+
+/** The dock's next zoom, one step in or out from the zoom now: the same zoom at either end. */
+export const zoomStep = (zoom: number, direction: ZoomDirection): number => ZOOM_STEP_FINDERS[direction](zoom) ?? zoom;
 
 /** A point on the canvas, in CSS pixels, in the ink's own units. */
 export const toInk = (viewport: InkViewport, point: InkPoint): InkPoint => [

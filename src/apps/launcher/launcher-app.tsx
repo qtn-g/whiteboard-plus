@@ -1,15 +1,21 @@
 import { Jadis } from '@jadis/core';
-import { JlCard, JlIcon } from '@syware/jlib';
+import { JlButton, JlCard, JlIcon, JlMenu } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { settings } from '../../services/settings/settings.service';
 import { LAUNCHER_APP_ID } from '../../shared.constants';
 import { listApps } from '../registry';
-import { LAUNCHER_TILE_ICON_SIZE } from './launcher.constants';
+import { LAUNCHER_LANGUAGE_ICON, LAUNCHER_TILE_ICON_SIZE, LOCALE_NAME } from './launcher.constants';
 import styles from './launcher-app.css?inline';
 
+import type { MenuItem } from '@syware/jlib';
 import type { AppContext, AppId, AppManifest } from '../../types/app.types';
+import type { AppLocale } from '../../types/i18n.types';
 
-/** What an empty pane shows: one tile per app, a tap opens it in this pane. */
+/**
+ * What an empty pane shows, and where the dock's house leads: one tile per app, its icon, its name and what it is for,
+ * a tap opens it in this pane, and the language, chosen once for every text.
+ */
 export class LauncherApp extends Jadis {
   static readonly selector = 'wb-launcher-app';
 
@@ -19,6 +25,9 @@ export class LauncherApp extends Jadis {
 
   private readonly _refs = this.useRefs((ref) => ({
     heading: ref('h2'),
+    language: ref<JlMenu<AppLocale>>('.language'),
+    languageButton: ref<JlButton>('.language-button'),
+    lead: ref('.lead'),
   }));
 
   constructor() {
@@ -32,7 +41,20 @@ export class LauncherApp extends Jadis {
       .map((app) => this.createTile(app));
     return (
       <div class="launcher">
-        <h2 />
+        <div class="top">
+          <div class="titles">
+            <h2 />
+            <p class="lead" />
+          </div>
+          <JlMenu<AppLocale>
+            class="language"
+            placement="top-end"
+            items={i18n.locales.map((locale): MenuItem<AppLocale> => ({ label: LOCALE_NAME[locale], value: locale }))}
+            onSelect={(locale) => this.chooseLocale(locale)}
+          >
+            <JlButton slot="trigger" class="language-button" icon={LAUNCHER_LANGUAGE_ICON} />
+          </JlMenu>
+        </div>
         <div class="grid">{tiles}</div>
       </div>
     );
@@ -45,7 +67,11 @@ export class LauncherApp extends Jadis {
   private createTile(app: AppManifest): JlCard {
     const tile: JlCard = (
       <JlCard class="tile" interactive onPress={() => this.openApp(app.id)}>
-        <JlIcon name={app.icon} size={LAUNCHER_TILE_ICON_SIZE} />
+        <div slot="media" class="media">
+          <span class="app-icon">
+            <JlIcon name={app.icon} size={LAUNCHER_TILE_ICON_SIZE} />
+          </span>
+        </div>
       </JlCard>
     );
     this._tiles.set(app, tile);
@@ -59,10 +85,22 @@ export class LauncherApp extends Jadis {
     this.appContext.layout.openApp(appId, this.appContext.paneId);
   }
 
+  /** The language for every text, now and at the next visit. */
+  private chooseLocale(locale: AppLocale): void {
+    settings.set('locale', locale);
+    void i18n.setLocale(locale);
+  }
+
   private writeTexts(): void {
-    this._refs.heading.textContent = i18n.t('apps.launcher.heading');
+    const { heading, language, languageButton, lead } = this._refs;
+    heading.textContent = i18n.t('apps.launcher.title');
+    lead.textContent = i18n.t('apps.launcher.description');
+    languageButton.label.set(LOCALE_NAME[i18n.locale]);
+    languageButton.hint.set(i18n.t('language.current', { name: LOCALE_NAME[i18n.locale] }));
+    language.label.set(i18n.t('language.label'));
     this._tiles.forEach((tile, app) => {
       tile.heading.set(i18n.t(app.titleKey));
+      tile.description.set(i18n.t(app.descriptionKey));
     });
   }
 }
