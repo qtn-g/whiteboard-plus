@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  composeViewports,
   fitContain,
   IDENTITY_VIEWPORT,
+  moveView,
   outlinePath,
   rescaleFactor,
   scaleStroke,
   strokeHits,
   strokeOutline,
   toInk,
+  zoomStep,
 } from '../../src/ink/ink-geometry';
 
 import type { Stroke } from '../../src/types/ink.types';
@@ -129,5 +132,54 @@ describe('scaleStroke', () => {
       size: 3,
     });
     expect(stroke.size).toBe(6);
+  });
+});
+
+describe('moveView', () => {
+  const STILL = { center: [0, 0], pan: [0, 0], zoom: 1 } as const;
+
+  it("zooms around the gesture's centre, which stays over the same ink", () => {
+    const view = { left: -100, scale: 1, top: -50 };
+
+    const zoomed = moveView(view, { ...STILL, center: [200, 100], zoom: 2 });
+
+    expect(zoomed).toEqual({ left: -400, scale: 2, top: -200 });
+    expect(toInk(zoomed, [200, 100])).toEqual(toInk(view, [200, 100]));
+  });
+
+  it("slides the view, never past the board's top left corner", () => {
+    expect(moveView({ left: -100, scale: 1, top: -100 }, { ...STILL, pan: [-30, 40] })).toEqual({
+      left: -130,
+      scale: 1,
+      top: -60,
+    });
+    expect(moveView(IDENTITY_VIEWPORT, { ...STILL, pan: [50, 50] })).toEqual(IDENTITY_VIEWPORT);
+  });
+
+  it('zooms from a quarter to four times, no further', () => {
+    expect(moveView(IDENTITY_VIEWPORT, { ...STILL, zoom: 10 }).scale).toBe(4);
+    expect(moveView(IDENTITY_VIEWPORT, { ...STILL, zoom: 0.01 }).scale).toBe(0.25);
+  });
+});
+
+describe('composeViewports', () => {
+  it("sees a fitted content through the teacher's view", () => {
+    const base = { left: 10, scale: 0.5, top: 20 };
+    const view = { left: -100, scale: 2, top: -40 };
+
+    expect(composeViewports(base, view)).toEqual({ left: -80, scale: 1, top: 0 });
+    expect(composeViewports(base, IDENTITY_VIEWPORT)).toEqual(base);
+  });
+});
+
+describe('zoomStep', () => {
+  it('goes to the next step in or out, from a step or from between two', () => {
+    expect([zoomStep(1, 'in'), zoomStep(1, 'out'), zoomStep(1.2, 'in'), zoomStep(1.2, 'out')]).toEqual([
+      1.5, 0.75, 1.5, 1,
+    ]);
+  });
+
+  it('takes a zoom near a step for the step, and stays at either end', () => {
+    expect([zoomStep(0.99, 'in'), zoomStep(4, 'in'), zoomStep(0.25, 'out')]).toEqual([1.5, 4, 0.25]);
   });
 });

@@ -110,6 +110,9 @@ export default defineTranslations(fr, {
       thick: 'Dick',
       thin: 'Dünn',
     },
+    zoomIn: 'Vergrössern',
+    zoomOut: 'Verkleinern',
+    zoomReset: 'Zurück auf 100 % und an den Anfang der Tafel',
   },
   inkGuard: {
     cancel: 'Zeichnung behalten',

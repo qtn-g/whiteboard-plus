@@ -248,7 +248,13 @@ describe('wb-shell', () => {
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
     expect(layout.current().focusedPaneId).toBe(right?.id);
-    expect(inkTargets.current().target).toEqual({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true });
+    expect(inkTargets.current().target).toEqual({
+      canRedo: false,
+      canUndo: false,
+      frame: 'none',
+      isEmpty: true,
+      zoom: 1,
+    });
 
     layout.openApp(screenApp.id, right?.id);
     await Jadis.settled();

@@ -61,10 +61,23 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] Whiteboard: draw fast circles and writing. The line follows the finger, with no lag and no gaps.
 - [ ] In the dock: pen, highlighter, eraser; the 6 colours; the 3 widths; undo, redo, "Tout effacer" then undo.
 - [ ] The eraser hides the colours and the widths; the pen shows them again.
-- [ ] A palm or a second finger on the board draws nothing.
+- [ ] A second finger on the board draws nothing: the stroke under way goes, and the two fingers move the view.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
 - [ ] Draw, then let go outside the window, or press Cmd-Tab mid-stroke: the stroke ends; the next tap draws normally.
 - [ ] Highlighter over a slide: the text shows through.
+
+Zoom, on the whiteboard only:
+
+- [ ] On the board, if it reports more than one finger: spread two fingers apart, the board zooms in around them;
+      move them together, it slides. Lift them: one finger draws again.
+- [ ] On the MacBook's trackpad: pinch zooms around the pointer, two fingers slide the board. A mouse's wheel slides
+      it, with Ctrl it zooms. The page itself never zooms or scrolls.
+- [ ] In the dock, on the board: "−", the zoom ("100 %"), "+". Each tap goes one step, from 25 % to 400 %; a tap on
+      the zoom goes back to 100 %, at the board's top left corner. On the MacBook's screen, the zoom alone shows.
+- [ ] Zoomed in, write small: the pen keeps its width on the screen. Back at 100 %, the writing is small and sharp.
+- [ ] The grid of dots moves and grows with the ink. The board never slides past its top left corner.
+- [ ] Open another board from "Tableaux": it shows at 100 %, from its top left corner.
+- [ ] Over the shared screen, the dock shows no zoom, and two fingers or the trackpad move nothing.
 
 ## 5. Drawing over the shared screen
 

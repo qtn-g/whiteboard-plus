@@ -4,7 +4,7 @@ import { JlButton, JlIcon, JlMenu } from '@syware/jlib';
 import { SCREEN_APP_ID, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { WbShareDialog } from '../apps/screen/share-dialog';
 import { i18n } from '../i18n/i18n';
-import { INK_COLOR_ORDER, INK_COLORS, INK_ICON, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../ink/ink.constants';
+import { INK_COLOR_ORDER, INK_COLORS, INK_ICON, INK_TOOL_ORDER, INK_WIDTH_ORDER, INK_ZOOM } from '../ink/ink.constants';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
 import { showApp, unsplit } from '../services/layout/layout.rules';
@@ -33,7 +33,7 @@ import type { LayoutState } from '../types/layout.types';
 
 /**
  * The one floating bar at the bottom of the board, with every action within a child's reach: the ink it drives
- * (tool, colour, width, undo, redo, clear), then sharing the screen, the split, and the language; each pane's chip opens the apps. It shows
+ * (tool, colour, width, undo, redo, clear, and the whiteboard's zoom), then sharing the screen, the split, and the language; each pane's chip opens the apps. It shows
  * only what applies now: no colours for the eraser, no ink controls without ink, swap and full screen once split,
  * "share" while nothing is shared; the share's own actions are in its window. Drawing on the shared screen, it says
  * so with "Écran" at its start, offers freeze and save, and its layout buttons show their icon alone.
@@ -83,6 +83,11 @@ export class WbDock extends Jadis {
     undo: ref<JlButton>('.undo'),
     unsplit: ref<JlButton>('.unsplit'),
     widths: ref<HTMLFieldSetElement>('.widths'),
+    zoom: ref<HTMLDivElement>('.zoom'),
+    zoomIn: ref<JlButton>('.zoom-in'),
+    zoomLevel: ref<JlButton>('.zoom-level'),
+    zoomLevelText: ref<HTMLSpanElement>('.zoom-level .level'),
+    zoomOut: ref<JlButton>('.zoom-out'),
   }));
 
   constructor() {
@@ -115,6 +120,23 @@ export class WbDock extends Jadis {
               onPress: () => inkTargets.run('clear'),
             })}
             <span class="separator" aria-hidden="true" />
+            {/* The whiteboard's only: the ink over the shared screen stays on its picture. */}
+            <div class="group zoom">
+              {this.createIconButton({
+                className: 'zoom-out',
+                icon: INK_ICON.zoomOut,
+                onPress: () => inkTargets.run('zoomOut'),
+              })}
+              <JlButton class="zoom-level" variant="ghost" onPress={() => inkTargets.run('zoomReset')}>
+                <span class="level" />
+              </JlButton>
+              {this.createIconButton({
+                className: 'zoom-in',
+                icon: INK_ICON.zoomIn,
+                onPress: () => inkTargets.run('zoomIn'),
+              })}
+              <span class="separator" aria-hidden="true" />
+            </div>
           </div>
           {/* Over a picture only: the shared screen's. */}
           <div class="group frame">
@@ -193,10 +215,10 @@ export class WbDock extends Jadis {
     controls[next]?.focus();
   }
 
-  /** The dock's buttons that take the focus, in order: not those hidden, nor those that can do nothing now. */
+  /** The dock's buttons that take the focus, in order: not those hidden or left out, nor those that can do nothing. */
   private focusableControls(): HTMLElement[] {
     return [...this._refs.dock.querySelectorAll<HTMLElement>('button, jl-button')].filter(
-      (control) => control.closest('[hidden]') === null && !isDisabled(control),
+      (control) => control.closest('[hidden]') === null && isShown(control) && !isDisabled(control),
     );
   }
 
@@ -326,6 +348,22 @@ export class WbDock extends Jadis {
     this._refs.redo.disabled.set(!target.canRedo);
     this._refs.clear.disabled.set(target.isEmpty);
     this.drawFrame(target.frame);
+    this.drawZoom(target.zoom);
+  }
+
+  /** The zoom, as a percentage that goes back to 100 % when tapped, between the buttons that zoom out and in. */
+  private drawZoom(zoom: number | undefined): void {
+    const { zoomIn, zoomLevelText, zoomOut } = this._refs;
+    this._refs.zoom.hidden = zoom === undefined;
+    if (zoom === undefined) {
+      return;
+    }
+    zoomOut.disabled.set(zoom <= INK_ZOOM.min);
+    zoomIn.disabled.set(zoom >= INK_ZOOM.max);
+    zoomLevelText.textContent = new Intl.NumberFormat(i18n.locale, {
+      maximumFractionDigits: 0,
+      style: 'percent',
+    }).format(zoom);
   }
 
   /** Freeze and save, over a picture only: the shared screen's. */
@@ -362,6 +400,10 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.undo, i18n.t('ink.undo'));
     nameIconButton(this._refs.redo, i18n.t('ink.redo'));
     nameIconButton(this._refs.clear, i18n.t('ink.clear'));
+    nameIconButton(this._refs.zoomOut, i18n.t('ink.zoomOut'));
+    nameIconButton(this._refs.zoomIn, i18n.t('ink.zoomIn'));
+    this._refs.zoomLevel.hint.set(i18n.t('ink.zoomReset'));
+    this.drawZoom(this._ink.get().target?.zoom);
     nameIconButton(this._refs.swap, i18n.t('dock.swap'));
     this.nameFreeze();
     nameIconButton(this._refs.save, i18n.t('ink.save'));
@@ -374,6 +416,10 @@ export class WbDock extends Jadis {
     language.label.set(i18n.t('dock.language'));
   }
 }
+
+/** Whether the dock's styles show a control: on a narrow board, some are left out. jsdom shows them all. */
+const isShown = (control: HTMLElement): boolean =>
+  typeof control.checkVisibility !== 'function' || control.checkVisibility();
 
 const isDisabled = (control: HTMLElement): boolean =>
   (control instanceof HTMLButtonElement && control.disabled) || (control instanceof JlButton && control.disabled.get());

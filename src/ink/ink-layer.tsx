@@ -35,6 +35,10 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
     save: () => this.save(),
     undo: () => this._refs.surface.undo(),
     unfreeze: () => this._frozen.set(undefined),
+    // The ink stays on its picture: the picture does not zoom.
+    zoomIn: () => undefined,
+    zoomOut: () => undefined,
+    zoomReset: () => undefined,
   };
 
   private readonly _refs = this.useRefs((ref) => ({
@@ -65,7 +69,11 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
   }
 
   inkState(): InkTargetState {
-    return inkStateOf({ frame: this.frameMode(this.liveFrame()), history: this._refs.surface.history() });
+    return inkStateOf({
+      frame: this.frameMode(this.liveFrame()),
+      history: this._refs.surface.history(),
+      zoom: undefined,
+    });
   }
 
   useInkSettings(settings: InkSettings): void {

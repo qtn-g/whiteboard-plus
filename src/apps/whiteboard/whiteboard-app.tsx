@@ -8,11 +8,11 @@ import { warnStorageFailed } from '../../services/settings/settings.service';
 import { WbBoardList } from './board-list';
 import { boardName } from './board-name';
 import { BOARD_ICON } from './whiteboard.constants';
-import { chooseBoard, createBoard } from './whiteboard.rules';
+import { chooseBoard, createBoard, gridScale } from './whiteboard.rules';
 import styles from './whiteboard-app.css?inline';
 
 import type { AppContext } from '../../types/app.types';
-import type { InkHolder, InkSettings, Stroke } from '../../types/ink.types';
+import type { InkHolder, InkSettings, InkViewport, Stroke } from '../../types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../types/ink-target.types';
 import type { Result } from '../../types/result.types';
 import type { Board, BoardId, StorageError } from '../../types/storage.types';
@@ -20,7 +20,7 @@ import type { Board, BoardId, StorageError } from '../../types/storage.types';
 /**
  * A board as big as its pane, drawn with the dock's tools, kept on the Mac as it is drawn: each stroke is written as
  * it ends, so a reload, or another app in the pane, loses nothing. Its ink is in CSS pixels: a narrower pane hides,
- * not shrinks. Its pane's header names the board, says it is kept, and opens the list of boards.
+ * not shrinks. Two fingers, a trackpad or the dock zoom and slide it; each board opens at 100 %. Its pane's header names the board, says it is kept, and opens the list of boards.
  */
 export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   static readonly selector = 'wb-whiteboard-app';
@@ -47,11 +47,15 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     save: () => undefined,
     undo: () => this._refs.surface.undo(),
     unfreeze: () => undefined,
+    zoomIn: () => this._refs.surface.zoomStep('in'),
+    zoomOut: () => this._refs.surface.zoomStep('out'),
+    zoomReset: () => this._refs.surface.resetView(),
   };
 
   private readonly _refs = this.useRefs((ref) => ({
     boardList: ref(WbBoardList),
     surface: ref(WbInkSurface),
+    whiteboard: ref<HTMLDivElement>('.whiteboard'),
   }));
 
   constructor() {
@@ -62,7 +66,12 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   templateHtml(): Node {
     return (
       <div class="whiteboard">
-        <WbInkSurface class="surface" onChange={() => this.inkChanged()} />
+        <WbInkSurface
+          class="surface"
+          zoomable={true}
+          onChange={() => this.inkChanged()}
+          onView={(view) => this.viewMoved(view)}
+        />
         <WbBoardList
           onCreate={() => this.show({ board: createBoard(Date.now()), isKept: false })}
           onOpen={(boardId) => void this.openBoard(boardId)}
@@ -99,7 +108,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   }
 
   inkState(): InkTargetState {
-    return inkStateOf({ frame: 'none', history: this._refs.surface.history() });
+    return inkStateOf({ frame: 'none', history: this._refs.surface.history(), zoom: this._refs.surface.zoom() });
   }
 
   useInkSettings(settings: InkSettings): void {
@@ -108,6 +117,15 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
 
   runInk(command: InkCommand): void {
     this._commands[command]();
+  }
+
+  /** The view moved: the grid moves with the ink, and the dock shows the zoom. */
+  private viewMoved(view: InkViewport): void {
+    const { style } = this._refs.whiteboard;
+    style.setProperty('--grid-scale', String(gridScale(view.scale)));
+    style.setProperty('--grid-left', `${view.left}px`);
+    style.setProperty('--grid-top', `${view.top}px`);
+    inkTargets.refresh(this);
   }
 
   /** A stroke ended, or was undone: it is written, and the dock shows what undo, redo and clear can do now. */

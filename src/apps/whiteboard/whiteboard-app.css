@@ -14,7 +14,9 @@
   height: 100%;
   background-color: var(--jl-surface);
   background-image: radial-gradient(var(--jl-accent-line) var(--wb-grid-dot), transparent var(--wb-grid-dot));
-  background-size: var(--wb-grid-step) var(--wb-grid-step);
+  background-size: calc(var(--wb-grid-step) * var(--grid-scale, 1)) calc(var(--wb-grid-step) * var(--grid-scale, 1));
+  /* The grid moves and zooms with the ink, as the teacher moves the view. */
+  background-position: var(--grid-left, 0) var(--grid-top, 0);
 }
 
 [hidden] {

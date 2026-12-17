@@ -2,7 +2,7 @@ import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { i18n } from '../../src/i18n/i18n';
-import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
+import { DEFAULT_INK_SETTINGS, INK_ZOOM } from '../../src/ink/ink.constants';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { layout } from '../../src/services/layout/layout.service';
@@ -48,7 +48,7 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
   const target: InkTarget = {
-    inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, ...state }),
+    inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, zoom: undefined, ...state }),
     runInk: (command) => commands.push(command),
     useInkSettings: (each) => chosen.push(each),
   };
@@ -348,6 +348,40 @@ describe('wb-dock', () => {
     press(buttonOf(dock, '.clear'));
 
     expect(ink.commands).toEqual(['undo', 'clear']);
+  });
+
+  it("shows the whiteboard's zoom, steps it, and goes back to 100 % from it; the screen's ink has none", async () => {
+    const unzoomed = fakeInk();
+    inkTargets.attach(unzoomed.target, attachment.signal);
+    const dock = await renderDock();
+    expect(find<HTMLElement>(dock, '.zoom')?.hidden).toBe(true);
+
+    const board = fakeInk({ zoom: 1.5 });
+    inkTargets.attach(board.target, attachment.signal);
+    press(buttonOf(dock, '.zoom-out'));
+    press(buttonOf(dock, '.zoom-level'));
+    press(buttonOf(dock, '.zoom-in'));
+
+    expect(find<HTMLElement>(dock, '.zoom')?.hidden).toBe(false);
+    expect(find(dock, '.zoom-level .level')?.textContent).toMatch(/^150\s%$/u);
+    expect(buttonOf(dock, '.zoom-level')?.hint.get()).toBe('Revenir à 100 % et au début du tableau');
+    expect(board.commands).toEqual(['zoomOut', 'zoomReset', 'zoomIn']);
+  });
+
+  it('cannot zoom further than its ends', async () => {
+    inkTargets.attach(fakeInk({ zoom: INK_ZOOM.max }).target, attachment.signal);
+    const dock = await renderDock();
+    expect([buttonOf(dock, '.zoom-out')?.disabled.get(), buttonOf(dock, '.zoom-in')?.disabled.get()]).toEqual([
+      false,
+      true,
+    ]);
+
+    inkTargets.attach(fakeInk({ zoom: INK_ZOOM.min }).target, attachment.signal);
+
+    expect([buttonOf(dock, '.zoom-out')?.disabled.get(), buttonOf(dock, '.zoom-in')?.disabled.get()]).toEqual([
+      true,
+      false,
+    ]);
   });
 
   it('shows freeze and save only with a frame, and "resume" once frozen', async () => {

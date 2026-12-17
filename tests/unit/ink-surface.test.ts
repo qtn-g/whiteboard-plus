@@ -72,23 +72,81 @@ describe('wb-ink-surface', () => {
     expect(changes).toEqual([]);
   });
 
-  it('draws one stroke at a time: a second finger draws nothing', async () => {
-    const { canvas, surface } = await renderSurface();
+  it('draws one stroke at a time: a second finger cancels it, and the view stays where it is', async () => {
+    const { canvas, changes, surface } = await renderSurface();
     const first = pointer(canvas);
     const second = pointer(canvas, { id: 2, primary: false });
 
     first.down([10, 10]);
-    second.down([100, 100]);
-    second.move([120, 100]);
-    second.up([120, 100]);
     first.move([20, 10]);
+    second.down([100, 100]);
+    second.move([200, 100]);
+    second.up([200, 100]);
     first.up([20, 10]);
 
-    expect(surface.strokes()).toHaveLength(1);
-    expect(surface.strokes()[0]?.points).toEqual([
-      [10, 10],
-      [20, 10],
-    ]);
+    expect(surface.strokes()).toEqual([]);
+    expect(changes).toEqual([]);
+    expect(surface.zoom()).toBe(1);
+  });
+
+  describe("zoomable, as the whiteboard's", () => {
+    const zoomable = async () => {
+      const rendered = await renderSurface();
+      rendered.surface.zoomable = true;
+      const views: number[] = [];
+      rendered.surface.events.register('view', (view) => views.push(view.scale));
+      return { ...rendered, views };
+    };
+
+    it("zooms in as two fingers spread, and draws in the ink's units: finer, where the fingers showed", async () => {
+      const { canvas, surface, views } = await zoomable();
+      const first = pointer(canvas);
+      const second = pointer(canvas, { id: 2, primary: false });
+      first.down([100, 100]);
+      second.down([200, 100]);
+      second.move([300, 100]);
+      second.up([300, 100]);
+      first.up([100, 100]);
+      expect(views).toEqual([2]);
+
+      pointer(canvas).down([200, 100]);
+      pointer(canvas).up([200, 100]);
+
+      const [stroke] = surface.strokes();
+      // The fingers' middle, at (200, 100), stayed over the ink at (150, 100): a 2× zoom halves what is around it.
+      expect(stroke?.points).toEqual([[150, 100]]);
+      expect(stroke?.size).toBe(3);
+    });
+
+    it("zooms by the dock's steps, and goes back to its own size and top left corner", async () => {
+      const { surface, views } = await zoomable();
+
+      surface.zoomStep('in');
+      surface.zoomStep('in');
+      surface.zoomStep('out');
+      surface.resetView();
+
+      expect(views).toEqual([1.5, 2, 1.5, 1]);
+      expect(surface.zoom()).toBe(1);
+    });
+
+    it('shows another board from its top left corner at its own size', async () => {
+      const { surface } = await zoomable();
+      surface.zoomStep('in');
+
+      surface.load([]);
+
+      expect(surface.zoom()).toBe(1);
+    });
+  });
+
+  it('keeps its view when it is not zoomable, as the ink over the shared screen', async () => {
+    const { canvas, surface } = await renderSurface();
+
+    canvas.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, ctrlKey: true, deltaY: -20 }));
+    surface.zoomStep('in');
+
+    expect(surface.zoom()).toBe(1);
   });
 
   it('erases the strokes the eraser crosses', async () => {

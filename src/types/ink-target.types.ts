@@ -2,14 +2,17 @@ import type { Bus } from '@jadis/core';
 import type { InkFrameMode, InkSettings } from './ink.types';
 
 /** What the dock asks of the ink it drives. */
-export type InkCommand = 'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save';
+export type InkCommand =
+  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset';
 
-/** What the dock shows of the ink it drives: what undo, redo and clear can do, and the frame controls. */
+/** What the dock shows of the ink it drives: what undo, redo and clear can do, the frame controls, and the zoom. */
 export interface InkTargetState {
   readonly canUndo: boolean;
   readonly canRedo: boolean;
   readonly isEmpty: boolean;
   readonly frame: InkFrameMode;
+  /** How much its view is zoomed, 1 at the ink's own size; none for ink that stays on its picture. */
+  readonly zoom: number | undefined;
 }
 
 /** Ink the dock can drive: the whiteboard's own surface, or the ink layer over an app. */

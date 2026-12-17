@@ -1,7 +1,8 @@
 import { Jadis } from '@jadis/core';
 
+import { followGestures } from '../services/touch-gesture/touch-gesture.service';
 import { DEFAULT_INK_SETTINGS } from './ink.constants';
-import { fitContain, IDENTITY_VIEWPORT, toInk } from './ink-geometry';
+import { composeViewports, fitContain, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
 import { extendGesture, finishGesture, startGesture, visibleStrokes } from './ink-gesture';
 import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
 import { paintLiveStroke, paintScene } from './ink-render';
@@ -16,19 +17,26 @@ import type {
   InkSize,
   InkViewport,
   Stroke,
+  ZoomDirection,
 } from '../types/ink.types';
+import type { ViewChange } from '../types/touch-gesture.types';
 
 /**
  * The canvas ink is drawn on, with a finger or the board's pointer. Two canvases: the finished strokes, drawn again
- * only when they change, and the stroke under way on top, drawn again at each point.
+ * only when they change, and the stroke under way on top, drawn again at each point. A zoomable surface, as the
+ * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the strokes keep their own units, and
+ * one drawn zoomed in is finer, as the pen's width is a width on the screen.
  */
 export class WbInkSurface extends Jadis {
   static readonly selector = 'wb-ink-surface';
 
-  readonly events = this.useEvents<{ change: InkHistory }>();
+  readonly events = this.useEvents<{ change: InkHistory; view: InkViewport }>();
 
   /** The tool, colour and width the next stroke takes: nothing shows them, so nothing draws when they change. */
   settings: InkSettings = DEFAULT_INK_SETTINGS;
+
+  /** Whether the view zooms and slides: the whiteboard's does; the ink over the shared screen stays on its picture. */
+  zoomable = false;
 
   /** The size of the ink's own units: the shared screen's, fitted into the canvas. None: CSS pixels. */
   readonly content = this.useChange<InkSize | undefined>(undefined, () => this.resize());
@@ -43,10 +51,15 @@ export class WbInkSurface extends Jadis {
 
   private _gesture: InkGesture | undefined = undefined;
 
-  private _pointerId: number | undefined = undefined;
-
   private _origin: InkPoint = [0, 0];
 
+  /** Where the ink's units land without the teacher's view: the content fitted into the canvas. */
+  private _base: InkViewport = IDENTITY_VIEWPORT;
+
+  /** The teacher's zoom and slide over the base. */
+  private _view: InkViewport = IDENTITY_VIEWPORT;
+
+  /** Where the ink's units land on the canvas: the base, seen through the view. */
   private _viewport: InkViewport = IDENTITY_VIEWPORT;
 
   private _pixelRatio = 1;
@@ -70,13 +83,16 @@ export class WbInkSurface extends Jadis {
   }
 
   onConnect(): void {
-    const live = this._refs.live;
-    this.on(live, 'pointerdown', (event) => this.down(event));
-    this.on(live, 'pointermove', (event) => this.move(event));
-    this.on(live, 'pointerup', (event) => this.up(event));
-    this.on(live, 'pointercancel', (event) => this.cancel(event));
-    // The pointer went elsewhere without coming up here, such as to another app: the stroke ends where it was.
-    this.on(live, 'lostpointercapture', (event) => this.up(event));
+    followGestures(this._refs.live, {
+      handlers: {
+        strokeCancel: () => this.cancel(),
+        strokeEnd: () => this.up(),
+        strokeMove: (event) => this.move(event),
+        strokeStart: (event) => this.down(event),
+        view: (change) => this.changeView(change),
+      },
+      signal: this.killSignal,
+    });
     this.resize();
     this.watchPixelRatio();
     if (typeof ResizeObserver === 'undefined') {
@@ -108,11 +124,31 @@ export class WbInkSurface extends Jadis {
     this._history.set(clear(this._history.get()));
   }
 
-  /** Shows other ink, such as another board's, with nothing to undo yet. */
+  /** Shows other ink, such as another board's, with nothing to undo yet, from its top left corner at 100 %. */
   load(strokes: readonly Stroke[]): void {
     this.endGesture();
     this._history.set(createHistory(strokes));
-    this.paintLive();
+    this.applyView(IDENTITY_VIEWPORT);
+  }
+
+  /** How much the view is zoomed: 1 at the ink's own size. */
+  zoom(): number {
+    return this._view.scale;
+  }
+
+  /** One of the dock's zoom steps, in or out, around the middle of the canvas. */
+  zoomStep(direction: ZoomDirection): void {
+    const zoom = this._view.scale;
+    this.changeView({
+      center: [this.clientWidth / 2, this.clientHeight / 2],
+      pan: [0, 0],
+      zoom: zoomStep(zoom, direction) / zoom,
+    });
+  }
+
+  /** Back to the ink's own size, from its top left corner. */
+  resetView(): void {
+    this.applyView(IDENTITY_VIEWPORT);
   }
 
   /** The ink's units change size, such as a shared screen captured at twice its pixels: the ink stays where it was. */
@@ -140,11 +176,32 @@ export class WbInkSurface extends Jadis {
     );
   }
 
+  /** A gesture moved the view: a zoomable surface follows it, but not while a stroke is under way. */
+  private changeView(change: ViewChange): void {
+    if (!this.zoomable || this._gesture) {
+      return;
+    }
+    this.applyView(moveView(this._view, change));
+  }
+
+  private applyView(view: InkViewport): void {
+    this._view = view;
+    this.showViewport();
+    this.paintFinished();
+    this.paintLive();
+    this.events.emit('view', view);
+  }
+
+  private showViewport(): void {
+    this._viewport = composeViewports(this._base, this._view);
+  }
+
   /** The canvases follow the element's size and the screen's pixel density, and the ink is drawn again. */
   private resize(): void {
     const box = { height: this.clientHeight, width: this.clientWidth };
     const content = this.content.get();
-    this._viewport = content ? fitContain(content, box) : IDENTITY_VIEWPORT;
+    this._base = content ? fitContain(content, box) : IDENTITY_VIEWPORT;
+    this.showViewport();
     this._pixelRatio = window.devicePixelRatio || 1;
     [this._refs.finished, this._refs.live].forEach((canvas) => {
       canvas.width = Math.round(box.width * this._pixelRatio);
@@ -154,17 +211,13 @@ export class WbInkSurface extends Jadis {
     this.paintLive();
   }
 
-  /** One gesture at a time: a second finger, or another button than the main one, draws nothing. */
+  /** One stroke at a time: the gestures say which pointer draws it. */
   private down(event: PointerEvent): void {
-    if (this._gesture || !event.isPrimary || event.button !== 0) {
+    if (this._gesture) {
       return;
     }
-    // A stroke selects no text and starts no drag on its way.
-    event.preventDefault();
     const rect = this._refs.live.getBoundingClientRect();
     this._origin = [rect.left, rect.top];
-    this._pointerId = event.pointerId;
-    this._refs.live.setPointerCapture?.(event.pointerId);
     this._gesture = startGesture({
       point: this.toInk(event),
       scale: this._viewport.scale,
@@ -176,12 +229,7 @@ export class WbInkSurface extends Jadis {
 
   private move(event: PointerEvent): void {
     const gesture = this._gesture;
-    if (!gesture || event.pointerId !== this._pointerId) {
-      return;
-    }
-    // No button pressed any more: the finger came up where this surface could not see it.
-    if (event.buttons === 0) {
-      this.up(event);
+    if (!gesture) {
       return;
     }
     const next = extendGesture(gesture, { points: this.pointsOf(event), strokes: this.strokes() });
@@ -192,9 +240,9 @@ export class WbInkSurface extends Jadis {
     this.paintGesture();
   }
 
-  private up(event: PointerEvent): void {
+  private up(): void {
     const gesture = this._gesture;
-    if (!gesture || event.pointerId !== this._pointerId) {
+    if (!gesture) {
       return;
     }
     this.endGesture();
@@ -202,9 +250,9 @@ export class WbInkSurface extends Jadis {
     this.paintLive();
   }
 
-  /** The system took the pointer back: the gesture leaves nothing. */
-  private cancel(event: PointerEvent): void {
-    if (!this._gesture || event.pointerId !== this._pointerId) {
+  /** The system took the pointer back, or a second finger came to move the view: the stroke leaves nothing. */
+  private cancel(): void {
+    if (!this._gesture) {
       return;
     }
     this.endGesture();
@@ -214,7 +262,6 @@ export class WbInkSurface extends Jadis {
 
   private endGesture(): void {
     this._gesture = undefined;
-    this._pointerId = undefined;
   }
 
   /** Every point the browser saw since the last event, where it says: a fast stroke stays smooth. */

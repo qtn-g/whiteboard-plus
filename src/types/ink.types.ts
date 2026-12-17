@@ -52,6 +52,9 @@ export interface InkSize {
   readonly height: number;
 }
 
+/** Which way the dock's zoom buttons go. */
+export type ZoomDirection = 'in' | 'out';
+
 /** Where the ink's own units land on the canvas, in CSS pixels: x × scale + left. */
 export interface InkViewport {
   readonly left: number;

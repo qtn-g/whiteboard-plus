@@ -107,6 +107,9 @@ export default defineTranslations({
       thick: 'Épais',
       thin: 'Fin',
     },
+    zoomIn: 'Zoom avant',
+    zoomOut: 'Zoom arrière',
+    zoomReset: 'Revenir à 100 % et au début du tableau',
   },
   inkGuard: {
     cancel: 'Garder le dessin',

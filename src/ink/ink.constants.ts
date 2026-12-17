@@ -51,6 +51,15 @@ export const MIN_POINT_DISTANCE = 1;
 
 export const INK_HISTORY_LIMIT = 100;
 
+/** How far the whiteboard zooms: out to a quarter, to see a whole lesson; in to four times, to write small. */
+export const INK_ZOOM = { max: 4, min: 0.25 } as const;
+
+/** The zooms the dock's buttons go through, one tap each. */
+export const INK_ZOOM_STEPS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
+
+/** How close a zoom may be to a step and still be it: a pinch rarely lands on 100 % exactly. */
+export const INK_ZOOM_STEP_TOLERANCE = 0.02;
+
 export const DEFAULT_INK_SETTINGS: InkSettings = {
   color: 'black',
   tool: 'pen',
@@ -68,6 +77,8 @@ export const INK_ICON = {
   save: 'download',
   undo: 'undo-2',
   unfreeze: 'play',
+  zoomIn: 'zoom-in',
+  zoomOut: 'zoom-out',
 } as const;
 
 /**

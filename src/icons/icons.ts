@@ -22,6 +22,8 @@ import {
   Trash2,
   Undo2,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide';
 
 import { LAUNCHER_ICON } from '../apps/launcher/launcher.constants';
@@ -63,6 +65,8 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [INK_ICON.save]: Download,
     [INK_ICON.undo]: Undo2,
     [INK_ICON.unfreeze]: Play,
+    [INK_ICON.zoomIn]: ZoomIn,
+    [INK_ICON.zoomOut]: ZoomOut,
   },
 ];
 

@@ -36,7 +36,13 @@ describe('wb-whiteboard-app', () => {
     pointer(canvas).up([10, 10]);
 
     expect(surface?.strokes()[0]?.color).toBe('#1d4ed8');
-    expect(inkTargets.current().target).toEqual({ canRedo: false, canUndo: true, frame: 'none', isEmpty: false });
+    expect(inkTargets.current().target).toEqual({
+      canRedo: false,
+      canUndo: true,
+      frame: 'none',
+      isEmpty: false,
+      zoom: 1,
+    });
     inkTargets.run('undo');
     expect(surface?.strokes()).toEqual([]);
     expect(inkTargets.current().target?.canRedo).toBe(true);

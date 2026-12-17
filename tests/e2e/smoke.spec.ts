@@ -69,6 +69,24 @@ test("opens the apps from the pane's chip, in place of the app", async ({ page }
   ).toHaveCount(0);
 });
 
+test('zooms the whiteboard with a trackpad pinch, and goes back to 100 % from the dock', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  const level = page.locator('wb-dock .zoom-level');
+  await expect(level).toHaveText(/^100\s%$/u);
+
+  // Chrome sends a trackpad's pinch as the wheel with Ctrl.
+  await page.mouse.move(600, 400);
+  await page.keyboard.down('Control');
+  for (const _ of [1, 2, 3, 4, 5]) {
+    await page.mouse.wheel(0, -20);
+  }
+  await page.keyboard.up('Control');
+
+  await expect(level).not.toHaveText(/^100\s%$/u);
+  await level.click();
+  await expect(level).toHaveText(/^100\s%$/u);
+});
+
 test('keeps a whiteboard drawing across a reload', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   // The whiteboard takes ink once its board is read.

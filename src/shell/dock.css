@@ -158,6 +158,14 @@ jl-button[variant="ghost"]::part(base):hover {
   padding: 0;
 }
 
+/* The zoom, as wide as "100 %" in its figures, whatever the zoom: the buttons beside it do not move. */
+.zoom-level::part(base) {
+  min-width: calc(var(--jl-control-md) + var(--jl-space-6));
+  padding: 0 var(--jl-space-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
 /* Drawing on the shared screen, a black chip at the start says where the tools draw. */
 .screen-chip {
   display: flex;
@@ -253,6 +261,16 @@ jl-button[variant="ghost"]::part(base):hover {
   .labelled::part(base),
   .on-screen .layout .labelled::part(base) {
     width: var(--jl-control-sm);
+  }
+
+  .zoom-level::part(base) {
+    min-width: calc(var(--jl-control-sm) + var(--jl-space-6));
+  }
+
+  /* On a MacBook's own screen, its trackpad zooms: the dock shows the zoom, which goes back to 100 %, and no more. */
+  .zoom-out,
+  .zoom-in {
+    display: none;
   }
 
   .language-button::part(base) {

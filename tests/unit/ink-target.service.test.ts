@@ -10,7 +10,14 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
   const target: InkTarget = {
-    inkState: () => ({ canRedo: false, canUndo: commands.length > 0, frame: 'none', isEmpty: true, ...state }),
+    inkState: () => ({
+      canRedo: false,
+      canUndo: commands.length > 0,
+      frame: 'none',
+      isEmpty: true,
+      zoom: undefined,
+      ...state,
+    }),
     runInk: (command) => commands.push(command),
     useInkSettings: (each) => chosen.push(each),
   };
