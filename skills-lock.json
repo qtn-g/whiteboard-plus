@@ -1,0 +1,40 @@
+{
+  "skills": {
+    "coding-style": {
+      "commit": "69d5569942bd09a4be156ae35009ee8eddbf7a0f",
+      "computedHash": "e5835f18cfb4fb4290a3fc327bf76f570583002741d94e9b95268448d7251957",
+      "skillPath": "plugins/lunchbox/skills/coding-style/SKILL.md",
+      "source": "qtn-g/lunchbox",
+      "sourceType": "github"
+    },
+    "jadis-official": {
+      "commit": "e4dd49094ec282f389ab513e29be3b4f0a53a955",
+      "computedHash": "a298abd737dce04df92e696ab418fca2c8f82d40c46b9f00d93f2a6e6ae04678",
+      "skillPath": "plugins/jadis-official/skills/jadis-official/SKILL.md",
+      "source": "bioleyl/jadis",
+      "sourceType": "github"
+    },
+    "jlib-official": {
+      "commit": "9b2815e1104f0efb0bbc54d81fdfbf8c3937bc11",
+      "computedHash": "9361e37324b63dfdcdce3de90db238ea71ab6918ab270fd06f96b09cec3535d6",
+      "skillPath": "plugins/jlib-official/skills/jlib-official/SKILL.md",
+      "source": "bioleyl/jlib",
+      "sourceType": "github"
+    },
+    "lunchbox-branch": {
+      "commit": "69d5569942bd09a4be156ae35009ee8eddbf7a0f",
+      "computedHash": "19703c95d2354b58ec10ff75ec0979bdef6f013784725bee42f31b747124db7f",
+      "skillPath": "plugins/lunchbox/skills/lunchbox-branch/SKILL.md",
+      "source": "qtn-g/lunchbox",
+      "sourceType": "github"
+    },
+    "lunchbox-commit": {
+      "commit": "69d5569942bd09a4be156ae35009ee8eddbf7a0f",
+      "computedHash": "968ec6bc543e7e34873d39b17d37cd12635917b9b0038c0ff71389c1247da1a9",
+      "skillPath": "plugins/lunchbox/skills/lunchbox-commit/SKILL.md",
+      "source": "qtn-g/lunchbox",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

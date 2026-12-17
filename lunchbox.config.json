@@ -1,0 +1,21 @@
+{
+  "branch": {
+    "ticketProvider": "none"
+  },
+  "commit": {
+    "ticketProvider": "none",
+    "commitScopes": [
+      { "value": "shell", "label": "shell      — App shell, toolbar, app registry" },
+      { "value": "layout", "label": "layout     — Panes and split view" },
+      { "value": "screen", "label": "screen     — Screen sharing" },
+      { "value": "ink", "label": "ink        — Drawing engine and annotation layer" },
+      { "value": "whiteboard", "label": "whiteboard — Whiteboard app" },
+      { "value": "storage", "label": "storage    — Persistence" },
+      { "value": "pwa", "label": "pwa        — Offline and install" },
+      { "value": "i18n", "label": "i18n       — Texts and languages" },
+      { "value": "ui", "label": "ui         — Theme, board mode, shared components" },
+      { "value": "deps", "label": "deps       — Dependency versions" },
+      { "value": "workspace", "label": "workspace  — Tooling and repository configuration" }
+    ]
+  }
+}
