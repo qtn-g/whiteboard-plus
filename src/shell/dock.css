@@ -259,8 +259,20 @@ jl-button[variant="ghost"]::part(base):hover {
     min-width: var(--jl-control-sm);
   }
 
+  /* The chip keeps its black and its icon, which say the screen: its name is still read. */
   .screen-chip {
+    justify-content: center;
+    width: var(--jl-control-sm);
     height: var(--jl-control-sm);
+    padding: 0;
+  }
+
+  .screen-chip .name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   .dock {
