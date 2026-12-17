@@ -6,6 +6,7 @@ import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
 import { hasInkFrame, holdsInk } from '../ink/ink-frame';
 import { WbInkLayer } from '../ink/ink-layer';
+import { boards } from '../services/boards/boards.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { findOtherPane, openApp, unsplit } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
@@ -103,7 +104,7 @@ export class WbPane extends Jadis {
       return;
     }
     host.dataset.appId = pane.appId;
-    this._appElement = findAppOrLauncher(pane.appId).create({ layout, paneId: pane.id, screenShare });
+    this._appElement = findAppOrLauncher(pane.appId).create({ boards, layout, paneId: pane.id, screenShare });
     host.replaceChildren(this._appElement);
     // Another app: the ink drawn over the last one goes with it.
     this._layer = undefined;

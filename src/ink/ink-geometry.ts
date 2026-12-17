@@ -41,6 +41,20 @@ export const rescaleFactor = (from: InkSize, to: InkSize): number | undefined =>
   return factor;
 };
 
+/** How far the ink reaches from the origin, right and down: a whiteboard's ink starts at its top left corner. */
+export const inkExtent = (strokes: readonly Stroke[]): InkSize =>
+  strokes.reduce(
+    (extent, stroke) =>
+      stroke.points.reduce(
+        (reach, [x, y]) => ({
+          height: Math.max(reach.height, y + stroke.size / 2),
+          width: Math.max(reach.width, x + stroke.size / 2),
+        }),
+        extent,
+      ),
+    { height: 0, width: 0 },
+  );
+
 /** A stroke drawn in units `factor` times bigger: a new stroke, as strokes never change. */
 export const scaleStroke = (stroke: Stroke, factor: number): Stroke => ({
   ...stroke,

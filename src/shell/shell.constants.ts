@@ -1,3 +1,5 @@
+import type { AppLocale } from '../types/i18n.types';
+
 /** The icon names the shell's own buttons write. */
 export const SHELL_ICON = {
   changeApp: 'layout-grid',
@@ -22,3 +24,9 @@ export const PRESET_TOLERANCE = 0.01;
 
 /** jl-split-view's attribute for where its divider goes back to on a double tap. */
 export const SPLIT_POSITION_ATTRIBUTE = 'position';
+
+/** Each language by its own short name: a teacher finds theirs whatever the language shown. */
+export const LOCALE_LABEL: Readonly<Record<AppLocale, string>> = {
+  de: 'DE',
+  fr: 'FR',
+};

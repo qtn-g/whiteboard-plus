@@ -16,6 +16,25 @@ export default defineTranslations({
       title: 'Écran partagé',
     },
     whiteboard: {
+      boards: {
+        changed: 'Modifié le {date}',
+        close: 'Fermer',
+        create: 'Nouveau tableau',
+        emptyHeading: 'Aucun tableau enregistré',
+        emptyText: 'Ce qui est dessiné sur un tableau est enregistré sur ce Mac et se retrouve ici.',
+        heading: 'Tableaux',
+        list: 'Tableaux',
+        name: 'Tableau du {date}',
+        nameNumbered: 'Tableau du {date} ({number})',
+        open: 'Ouvrir',
+        openElsewhere: 'Ouvert à côté',
+        openHere: 'Ouvert ici',
+        remove: 'Supprimer',
+        removeCancel: 'Garder',
+        removeConfirm: 'Supprimer le tableau',
+        removeHeading: 'Supprimer ce tableau ?',
+        removeText: 'Il sera effacé de ce Mac. Cela ne peut pas être annulé.',
+      },
       title: 'Tableau blanc',
     },
   },
@@ -66,6 +85,13 @@ export default defineTranslations({
     drawHint: 'Dessiner par-dessus cette application',
     stopDrawing: 'Terminer',
   },
+  pwa: {
+    offlineHeading: 'Prêt hors ligne',
+    offlineText: 'Whiteboard+ fonctionne maintenant sans internet.',
+    update: 'Mettre à jour',
+    updateHeading: 'Nouvelle version disponible',
+    updateText: 'Mettez à jour quand la leçon le permet : la page se recharge.',
+  },
   shareDialog: {
     blocked: {
       heading: 'Le partage d’écran n’a pas démarré',
@@ -92,8 +118,13 @@ export default defineTranslations({
       text: 'Ouvrez Whiteboard+ dans Chrome ou Safari, à jour, sur le Mac.',
     },
   },
+  storage: {
+    failedHeading: 'Enregistrement impossible',
+    failedText: 'Ce navigateur ne garde pas les tableaux sur ce Mac. Ce qui est dessiné sera perdu en fermant la page.',
+  },
   toolbar: {
     label: 'Barre d’outils',
+    language: 'Langue',
     presetHint: '{start} % à gauche, {end} % à droite',
     presets: 'Répartition',
     share: 'Partager l’écran',

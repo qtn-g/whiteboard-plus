@@ -1,5 +1,5 @@
 import type { StrokeOptions } from 'perfect-freehand';
-import type { InkColor, InkSettings, InkTool, InkWidth, StrokeTool } from '../types/ink.types';
+import type { InkColor, InkSettings, InkSize, InkTool, InkWidth, StrokeTool } from '../types/ink.types';
 
 /** Strong colours a class reads from the back of the room, white for a dark slide. */
 export const INK_COLORS: Record<InkColor, string> = {
@@ -87,3 +87,9 @@ export const INK_ICON = {
  * 1441 × 901 window captured on a Retina screen is not exactly twice its size on the board.
  */
 export const SAME_SHAPE_TOLERANCE = 0.01;
+
+/** A board's picture in the board list, in canvas pixels: sharp on a Retina screen at the card's width. */
+export const THUMBNAIL_SIZE: InkSize = { height: 200, width: 320 };
+
+/** The smallest part of a board a picture shows: a few strokes in a corner stay a few strokes, not a close-up. */
+export const THUMBNAIL_MIN_EXTENT: InkSize = { height: 800, width: 1280 };

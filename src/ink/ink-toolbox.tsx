@@ -92,6 +92,8 @@ export class WbInkToolbox extends Jadis {
           <JlButton class="freeze" onPress={() => this.toggleFreeze()} />
           <JlButton class="save" icon={INK_ICON.save} onPress={() => this.events.emit('save')} />
         </div>
+        {/* The app's own controls, such as the whiteboard's list of boards. */}
+        <slot />
       </div>
     );
   }

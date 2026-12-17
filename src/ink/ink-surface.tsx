@@ -103,6 +103,13 @@ export class WbInkSurface extends Jadis {
     this._history.set(clear(this._history.get()));
   }
 
+  /** Shows other ink, such as another board's, with nothing to undo yet. */
+  load(strokes: readonly Stroke[]): void {
+    this.endGesture();
+    this._history.set(createHistory(strokes));
+    this.paintLive();
+  }
+
   /** The ink's units change size, such as a shared screen captured at twice its pixels: the ink stays where it was. */
   rescale(factor: number): void {
     this.endGesture();

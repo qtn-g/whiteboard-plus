@@ -50,6 +50,16 @@ describe('createInkGuard', () => {
     expect(guard.losesInk((state) => unsplit(state, 'pane-2'))).toBe(false);
   });
 
+  it('says whether any pane holds ink, as a reload loses every pane', () => {
+    const { guard } = guardOver(SPLIT);
+    guard.track({ hasInk: () => false, paneId: () => 'pane-1' }, new AbortController().signal);
+    expect(guard.holdsInk()).toBe(false);
+
+    guard.track({ hasInk: () => true, paneId: () => 'pane-2' }, new AbortController().signal);
+
+    expect(guard.holdsInk()).toBe(true);
+  });
+
   it('asks with what it is given', async () => {
     const { ask, guard } = guardOver(split(SPLIT, 'screen'));
 

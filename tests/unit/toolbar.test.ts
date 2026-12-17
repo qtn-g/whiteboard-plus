@@ -1,14 +1,17 @@
 import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { i18n } from '../../src/i18n/i18n';
 import { inkGuard } from '../../src/services/ink-guard/ink-guard.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
+import { settings } from '../../src/services/settings/settings.service';
 import { LAUNCHER_APP_ID } from '../../src/shared.constants';
 import { WbToolbar } from '../../src/shell/toolbar';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
-import type { JlButton } from '@syware/jlib';
+import type { JlButton, JlSegmented } from '@syware/jlib';
+import type { AppLocale } from '../../src/types/i18n.types';
 
 const WHITEBOARD = 'whiteboard';
 
@@ -46,10 +49,11 @@ describe('wb-toolbar', () => {
     layout.openApp(LAUNCHER_APP_ID);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.restoreAllMocks();
     screenShare.stop();
     document.body.replaceChildren();
+    await i18n.setLocale('fr');
   });
 
   it('splits from one pane, and shows the split controls', async () => {
@@ -185,5 +189,22 @@ describe('wb-toolbar', () => {
     expect(ask).toHaveBeenCalledOnce();
     expect(layout.current().panes.map((pane) => pane.appId)).toEqual([SCREEN]);
     tracking.abort();
+  });
+
+  it('speaks German once chosen, and remembers it for the next visit', async () => {
+    // Watched, not written: the setting would stay German for the tests after this one.
+    const keep = vi.spyOn(settings, 'set').mockImplementation(() => undefined);
+    const toolbar = await renderToolbar();
+    const language = toolbar.shadowRoot?.querySelector<JlSegmented<AppLocale>>('.language');
+    expect(language?.options.get().map((option) => option.label)).toEqual(['FR', 'DE']);
+
+    language?.events.emit('change', 'de');
+    await vi.waitFor(() => expect(buttonOf(toolbar, '.share')?.label.get()).toBe('Bildschirm freigeben'));
+
+    expect(keep).toHaveBeenCalledWith('locale', 'de');
+    expect(language?.value.get()).toBe('de');
+    expect(document.documentElement.lang).toBe('de');
+    await i18n.setLocale('fr');
+    expect(buttonOf(toolbar, '.share')?.label.get()).toBe('Partager l’écran');
   });
 });

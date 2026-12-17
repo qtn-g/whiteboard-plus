@@ -49,6 +49,7 @@ export const createLayoutService = (initial: LayoutState): LayoutService => {
     current: () => state,
     focus: (paneId) => update(focus(state, paneId)),
     openApp: (appId, paneId = state.focusedPaneId) => update(openApp(state, { appId, paneId })),
+    restore: (kept) => update(kept),
     setRatio: (ratio) => update(setRatio(state, ratio)),
     showApp: (appId) => update(showApp(state, appId)),
     split: (appId = LAUNCHER_APP_ID) => update(split(state, appId)),

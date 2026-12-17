@@ -24,6 +24,11 @@
   gap: var(--jl-space-4);
 }
 
+/* The language is set once a year, not during a lesson: out of the way, at the far end. */
+.language {
+  margin-left: auto;
+}
+
 [hidden] {
   display: none;
 }

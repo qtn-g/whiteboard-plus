@@ -19,6 +19,15 @@ export const hasPane = (state: LayoutState, paneId: PaneId): boolean => state.pa
 export const findOtherPane = (state: LayoutState, paneId: PaneId): Pane | undefined =>
   state.panes.find((pane) => pane.id !== paneId);
 
+/** A layout kept from an earlier visit, its panes on apps that no longer exist showing the launcher instead. */
+export const withKnownApps = (state: LayoutState, isKnown: (appId: AppId) => boolean): LayoutState =>
+  state.panes.every((pane) => isKnown(pane.appId))
+    ? state
+    : {
+        ...state,
+        panes: state.panes.map((pane) => (isKnown(pane.appId) ? pane : { ...pane, appId: LAUNCHER_APP_ID })),
+      };
+
 /** The panes a change takes away from the board: closed, or showing another app, so their app and its state go. */
 export const discardedPanes = (before: LayoutState, after: LayoutState): readonly PaneId[] =>
   before.panes
