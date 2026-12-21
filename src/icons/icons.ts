@@ -2,6 +2,7 @@ import { registerIcons } from '@syware/jlib';
 import {
   ArrowLeftRight,
   Blinds,
+  Camera,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -35,6 +36,7 @@ import {
   ScreenShare,
   Snowflake,
   Square,
+  SwitchCamera,
   Timer,
   Trash2,
   TriangleRight,
@@ -44,6 +46,7 @@ import {
   ZoomOut,
 } from 'lucide';
 
+import { CAMERA_ICON, CAMERA_SWITCH_ICON } from '../apps/camera/camera.constants';
 import { LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
 import { PDF_CONTROL_ICON, PDF_ICON } from '../apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
@@ -61,6 +64,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [LAUNCHER_LANGUAGE_ICON]: Languages,
     [PDF_ICON]: FileText,
     [SCREEN_ICON]: ScreenShare,
+    [CAMERA_ICON]: Camera,
     [TIMER_ICON]: Timer,
     [WHITEBOARD_ICON]: Pen,
   },
@@ -85,6 +89,9 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [SCREEN_BAR_ICON.changeSource]: RefreshCw,
     [SCREEN_BAR_ICON.draw]: Pencil,
     [SCREEN_BAR_ICON.stop]: Square,
+  },
+  {
+    [CAMERA_SWITCH_ICON]: SwitchCamera,
   },
   {
     [BOARD_ICON.create]: Plus,

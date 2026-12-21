@@ -1,19 +1,21 @@
 import { Jadis } from '@jadis/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { APPS } from '../../src/apps/apps';
 import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
 import { LauncherApp } from '../../src/apps/launcher/launcher-app';
 import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { i18n } from '../../src/i18n/i18n';
+import { platformWords } from '../../src/i18n/platform-words';
 import { boards } from '../../src/services/boards/boards.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { settings } from '../../src/services/settings/settings.service';
 import { worksheets } from '../../src/services/worksheets/worksheets.service';
 
-import type { JlButton, JlCard, JlMenu } from '@syware/jlib';
+import type { JlButton, JlCard, JlIcon, JlMenu } from '@syware/jlib';
 import type { AppLocale } from '../../src/types/i18n.types';
 
 const renderLauncher = async (): Promise<LauncherApp> => {
@@ -111,5 +113,23 @@ describe('wb-launcher-app', () => {
       ['Wandtafel', 'Schreiben, zeichnen, jede Tafel behalten.'],
       ['Freigegebener Bildschirm', 'Ein Fenster auf diesem Mac zeigen und darauf zeichnen.'],
     ]);
+  });
+
+  it('lists the document camera after the shared screen and before the timer, with its icon and its line', async () => {
+    // The apps in the order the app registers them: this file registered some before, in another order.
+    expect(APPS.map((app) => [i18n.t(app.titleKey), i18n.t(app.descriptionKey, platformWords())])).toEqual([
+      ['Applications', 'Touchez une application pour l’ouvrir dans ce panneau.'],
+      ['Tableau blanc', 'Écrire, dessiner, garder chaque tableau.'],
+      ['Fiches PDF', 'Ouvrir une fiche et écrire dessus, page par page.'],
+      ['Écran partagé', 'Montrer une fenêtre de ce Mac et dessiner dessus.'],
+      ['Visualiseur', 'Montrer une feuille sous la caméra et écrire dessus.'],
+      ['Minuteur', 'Compte à rebours, chronomètre, horloge.'],
+    ]);
+
+    registerApps(APPS);
+    const tile = tilesOf(await renderLauncher()).find((each) => each.heading.get() === 'Visualiseur');
+
+    expect(tile?.description.get()).toBe('Montrer une feuille sous la caméra et écrire dessus.');
+    expect(tile?.querySelector<JlIcon>('jl-icon')?.name.get()).toBe('camera');
   });
 });

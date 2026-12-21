@@ -23,6 +23,9 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
   /** The app's picture to freeze and save, if it has one: set before the layer is connected. */
   frameSource: InkFrameSource | undefined = undefined;
 
+  /** `frameChange` once the frame may have changed, frozen or let go from the dock among others: its mode now. */
+  readonly events = this.useEvents<{ frameChange: InkFrameMode }>();
+
   private readonly _frozen = this.useChange<InkBackground | undefined>(undefined, () => this.drawFrame());
 
   /** The picture's last size: when the share ends, the ink keeps its place instead of jumping. */
@@ -118,6 +121,7 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
     // Nothing shared and nothing drawn: nothing to draw on, and the app's own "share" button stays within reach.
     this.toggleClass('idle', mode === 'unavailable' && surface.strokes().length === 0);
     inkTargets.refresh(this);
+    this.events.emit('frameChange', mode);
   }
 
   /** The same picture in other pixels, such as a window moved to a Retina screen: the ink follows it. */
