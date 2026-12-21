@@ -8,8 +8,8 @@ import { PDF_ASSET_FOLDER, PDF_ASSETS_PATH } from './src/services/pdf/pdf.consta
 
 import type { Plugin } from 'vite';
 
-// White, as the theme's paper: the window's frame when installed.
-const THEME_COLOR = '#ffffff';
+// The theme's paper: the window's frame when installed.
+const THEME_COLOR = '#f6f4ef';
 
 const PDFJS_ROOT = fileURLToPath(new URL('./node_modules/pdfjs-dist/', import.meta.url));
 
@@ -62,7 +62,7 @@ export default defineConfig({
       // The app registers its worker itself, to say when a new version is ready rather than reload during a lesson.
       injectRegister: false,
       manifest: {
-        background_color: '#ffffff',
+        background_color: THEME_COLOR,
         description: 'Le tableau interactif de la classe : partage d’écran, tableau blanc et annotations, hors ligne.',
         display: 'standalone',
         icons: [

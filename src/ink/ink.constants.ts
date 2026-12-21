@@ -116,17 +116,17 @@ export const BLANK_PAPER: InkPaper = { kind: 'blank' };
  * One pixel of the screen thick at any zoom, the baseline of writing lines two and darker.
  */
 export const PAPER_TONES: Readonly<Record<PaperTone, PaperToneStyle>> = {
-  baseline: { color: '#8a8a88', thickness: 2 },
-  line: { color: '#c9c9c7', thickness: 1 },
-  square: { color: '#d3dce6', thickness: 1 },
-  staff: { color: '#8a8a88', thickness: 1 },
+  baseline: { color: '#85827a', thickness: 2 },
+  line: { color: '#c2beb4', thickness: 1 },
+  square: { color: '#c9d3dd', thickness: 1 },
+  staff: { color: '#85827a', thickness: 1 },
 };
 
 /** The shade of the x-height band of writing lines. */
-export const PAPER_BAND_COLOR = '#f4f4f2';
+export const PAPER_BAND_COLOR = '#ebe8e0';
 
 /** The dots' colour, and their radius in CSS pixels at any zoom. */
-export const PAPER_DOT = { color: '#dcdcda', radius: 1.4 } as const;
+export const PAPER_DOT = { color: '#d1cdc3', radius: 1.4 } as const;
 
 /** The dots no closer than half their spacing at 100 %: zoomed far out, every other dot shows, and so on. */
 export const PAPER_DOT_MIN_SCALE = 0.5;
