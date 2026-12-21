@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { JlButton, JlCard, JlIcon, JlMenu } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
 import { settings } from '../../services/settings/settings.service';
 import { LAUNCHER_APP_ID } from '../../shared.constants';
 import { listApps } from '../registry';
@@ -100,7 +101,7 @@ export class LauncherApp extends Jadis {
     language.label.set(i18n.t('language.label'));
     this._tiles.forEach((tile, app) => {
       tile.heading.set(i18n.t(app.titleKey));
-      tile.description.set(i18n.t(app.descriptionKey));
+      tile.description.set(i18n.t(app.descriptionKey, platformWords()));
     });
   }
 }

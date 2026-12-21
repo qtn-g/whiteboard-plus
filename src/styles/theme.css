@@ -1,6 +1,7 @@
 /*
- * The light black-and-white theme: the interface steps back from what is drawn. Everything is white, black or grey;
- * the only colour comes from the ink, and from a red dot while the screen is shared.
+ * The light paper theme: the interface steps back from what is drawn. Everything is a warm off-white, black or grey,
+ * softer on the eyes than pure white on a bright board; the only colour comes from the ink, and from a red dot while
+ * the screen is shared.
  *
  * Unlayered, these win over jlib's `jlib` layer. A themed part of the page re-declares jlib's tokens, so it takes
  * these too. The sizes stay board-mode.css's.
@@ -12,35 +13,35 @@
   /* Ink: text, icons, the chosen button. */
   --jl-text: #0a0a0a;
   --jl-text-2: #3a3a38;
-  /* Grey: secondary text, 6.6:1 on white. */
+  /* Grey: secondary text, 6.1:1 on the paper. */
   --jl-muted: #5c5c5a;
   /* Off: a disabled icon, never text. */
   --jl-faint: #b4b4b1;
 
   /* Paper: the board, the dock, the buttons. */
-  --jl-bg: #ffffff;
-  --jl-surface: #ffffff;
+  --jl-bg: #f6f4ef;
+  --jl-surface: #f6f4ef;
   /* Ground: the split screen, the rails of the groups. */
-  --jl-surface-2: #f5f5f4;
+  --jl-surface-2: #eceae3;
   /* Hover: a button hovered or touched. */
-  --jl-surface-3: #f0f0ef;
-  --jl-code-bg: #f5f5f4;
+  --jl-surface-3: #e5e2da;
+  --jl-code-bg: #eceae3;
 
   /* Line: borders, the dock's separators. */
-  --jl-line: #e4e4e2;
-  --jl-line-soft: #f0f0ef;
-  --jl-line-strong: #e4e4e2;
+  --jl-line: #dcd8cf;
+  --jl-line-soft: #e5e2da;
+  --jl-line-strong: #dcd8cf;
 
   --jl-brand: #0a0a0a;
   --jl-accent: #0a0a0a;
   --jl-accent-strong: #3a3a38;
   /* Pressed: the chosen width, the divider. */
-  --jl-accent-soft: #ececea;
-  --jl-accent-line: #dcdcda;
+  --jl-accent-soft: #e3e0d8;
+  --jl-accent-line: #d3cfc5;
   --jl-on-accent: #ffffff;
   --jl-on-brand: #ffffff;
   --jl-info: #0a0a0a;
-  --jl-info-soft: #ececea;
+  --jl-info-soft: #e3e0d8;
 
   /* Live: the dot of the shared screen. */
   --jl-danger: #dc2626;

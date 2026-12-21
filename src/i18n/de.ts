@@ -24,12 +24,12 @@ export default defineTranslations(fr, {
         removeHeading: 'Dieses Arbeitsblatt löschen?',
         removeNamed: '„{name}“ löschen',
         removeText:
-          'Es wird mit allem, was darauf geschrieben ist, von diesem Mac gelöscht. Das kann nicht rückgängig gemacht werden.',
+          'Es wird mit allem, was darauf geschrieben ist, von {device} gelöscht. Das kann nicht rückgängig gemacht werden.',
       },
       next: 'Nächste Seite',
-      notSaved: 'Nicht auf diesem Mac gespeichert',
+      notSaved: 'Nicht auf {device} gespeichert',
       open: 'PDF-Arbeitsblatt öffnen',
-      openHint: 'oder ein PDF aus dem Finder auf diesen Bereich ziehen',
+      openHint: 'oder ein PDF {fileManager} auf diesen Bereich ziehen',
       previous: 'Vorherige Seite',
       refused: {
         damaged: 'Dieses PDF ist beschädigt: Es kann nicht gelesen werden.',
@@ -37,13 +37,13 @@ export default defineTranslations(fr, {
         locked:
           'Dieses PDF ist mit einem Passwort geschützt. Speichern Sie es ohne Passwort und öffnen Sie es dann hier.',
         notKept:
-          'Dieser Browser speichert keine Arbeitsblätter auf diesem Mac. Öffnen Sie Whiteboard+ nicht im privaten Fenster.',
+          'Dieser Browser speichert keine Arbeitsblätter auf {device}. Öffnen Sie Whiteboard+ nicht im privaten Fenster.',
         notLoaded:
-          'Der PDF-Leser wurde nicht geladen. Laden Sie die Seite neu (Cmd-R) und öffnen Sie das Arbeitsblatt erneut.',
+          'Der PDF-Leser wurde nicht geladen. Laden Sie die Seite neu ({reload}) und öffnen Sie das Arbeitsblatt erneut.',
         notPdf: 'Diese Datei ist kein PDF. Wählen Sie ein Arbeitsblatt als PDF.',
         tooLarge: 'Dieses PDF ist grösser als {limit} MB. Wählen Sie eine kleinere Datei.',
       },
-      saved: 'Auf diesem Mac gespeichert',
+      saved: 'Auf {device} gespeichert',
       title: 'PDF-Arbeitsblätter',
     },
     screen: {
@@ -60,16 +60,16 @@ export default defineTranslations(fr, {
         stopHint: 'Die Freigabe beenden und dieses Fenster schliessen',
         stopped: 'Freigabe beendet',
       },
-      description: 'Ein Fenster des Mac zeigen und darauf zeichnen.',
+      description: 'Ein Fenster auf {device} zeigen und darauf zeichnen.',
       ended: 'Die Freigabe ist beendet',
       endedText: 'Geben Sie den Bildschirm erneut frei, um ihn hier wieder zu sehen.',
       idle: 'Kein Bildschirm freigegeben',
-      idleText: 'Geben Sie ein Fenster des Mac frei: Keynote, PowerPoint, ein PDF …',
+      idleText: 'Geben Sie ein Fenster auf {device} frei: {slides}, ein PDF …',
       share: 'Bildschirm freigeben',
       shareAgain: 'Erneut freigeben',
       stoppedNotice: {
         heading: 'Freigabe beendet',
-        text: 'Der Mac zeichnet das Fenster nicht mehr auf.',
+        text: 'Das Fenster auf {device} wird nicht mehr aufgezeichnet.',
       },
       stopQuestion: {
         cancel: 'Freigabe fortsetzen',
@@ -123,7 +123,7 @@ export default defineTranslations(fr, {
         changed: 'Geändert am {date}',
         create: 'Neue Tafel',
         emptyHeading: 'Keine gespeicherte Tafel',
-        emptyText: 'Was auf einer Tafel gezeichnet wird, wird auf diesem Mac gespeichert und erscheint hier.',
+        emptyText: 'Was auf einer Tafel gezeichnet wird, wird auf {device} gespeichert und erscheint hier.',
         heading: 'Tafeln',
         list: 'Tafeln',
         name: 'Tafel vom {date}',
@@ -135,11 +135,11 @@ export default defineTranslations(fr, {
         removeConfirm: 'Tafel löschen',
         removeHeading: 'Diese Tafel löschen?',
         removeNamed: '„{name}“ löschen',
-        removeText: 'Sie wird von diesem Mac gelöscht. Das kann nicht rückgängig gemacht werden.',
+        removeText: 'Sie wird von {device} gelöscht. Das kann nicht rückgängig gemacht werden.',
       },
       description: 'Schreiben, zeichnen, jede Tafel behalten.',
-      notSaved: 'Nicht auf diesem Mac gespeichert',
-      saved: 'Auf diesem Mac gespeichert',
+      notSaved: 'Nicht auf {device} gespeichert',
+      saved: 'Auf {device} gespeichert',
       title: 'Wandtafel',
     },
   },
@@ -220,6 +220,30 @@ export default defineTranslations(fr, {
     cover: 'Vorhang',
     coverHint: 'Nach unten ziehen zum Aufdecken',
   },
+  // "diesem Mac": the dative the texts write it in, after "auf" and "von".
+  platform: {
+    mac: {
+      browsers: 'Chrome oder Safari',
+      device: 'diesem Mac',
+      fileManager: 'aus dem Finder',
+      reload: 'Cmd-R',
+      slides: 'Keynote, PowerPoint',
+    },
+    other: {
+      browsers: 'Chrome oder Firefox',
+      device: 'diesem Computer',
+      fileManager: 'aus dem Dateimanager',
+      reload: 'Strg-R',
+      slides: 'LibreOffice Impress, PowerPoint',
+    },
+    windows: {
+      browsers: 'Chrome oder Edge',
+      device: 'diesem PC',
+      fileManager: 'aus dem Datei-Explorer',
+      reload: 'Strg-R',
+      slides: 'PowerPoint',
+    },
+  },
   pwa: {
     offlineHeading: 'Offline bereit',
     offlineText: 'Whiteboard+ funktioniert jetzt ohne Internet.',
@@ -233,7 +257,8 @@ export default defineTranslations(fr, {
       stepAllow: 'Aktivieren Sie Ihren Browser in der Liste.',
       stepOpen: 'Öffnen Sie Systemeinstellungen → Datenschutz & Sicherheit → Bildschirm- & Systemaudioaufnahme.',
       stepRestart: 'Beenden Sie den Browser und öffnen Sie ihn wieder.',
-      text: 'Wenn Sie das Auswahlfenster geschlossen haben, tippen Sie auf «Erneut versuchen». Wenn macOS die Freigabe blockiert, erlauben Sie den Browser:',
+      stepsIntro: 'Wenn macOS die Freigabe blockiert, erlauben Sie den Browser:',
+      text: 'Wenn Sie das Auswahlfenster geschlossen haben, tippen Sie auf «Erneut versuchen».',
     },
     cancel: 'Abbrechen',
     close: 'Schliessen',
@@ -245,11 +270,11 @@ export default defineTranslations(fr, {
     tip: {
       confirm: 'Ein Fenster wählen',
       heading: 'Geben Sie ein Fenster frei, nicht den ganzen Bildschirm',
-      text: 'Die Tafel zeigt den Bildschirm des Mac: Würden Sie den ganzen Bildschirm freigeben, erschiene Whiteboard+ in sich selbst, endlos. Wählen Sie stattdessen das Fenster von Keynote, PowerPoint oder einem PDF.',
+      text: 'Die Tafel erscheint auf dem Bildschirm von {device}: Würden Sie den ganzen Bildschirm freigeben, erschiene Whiteboard+ in sich selbst, endlos. Wählen Sie stattdessen das Fenster Ihrer Präsentation ({slides}) oder eines PDF.',
     },
     unsupported: {
       heading: 'Dieser Browser kann den Bildschirm nicht freigeben',
-      text: 'Öffnen Sie Whiteboard+ auf dem Mac in einem aktuellen Chrome oder Safari.',
+      text: 'Öffnen Sie Whiteboard+ in einem aktuellen {browsers}.',
     },
   },
   split: {
@@ -259,6 +284,6 @@ export default defineTranslations(fr, {
   storage: {
     failedHeading: 'Speichern nicht möglich',
     failedText:
-      'Dieser Browser behält die Tafeln nicht auf diesem Mac. Was gezeichnet wird, geht beim Schliessen der Seite verloren.',
+      'Dieser Browser behält die Tafeln nicht auf {device}. Was gezeichnet wird, geht beim Schliessen der Seite verloren.',
   },
 });

@@ -15,7 +15,7 @@ wb-share-dialog {
   pointer-events: auto;
 }
 
-/* White, a hairline and a soft shadow: the one thing that floats over the board. */
+/* Paper, a hairline and a soft shadow: the one thing that floats over the board. */
 .dock {
   display: flex;
   align-items: center;
@@ -50,7 +50,7 @@ fieldset {
 }
 
 /*
- * Two zones. On grey, the ink: what draws, named at its start by the app it draws in. On the dock's white, what acts
+ * Two zones. On grey, the ink: what draws, named at its start by the app it draws in. On the dock's paper, what acts
  * on the pane and the board. A teacher reads at a glance which buttons change the drawing and which the screen.
  */
 .ink-zone {
@@ -435,6 +435,14 @@ jl-button::part(base) {
   jl-button[variant="ghost"]::part(base):hover {
     background: transparent;
   }
+}
+
+/*
+ * A button that does nothing yet (undo on a new board) does not answer the mouse: jl-button's own ghost hover would
+ * still draw its box, faded by the disabled opacity, around it.
+ */
+jl-button[disabled]::part(base):hover {
+  background: transparent;
 }
 
 .toggle:active,

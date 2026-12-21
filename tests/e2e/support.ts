@@ -105,3 +105,15 @@ export const keptBoardCount = (page: Page): Promise<number> =>
         };
       }),
   );
+
+/**
+ * This computer as the texts name it in each browser the tests run: Playwright's Chrome says it runs on Windows, its
+ * Safari on the Mac, and either may run on Linux elsewhere.
+ */
+const DEVICE = '(?:ce Mac|ce PC|cet ordinateur)';
+
+/** The pane's header once its drawing is kept, whatever the system says the computer is. */
+export const SAVED_TEXT = new RegExp(`^Enregistré sur ${DEVICE}$`, 'u');
+
+/** The toast once the shared window is closed. */
+export const SHARE_STOPPED_TEXT = new RegExp(`^La fenêtre de ${DEVICE} n’est plus capturée\\.$`, 'u');

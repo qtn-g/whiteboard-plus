@@ -10,7 +10,7 @@ export interface ShareDialogTexts {
   readonly dismiss: TextKey;
   /** The button that captures, if there is a capture to try. */
   readonly confirm: TextKey | undefined;
-  /** Whether the macOS permission steps show. */
+  /** Whether the macOS permission steps show, on a Mac. */
   readonly hasSteps: boolean;
 }
 

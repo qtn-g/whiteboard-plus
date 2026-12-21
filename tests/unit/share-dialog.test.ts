@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WbShareDialog } from '../../src/apps/screen/share-dialog';
 import { createScreenShareService } from '../../src/services/screen-share/screen-share.service';
 import { fakeDevices, flush, refusing, sharing, stubModalDialogs } from './support/fake-capture';
+import { browseOn } from './support/platform';
 
 import type { JlButton, JlDialog } from '@syware/jlib';
 import type { FakeStream } from './support/fake-capture';
@@ -74,6 +75,20 @@ describe('wb-share-dialog', () => {
 
     expect(onShared).toHaveBeenCalledTimes(1);
     expect(devices.getDisplayMedia).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks only to try again on Windows, which has no permission of its own to give', async () => {
+    browseOn('windows');
+    const devices = fakeDevices(refusing('NotAllowedError'));
+    const service = createScreenShareService(() => devices);
+    const element = await renderDialog();
+    element.capture({ onShared: vi.fn(), service });
+    buttonOf(element, '.confirm')?.events.emit('press');
+    await flush();
+
+    expect(dialogOf(element)?.description.get()).toBe('Si vous avez fermé la fenêtre de choix, appuyez sur Réessayer.');
+    expect(element.shadowRoot?.querySelector<HTMLElement>('.steps')?.hidden).toBe(true);
+    expect(buttonOf(element, '.confirm')?.label.get()).toBe('Réessayer');
   });
 
   it('explains the macOS permission when the capture is refused, and tries again from its button', async () => {

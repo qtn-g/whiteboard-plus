@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { JlBadge, JlButton, JlIcon } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
 import { notifier } from '../../services/notifier/notifier.service';
 import { PDF_ACCEPT, PDF_CONTROL_ICON, PDF_REMOVE_ICON_SIZE } from './pdf.constants';
 import { worksheetTitle } from './pdf.rules';
@@ -137,7 +138,7 @@ export class WbWorksheetLibrary extends Jadis {
       cancelLabel: i18n.t('apps.pdf.list.removeCancel'),
       confirmLabel: i18n.t('apps.pdf.list.removeConfirm'),
       heading: i18n.t('apps.pdf.list.removeHeading'),
-      text: i18n.t('apps.pdf.list.removeText'),
+      text: i18n.t('apps.pdf.list.removeText', platformWords()),
       tone: 'danger',
     });
     if (!isConfirmed) {
@@ -149,7 +150,7 @@ export class WbWorksheetLibrary extends Jadis {
   private writeTexts(): void {
     const { heading, hint, open } = this._refs;
     open.label.set(i18n.t('apps.pdf.open'));
-    hint.textContent = i18n.t('apps.pdf.openHint');
+    hint.textContent = i18n.t('apps.pdf.openHint', platformWords());
     heading.textContent = i18n.t('apps.pdf.list.heading');
     this.drawWorksheets();
   }

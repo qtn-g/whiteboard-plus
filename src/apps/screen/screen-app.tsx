@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { JlButton, JlEmpty, JlIcon } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
 import { WbInkLayer } from '../../ink/ink-layer';
 import { inkGuard } from '../../services/ink-guard/ink-guard.service';
 import { closePane } from '../../services/layout/layout.rules';
@@ -257,7 +258,7 @@ export class WbScreenApp extends Jadis implements CoverHost, InkFrameSource, Ink
     this._refs.closeName.textContent = i18n.t('apps.screen.bar.close');
     const hasEnded = view === 'ended' || (this.appContext?.screenShare.hasShared() ?? false);
     empty.heading.set(i18n.t(hasEnded ? 'apps.screen.ended' : 'apps.screen.idle'));
-    empty.description.set(i18n.t(hasEnded ? 'apps.screen.endedText' : 'apps.screen.idleText'));
+    empty.description.set(i18n.t(hasEnded ? 'apps.screen.endedText' : 'apps.screen.idleText', platformWords()));
     share.label.set(i18n.t(hasEnded ? 'apps.screen.shareAgain' : 'apps.screen.share'));
   }
 

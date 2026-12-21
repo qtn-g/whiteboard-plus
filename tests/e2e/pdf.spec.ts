@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { drawStroke, strokeCounts } from './support';
+import { drawStroke, SAVED_TEXT, strokeCounts } from './support';
 
 import type { Page } from '@playwright/test';
 
@@ -63,7 +63,7 @@ test('opens a PDF, writes on its second page, and finds the ink there after a re
   await openPdfApp(page);
   await pickWorksheet(page);
   await expectPage(page, 1);
-  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeVisible();
+  await expect(page.getByText(SAVED_TEXT)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Page précédente' })).toBeDisabled();
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
 

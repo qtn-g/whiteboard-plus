@@ -1,6 +1,7 @@
 import { Jadis } from '@jadis/core';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
 import { WbInkSurface } from '../../ink/ink-surface';
 import { inkStateOf } from '../../ink/ink-target';
 import { inkTargets } from '../../services/ink-target/ink-target.service';
@@ -338,12 +339,12 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
    */
   private storageStatus(): string {
     if (this._isStorageBroken) {
-      return i18n.t('apps.whiteboard.notSaved');
+      return i18n.t('apps.whiteboard.notSaved', platformWords());
     }
     if (!(this._board && this._isKept)) {
       return '';
     }
-    return i18n.t('apps.whiteboard.saved');
+    return i18n.t('apps.whiteboard.saved', platformWords());
   }
 
   private writeTexts(): void {

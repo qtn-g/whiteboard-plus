@@ -1,6 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-import { drawStroke, fakeScreenCapture, keptBoardCount, screenCaptureMissing, strokeCounts } from './support';
+import {
+  drawStroke,
+  fakeScreenCapture,
+  keptBoardCount,
+  SAVED_TEXT,
+  SHARE_STOPPED_TEXT,
+  screenCaptureMissing,
+  strokeCounts,
+} from './support';
 
 import type { Page } from '@playwright/test';
 
@@ -33,7 +41,7 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   // The whiteboard takes ink once its board is read.
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   // A new board is kept once it holds ink: until then, its header says nothing of it.
-  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeHidden();
+  await expect(page.getByText(SAVED_TEXT)).toBeHidden();
   const dock = page.getByRole('toolbar', { name: 'Actions' });
   await expect(dock.getByRole('button', { name: 'Stylo' })).toHaveAttribute('aria-pressed', 'true');
   await expectDockOnScreen(page);
@@ -51,7 +59,7 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
     [500, 260],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  await expect(page.getByText('Enregistré sur ce Mac', { exact: true })).toBeVisible();
+  await expect(page.getByText(SAVED_TEXT)).toBeVisible();
 
   await dock.getByRole('button', { name: 'Annuler' }).click();
 
@@ -263,7 +271,7 @@ test('shares another window without stopping, then stops from the bar once the d
   await page.getByRole('button', { name: 'Arrêter et effacer' }).click();
 
   await expect(page.locator('wb-pane')).toHaveCount(1);
-  await expect(page.getByText('Le Mac n’enregistre plus la fenêtre.')).toBeVisible();
+  await expect(page.getByText(SHARE_STOPPED_TEXT)).toBeVisible();
   await page.getByRole('button', { name: 'Partager à nouveau' }).click();
   await expect(page.locator('wb-pane')).toHaveCount(2);
   await expect(bar.getByText('En direct')).toBeVisible();
