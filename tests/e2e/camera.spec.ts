@@ -11,7 +11,8 @@ import {
   strokeCounts,
 } from './support';
 
-import type { Download, Page } from '@playwright/test';
+import type { Download, Locator, Page } from '@playwright/test';
+import type { Picture, PngReading, Rgb, SheetWait, Spot } from '../types/camera.spec.types';
 
 /** The ground of the next sheet put under the document camera: a dark green, far from the first one's cream. */
 const NEXT_GROUND = '#166534';
@@ -19,15 +20,10 @@ const NEXT_GROUND = '#166534';
 /** The ink's red, as the dock names it. */
 const RED = 'Rouge';
 
-/** A place in a picture, as a share of its width and height from its top left corner. */
-type Spot = readonly [x: number, y: number];
-
 const MIDDLE: Spot = [0.5, 0.5];
 
 /** The bottom right corner, where the sheet's ground shows: the word is at the top left. */
 const CORNER: Spot = [0.97, 0.95];
-
-type Rgb = readonly [red: number, green: number, blue: number];
 
 /** A colour of the page as red, green and blue, from its `#rrggbb`. */
 const rgbOf = (hex: string): Rgb => {
@@ -42,14 +38,8 @@ const isNear = (actual: Rgb | undefined, expected: Rgb): boolean =>
 const isRed = (color: Rgb | undefined): boolean =>
   color !== undefined && color[0] > 170 && color[1] < 100 && color[2] < 100;
 
-interface Picture {
-  readonly width: number;
-  readonly height: number;
-  readonly colors: readonly Rgb[];
-}
-
 /** A PNG's size, and its colours at the spots asked for, read by the browser. */
-const readPng = async (page: Page, { download, spots }: { download: Download; spots: readonly Spot[] }) => {
+const readPng = async (page: Page, { download, spots }: PngReading): Promise<Picture> => {
   const bytes = await readFile(await download.path());
   return page.evaluate(
     async ({ base64, at }): Promise<Picture> => {
@@ -98,10 +88,7 @@ const videoColor = (page: Page, [x, y]: Spot): Promise<Rgb> =>
 const followsSheets = (browserName: string): boolean => browserName === 'chromium';
 
 /** Waits until the camera's video shows the sheet now under it, where the browser follows the stand-in's sheets. */
-const waitForSheet = async (
-  page: Page,
-  { browserName, ground }: { readonly browserName: string; readonly ground: string },
-): Promise<void> => {
+const waitForSheet = async (page: Page, { browserName, ground }: SheetWait): Promise<void> => {
   if (!followsSheets(browserName)) {
     return;
   }
@@ -142,7 +129,7 @@ const turnOn = async (page: Page, camera = DOCUMENT_CAMERA): Promise<void> => {
 };
 
 /** The name the pane's header gives the camera shown. */
-const subjectOf = (page: Page) => page.locator('wb-pane').first().locator('.subject');
+const subjectOf = (page: Page): Locator => page.locator('wb-pane').first().locator('.subject');
 
 /** The app's name as the board downloads it: WebKit on Linux turns its spaces into underscores. */
 const FILE_NAME = /^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/u;

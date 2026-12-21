@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import type { StandInCamera } from '../types/support.types';
 
 /** The name the stand-in's `getDisplayMedia` carries, so a test can tell it from the browser's own. */
 const STAND_IN_NAME = 'standInGetDisplayMedia';
@@ -52,16 +53,6 @@ export const screenCaptureMissing = (page: Page): Promise<string | undefined> =>
       ? undefined
       : 'this browser has no canvas.captureStream for the stand-in';
   }, STAND_IN_NAME);
-
-/** A stand-in camera: its id and label as the browser gives them, the size of its picture, its ground and its word. */
-export interface StandInCamera {
-  readonly deviceId: string;
-  readonly label: string;
-  readonly width: number;
-  readonly height: number;
-  readonly ground: string;
-  readonly word: string;
-}
 
 /** The document camera over USB, as Chrome labels it with its USB ids. */
 export const DOCUMENT_CAMERA: StandInCamera = {
@@ -162,12 +153,14 @@ export const fakeCameras = async (page: Page, cameras: readonly StandInCamera[])
             }),
           ),
         );
-      for (const [name, value] of [
-        ['getUserMedia', getUserMedia],
-        ['enumerateDevices', enumerateDevices],
-      ] as const) {
+      (
+        [
+          ['getUserMedia', getUserMedia],
+          ['enumerateDevices', enumerateDevices],
+        ] as const
+      ).forEach(([name, value]) => {
         Object.defineProperty(MediaDevices.prototype, name, { configurable: true, value, writable: true });
-      }
+      });
       Object.defineProperty(window, names.ground, {
         value: (deviceId: string, ground: string) => grounds.set(deviceId, ground),
       });
@@ -186,13 +179,17 @@ export const cameraMissing = (page: Page): Promise<string | undefined> =>
   }, CAMERA_STAND_IN.name);
 
 /** Puts another sheet under a stand-in camera: its ground turns to this colour. */
-export const setCameraGround = (page: Page, { deviceId, ground }: { deviceId: string; ground: string }) =>
+export const setCameraGround = (
+  page: Page,
+  { deviceId, ground }: { deviceId: string; ground: string },
+): Promise<void> =>
   page.evaluate(
     ({ name, change }) => {
       const set: unknown = Reflect.get(window, name);
-      if (typeof set === 'function') {
-        set(change.deviceId, change.ground);
+      if (typeof set !== 'function') {
+        return;
       }
+      set(change.deviceId, change.ground);
     },
     { change: { deviceId, ground }, name: CAMERA_STAND_IN.ground },
   );

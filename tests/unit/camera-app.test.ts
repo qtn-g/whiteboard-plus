@@ -19,6 +19,7 @@ import type { JlButton, JlEmpty } from '@syware/jlib';
 import type { WbInkLayer } from '../../src/ink/ink-layer';
 import type { PaneHeading } from '../../src/types/app.types';
 import type { InkTarget } from '../../src/types/ink-target.types';
+import type { CameraPaneState, HeldCamera, RenderedCamera } from '../types/camera-app.test.types';
 import type { FakeCamera } from './support/fake-capture';
 
 const IPEVO: FakeCamera = { deviceId: 'ipevo', label: 'IPEVO V4K (1778:d002)' };
@@ -31,7 +32,7 @@ const PICTURE = { height: 1080, width: 1920 };
 /** A camera kept at an earlier lesson, unplugged since: the browser gives its own first choice. */
 const UNPLUGGED = 'unplugged-camera';
 
-const renderCamera = async () => {
+const renderCamera = async (): Promise<RenderedCamera> => {
   const headings: PaneHeading[] = [];
   const offered: (InkTarget | undefined)[] = [];
   const app = new WbCameraApp();
@@ -61,7 +62,7 @@ const videoOf = (app: WbCameraApp): HTMLVideoElement | null | undefined => find<
 const layerOf = (app: WbCameraApp): WbInkLayer | null | undefined => find<WbInkLayer>(app, 'wb-ink-layer');
 
 /** What the pane shows without a picture: its heading, its line, and its button, if any. */
-const stateOf = (app: WbCameraApp) => {
+const stateOf = (app: WbCameraApp): CameraPaneState => {
   const button = buttonOf(app);
   return {
     button: button?.hidden ? undefined : button?.label.get(),
@@ -96,8 +97,8 @@ const shownOf = (app: WbCameraApp): FakeStream | undefined => {
 };
 
 /** `getUserMedia` held until the test lets it answer. */
-const holdCamera = (cameras: FakeCameras) => {
-  const held: { give: (stream: FakeStream) => void; refuse: (name: string) => void } = {
+const holdCamera = (cameras: FakeCameras): HeldCamera => {
+  const held: HeldCamera = {
     give: () => undefined,
     refuse: () => undefined,
   };

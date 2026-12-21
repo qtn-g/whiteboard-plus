@@ -3,7 +3,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { cameraErrorOf, cameraName, isCameraSupported, nextCamera } from '../../src/apps/camera/camera.rules';
 import { i18n } from '../../src/i18n/i18n';
 
-const camera = (deviceId: string) => ({ deviceId, label: `Caméra ${deviceId}` });
+import type { CameraInfo } from '../../src/types/camera.types';
+
+const camera = (deviceId: string): CameraInfo => ({ deviceId, label: `Caméra ${deviceId}` });
 
 const CAMERAS = [camera('ipevo'), camera('facetime'), camera('iphone')];
 
