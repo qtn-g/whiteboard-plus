@@ -3,6 +3,49 @@ import { defineTranslations } from '@jadis/core';
 export default defineTranslations({
   apps: {
     launcher: {
+      backup: {
+        boards: { one: '{count} tableau', other: '{count} tableaux' },
+        close: 'Fermer',
+        dialogHeading: 'Sauvegarder les tableaux et les fiches',
+        downloadedText: '« {name} » est dans les téléchargements. Copiez-la sur une clé USB ou le disque de l’école.',
+        fileName: 'Whiteboard+ sauvegarde {stamp}',
+        fileType: 'Sauvegarde Whiteboard+',
+        heading: 'Sauvegarde',
+        kept: 'Sur {device} : {boards} et {worksheets}. Gardez-en une copie sur une clé USB ou le disque de l’école.',
+        none: 'Aucun tableau ni fiche sur {device} pour l’instant.',
+        preparing: 'Préparation de la sauvegarde…',
+        question: {
+          cancel: 'Annuler',
+          confirm: 'Restaurer',
+          heading: 'Restaurer cette sauvegarde ?',
+          text: 'Sauvegarde du {date} : {boards} et {worksheets}. Ce qui manque sur {device} est ajouté ; ce qui y est déjà garde sa version la plus récente. Rien n’est supprimé.',
+        },
+        readFailedHeading: 'Sauvegarde impossible',
+        readFailedText: 'Les tableaux de {device} n’ont pas pu être lus. Rechargez la page ({reload}), puis réessayez.',
+        ready:
+          'La sauvegarde contient {boards} et {worksheets} ({size} Mo). Enregistrez-la sur une clé USB ou le disque de l’école pour la retrouver sur un autre ordinateur.',
+        refused: {
+          damaged: 'Cette sauvegarde est endommagée : elle ne peut pas être lue. Rien n’a été ajouté.',
+          failed: 'Rien n’a été restauré : {device} n’a pas pu l’enregistrer. Libérez de la place, puis réessayez.',
+          heading: 'Sauvegarde non restaurée',
+          newer:
+            'Cette sauvegarde vient d’une version plus récente de Whiteboard+. Mettez Whiteboard+ à jour, puis réessayez.',
+          notBackup: 'Ce fichier n’est pas une sauvegarde de Whiteboard+. Choisissez un fichier .wbplus.',
+          unavailable:
+            'Ce navigateur ne garde pas les tableaux sur {device}. Ouvrez Whiteboard+ hors navigation privée.',
+        },
+        restore: 'Restaurer',
+        restoredHeading: 'Sauvegarde restaurée',
+        restoredOpen: 'Ouverts à côté, non modifiés : {count}.',
+        restoredText: 'Ajoutés : {added}. Mis à jour : {updated}. Déjà à jour : {unchanged}.',
+        restoreHint: 'Rouvrir les tableaux et les fiches d’une sauvegarde',
+        save: 'Sauvegarder',
+        savedHeading: 'Sauvegarde enregistrée',
+        savedText: '« {name} » est enregistrée.',
+        saveFile: 'Enregistrer le fichier',
+        saveHint: 'Enregistrer tous les tableaux et les fiches dans un fichier',
+        worksheets: { one: '{count} fiche', other: '{count} fiches' },
+      },
       description: 'Touchez une application pour l’ouvrir dans ce panneau.',
       title: 'Applications',
     },
