@@ -80,16 +80,32 @@ const rubStroke = (
   return pieces[0] === stroke ? pieces : pieces.filter((piece) => lengthOf(piece) >= minLength);
 };
 
-/** "Par endroits": the ink the eraser's way passes over goes, every stroke it crosses cut there. */
-const rubAlong = (gesture: RubGesture, { points }: GestureStep): RubGesture => {
+/** The pieces a rub has left so far of a stroke of the ink: the stroke itself while the eraser has not crossed it. */
+const piecesOf = (cuts: RubGesture['cuts'], stroke: Stroke): readonly Stroke[] => cuts.get(stroke) ?? [stroke];
+
+/**
+ * The ink as it is now, each stroke a rub crossed in the place of its pieces: the same ink when it crossed none of
+ * them, a stroke drawn, undone or redone during the rub kept as the ink has it.
+ */
+const rubbedInk = (cuts: RubGesture['cuts'], strokes: readonly Stroke[]): readonly Stroke[] =>
+  strokes.some((stroke) => cuts.has(stroke)) ? strokes.flatMap((stroke) => piecesOf(cuts, stroke)) : strokes;
+
+/**
+ * "Par endroits": the ink the eraser's way passes over goes, every stroke of the ink as it is now cut there. The pieces
+ * are kept by the stroke they came from, so the rub never puts back the ink as it was when the finger went down.
+ */
+const rubAlong = (gesture: RubGesture, { points, strokes }: GestureStep): RubGesture => {
   const last = points.at(-1);
   if (!last) {
     return gesture;
   }
   const options = { minLength: gesture.minLength, path: pathOf(gesture, points) };
-  const rubbed = gesture.strokes.map((stroke) => rubStroke(stroke, options));
-  const isTouched = rubbed.some((pieces, index) => pieces[0] !== gesture.strokes[index]);
-  return { ...gesture, last, strokes: isTouched ? rubbed.flat() : gesture.strokes };
+  const cut = strokes.flatMap((stroke): [Stroke, readonly Stroke[]][] => {
+    const pieces = piecesOf(gesture.cuts, stroke);
+    const rubbed = pieces.map((piece) => rubStroke(piece, options));
+    return rubbed.some((left, index) => left[0] !== pieces[index]) ? [[stroke, rubbed.flat()]] : [];
+  });
+  return { ...gesture, cuts: cut.length === 0 ? gesture.cuts : new Map([...gesture.cuts, ...cut]), last };
 };
 
 const startStroke = ({ point, scale, settings }: GestureStart, tool: StrokeTool): DrawGesture => ({
@@ -148,7 +164,13 @@ const GESTURE_STEPS: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, s
 const ERASER_STARTS: Readonly<Record<InkEraser, (start: GestureStart) => InkGesture>> = {
   part: ({ point, scale, strokes }) =>
     rubAlong(
-      { kind: 'rub', last: point, minLength: MIN_POINT_DISTANCE / scale, radius: ERASER_RADIUS / scale, strokes },
+      {
+        cuts: new Map(),
+        kind: 'rub',
+        last: point,
+        minLength: MIN_POINT_DISTANCE / scale,
+        radius: ERASER_RADIUS / scale,
+      },
       { points: [point], strokes },
     ),
   stroke: ({ point, scale, strokes }) =>
@@ -168,11 +190,11 @@ export const startGesture = (start: GestureStart): InkGesture =>
 export const extendGesture = (gesture: InkGesture, step: GestureStep): InkGesture =>
   GESTURE_STEPS[gesture.kind](gesture, step);
 
-/** What of a gesture shows: its stroke, the strokes it erased, or the ink as it rubbed it. */
+/** What of a gesture shows: its stroke, the strokes it erased, or the pieces it left of the strokes it rubbed. */
 const SHOWN_OF: Readonly<Record<InkGesture['kind'], (gesture: InkGesture) => unknown>> = {
   draw: (gesture) => (gesture.kind === 'draw' ? gesture.stroke : undefined),
   erase: (gesture) => (gesture.kind === 'erase' ? gesture.erased : undefined),
-  rub: (gesture) => (gesture.kind === 'rub' ? gesture.strokes : undefined),
+  rub: (gesture) => (gesture.kind === 'rub' ? gesture.cuts : undefined),
   rule: (gesture) => (gesture.kind === 'rule' ? gesture.stroke : undefined),
 };
 
@@ -194,15 +216,17 @@ const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, histor
           history.strokes.filter((stroke) => !gesture.erased.has(stroke)),
         )
       : history,
-  rub: (gesture, history) =>
-    gesture.kind === 'rub' && gesture.strokes !== history.strokes ? commit(history, gesture.strokes) : history,
+  rub: (gesture, history) => {
+    const strokes = gesture.kind === 'rub' ? rubbedInk(gesture.cuts, history.strokes) : history.strokes;
+    return strokes === history.strokes ? history : commit(history, strokes);
+  },
   rule: (gesture, history) =>
     gesture.kind === 'rule' ? commit(history, [...history.strokes, gesture.stroke]) : history,
 };
 
 /**
- * The finger up: the stroke joins the ink, the erased strokes leave it, or the ink rubbed becomes the ink, as one step
- * to undo. An eraser that touched nothing changes nothing: no step.
+ * The finger up: the stroke joins the ink, the erased strokes leave it, or the rubbed strokes give way to their pieces,
+ * as one step to undo. An eraser that touched nothing changes nothing: no step.
  */
 export const finishGesture = (gesture: InkGesture, history: InkHistory): InkHistory =>
   FINISHES[gesture.kind](gesture, history);
@@ -215,7 +239,7 @@ const VISIBLE_OF: Readonly<
     gesture.kind === 'erase' && gesture.erased.size > 0
       ? strokes.filter((stroke) => !gesture.erased.has(stroke))
       : strokes,
-  rub: (gesture, strokes) => (gesture.kind === 'rub' ? gesture.strokes : strokes),
+  rub: (gesture, strokes) => (gesture.kind === 'rub' ? rubbedInk(gesture.cuts, strokes) : strokes),
   rule: (_, strokes) => strokes,
 };
 
