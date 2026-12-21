@@ -19,6 +19,8 @@ import { database } from '../../src/services/storage/database';
 import { worksheets } from '../../src/services/worksheets/worksheets.service';
 import { stubModalDialogs } from './support/fake-capture';
 
+import type { Mock } from 'vitest';
+
 // A toast or a dialog needs browser features jsdom lacks: what the teacher is told is checked by these mocks.
 vi.mock('../../src/services/notifier/notifier.service', () => ({
   notifier: { confirm: vi.fn(() => Promise.resolve(true)), notify: vi.fn(), offer: vi.fn() },
@@ -28,6 +30,7 @@ import type { JlAlert, JlButton, JlCard, JlDialog, JlMenu } from '@syware/jlib';
 import type { Backup } from '../../src/types/backup.types';
 import type { AppLocale } from '../../src/types/i18n.types';
 import type { Board, Worksheet } from '../../src/types/storage.types';
+import type { FakeFileHandle } from '../types/launcher-app.types';
 
 const renderLauncher = async (): Promise<LauncherApp> => {
   const launcher = document.body.appendChild(new LauncherApp());
@@ -223,7 +226,9 @@ const renderWithCounts = async (expected: string): Promise<LauncherApp> => {
 };
 
 /** Chrome's save window, writing into a list rather than onto a disk. */
-const fakeSavePicker = (written: Blob[]) =>
+const fakeSavePicker = (
+  written: Blob[],
+): Mock<(options: { readonly suggestedName: string }) => Promise<FakeFileHandle>> =>
   vi.fn(async (options: { readonly suggestedName: string }) => ({
     createWritable: async () => ({
       close: async () => undefined,
@@ -349,6 +354,29 @@ describe('wb-launcher-app backup', () => {
     const [blob] = written;
     const read = blob ? await readBackupFile(blob) : undefined;
     expect(read?.ok && [read.value.boards.length, read.value.worksheets.length]).toEqual([2, 1]);
+  });
+
+  it('puts the file in the downloads when the save window fails otherwise than by a cancel', async () => {
+    vi.useFakeTimers({ now: SAVED_AT, toFake: ['Date'] });
+    await keepWork();
+    const picker = vi.fn(() => Promise.reject(new DOMException('The device was removed.', 'NotFoundError')));
+    useSavePicker(picker);
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:backup');
+    const launcher = await renderWithCounts(KEPT_TEXT);
+    bandButton(launcher, 'save')?.events.emit('press');
+    await vi.waitFor(() => expect(dialogButton(launcher, 'save')?.hidden).toBe(false));
+
+    dialogButton(launcher, 'save')?.events.emit('press');
+
+    await vi.waitFor(() => expect(dialogOf(launcher)?.open.get()).toBe(false));
+    expect(download).toHaveBeenCalledOnce();
+    expect(download.mock.contexts[0]).toMatchObject({ download: 'Whiteboard+ sauvegarde 2026-12-17 14.30.wbplus' });
+    expect(notifier.notify).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: '« Whiteboard+ sauvegarde 2026-12-17 14.30.wbplus » est dans les téléchargements. Copiez-la sur une clé USB ou le disque de l’école.',
+      }),
+    );
   });
 
   it('stays open and says nothing when the save window is cancelled', async () => {
