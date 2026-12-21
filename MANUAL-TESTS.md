@@ -45,8 +45,9 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons; the chip keeps its name.
 - [ ] The apps, from the back of the room: each tile's name and its line under it ("Écrire, dessiner, garder chaque
       tableau.") read without stepping closer; the grey square of its icon shows on the board's white.
-- [ ] The apps on the whole board: four tiles to a row, the heading and the tiles in the middle, between the top and the dock. Split, the apps in a
-      pane: two to a row; the divider near an end: one to a row, nothing cut and no scrolling sideways.
+- [ ] The apps on the whole board: four tiles to a row, a second row with "Minuteur" alone, the heading and the tiles
+      in the middle, between the top and the dock. Split, the apps in a pane: two to a row; the divider near an end:
+      one to a row, nothing cut and no scrolling sideways.
 - [ ] A tile opens its app in its own pane with one tap anywhere on it, its icon, its name or its line. With a
       keyboard, Tab reaches each tile, a black ring shows round it, and Enter opens it.
 
@@ -164,7 +165,46 @@ The set square, on the whiteboard only:
       "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its header; on
       the apps, "Rideau" is not offered. Open another app in a covered pane, or reload: the cover is gone.
 
-## 6. Boards are kept
+## 6. The document camera
+
+- [ ] Have at hand: a document camera over USB (an IPEVO, a Lumens…), the MacBook's own camera, and an iPhone near the
+      Mac (Continuity Camera).
+- [ ] "Visualiseur" on the apps, with its camera icon and "Montrer une feuille sous la caméra et écrire dessus.": it
+      opens on "Caméra éteinte" and "Allumer la caméra"; no light on any camera.
+- [ ] "Allumer la caméra", the first time in Chrome: Chrome asks for the camera, not the microphone. Allow: the
+      picture fills the pane, the header says the camera's name (no numbers in brackets), its light is on.
+- [ ] A pupil's exercise book under the document camera: from the back of the room, its handwriting reads, the right
+      way round, with no lag when the book moves.
+- [ ] "Autre caméra" in the header: one tap goes to the Mac's own camera with no black between, the document camera's
+      light goes out; again, to the iPhone, then back to the document camera. Unplug the document camera's cable:
+      "Autre caméra" goes when only one camera is left. Plug it back: it comes back.
+- [ ] Reload, then "Allumer la caméra": the camera last chosen with "Autre caméra" shows.
+- [ ] Circle a word with the pen, highlight a line: the ink stays on the words when the divider moves and when the
+      window moves to the MacBook's screen and back.
+- [ ] "Figer", take the book away: the class still sees it, the ink on it; write more. "Reprendre": the desk again,
+      the ink there. "Enregistrer": a PNG of the picture and the ink lands in Downloads, named
+      `Whiteboard+ <date> <time>.png`.
+- [ ] "Autre caméra" with ink: "Effacer le dessin ?"; "Garder le dessin" keeps it all.
+- [ ] Pull the document camera's cable out while it shows: "La caméra s’est arrêtée" and "Rallumer la caméra". Plug
+      it in, tap it: the picture and the ink are back. The same while frozen: the frozen picture stays and saves, the
+      header says "Caméra arrêtée".
+- [ ] Close the pane with ink: it asks first; confirmed, the pane goes and the camera's light goes out at once. The
+      same with the house (another app in the pane).
+- [ ] Split, a camera in each pane, the document camera on the left, the Mac's own on the right: both live, each with
+      its own ink.
+- [ ] Camera blocked in macOS (System Settings → Privacy & Security → Camera, browser off): "La caméra n’a pas
+      démarré" with the three steps. Allow it, restart the browser: it works. Refuse the browser's question: the same
+      heading, with "Réessayer".
+- [ ] FaceTime or Photo Booth using the document camera: note whether the camera shows in both or "La caméra est déjà
+      utilisée" shows; either is right.
+- [ ] No camera at all (the MacBook's lid closed on an external screen, the document camera unplugged): "Aucune caméra
+      trouvée".
+- [ ] "Rideau" over the camera's pane: it covers the picture under the header, as on a board.
+- [ ] Safari: the same, from "Allumer la caméra" (Safari asks, and asks again after a reload unless allowed for good in
+      Safari → Settings → Websites → Camera) to "Enregistrer", which downloads.
+- [ ] "Deutsch": "Dokumentenkamera", "Kamera ausgeschaltet", "Kamera einschalten", "Andere Kamera".
+
+## 7. Boards are kept
 
 - [ ] Draw on the whiteboard, close the browser, open Whiteboard+ again: the same panes, the same board, the same ink.
 - [ ] The whiteboard's header shows the board's name, and "Enregistré sur ce Mac" once something is drawn on it (a
@@ -177,7 +217,7 @@ The set square, on the whiteboard only:
 - [ ] Remove a board with the bin beside its name: it asks first, and it is gone after a reload.
 - [ ] The tool, colour and width chosen last are the same after a reload.
 
-## 7. The timer
+## 8. The timer
 
 - [ ] "Minuteur" on the apps, with its icon and "Compte à rebours, chronomètre, horloge.": one tap opens it in that
       pane; split, it opens beside the app in use.
@@ -208,7 +248,7 @@ The set square, on the whiteboard only:
 - [ ] "Deutsch": "Timer", "Stoppuhr", "Uhr", "von 10 Minuten", "Zeit abgelaufen", "Timer · 10 Min.", with no reload.
 - [ ] Close the timer's pane: nothing asks first. Open the timer again: a new countdown, not started.
 
-## 8. PDF worksheets
+## 9. PDF worksheets
 
 Have at hand: a scanned worksheet of about 10 MB (several pages, scanned at 300 dpi), a worksheet scanned in black and
 white on the school's copier, a worksheet exported from Word or Pages, a PDF protected by a password, a PDF over 30 MB,
@@ -265,7 +305,7 @@ and a photo.
 - [ ] "Deutsch": "PDF-Arbeitsblätter", "PDF-Arbeitsblatt öffnen", "Auf diesem Mac gespeichert", "Arbeitsblätter",
       and the refusals in German.
 
-## 9. Back up and restore
+## 10. Back up and restore
 
 - [ ] On the apps, under the tiles: "Sauvegarde", "Sur ce Mac : N tableaux et M fiches.", "Sauvegarder" and
       "Restaurer", readable from the back of the room; split, in a narrow pane, the band wraps and nothing is cut.
@@ -293,21 +333,22 @@ and a photo.
 - [ ] "Deutsch": "Sicherung", "Sichern", "Wiederherstellen", the file `Whiteboard+ Sicherung <date> <time>.wbplus`,
       the question and the messages in German.
 
-## 10. Languages
+## 11. Languages
 
 - [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. "Deutsch", then "Français": French again.
 
-## 11. Without internet
+## 12. Without internet
 
 - [ ] Open Whiteboard+ once with internet, then turn Wi-Fi off and quit the browser.
 - [ ] Open it again: it starts, in both languages, and shares the screen, draws, runs the timer and opens a
       worksheet kept before, as before, and saves the whiteboard as a picture and a worksheet as a PDF.
+- [ ] … and shows the document camera, draws on it and saves its picture.
 - [ ] Build a new version and serve it with internet back: "Nouvelle version disponible" shows and stays.
       Nothing reloads until "Mettre à jour" is tapped.
 
-## 12. A whole lesson
+## 13. A whole lesson
 
 - [ ] 45 minutes of use: switching apps, sharing, drawing, freezing, saving. Nothing slows down, nothing is lost.

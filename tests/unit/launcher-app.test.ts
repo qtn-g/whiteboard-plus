@@ -1,12 +1,14 @@
 import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { APPS } from '../../src/apps/apps';
 import { launcherApp } from '../../src/apps/launcher/launcher.manifest';
 import { LauncherApp } from '../../src/apps/launcher/launcher-app';
 import { registerApps } from '../../src/apps/registry';
 import { screenApp } from '../../src/apps/screen/screen.manifest';
 import { whiteboardApp } from '../../src/apps/whiteboard/whiteboard.manifest';
 import { i18n } from '../../src/i18n/i18n';
+import { platformWords } from '../../src/i18n/platform-words';
 import { BACKUP_FILE_MARK, BACKUP_FORMAT_VERSION } from '../../src/services/backup/backup.constants';
 import { backups } from '../../src/services/backup/backup.service';
 import { createBackupFile, readBackupFile } from '../../src/services/backup/backup-file';
@@ -26,7 +28,7 @@ vi.mock('../../src/services/notifier/notifier.service', () => ({
   notifier: { confirm: vi.fn(() => Promise.resolve(true)), notify: vi.fn(), offer: vi.fn() },
 }));
 
-import type { JlAlert, JlButton, JlCard, JlDialog, JlMenu } from '@syware/jlib';
+import type { JlAlert, JlButton, JlCard, JlDialog, JlIcon, JlMenu } from '@syware/jlib';
 import type { Backup } from '../../src/types/backup.types';
 import type { AppLocale } from '../../src/types/i18n.types';
 import type { Board, Worksheet } from '../../src/types/storage.types';
@@ -127,6 +129,24 @@ describe('wb-launcher-app', () => {
       ['Wandtafel', 'Schreiben, zeichnen, jede Tafel behalten.'],
       ['Freigegebener Bildschirm', 'Ein Fenster auf diesem Mac zeigen und darauf zeichnen.'],
     ]);
+  });
+
+  it('lists the document camera after the shared screen and before the timer, with its icon and its line', async () => {
+    // The apps in the order the app registers them: this file registered some before, in another order.
+    expect(APPS.map((app) => [i18n.t(app.titleKey), i18n.t(app.descriptionKey, platformWords())])).toEqual([
+      ['Applications', 'Touchez une application pour l’ouvrir dans ce panneau.'],
+      ['Tableau blanc', 'Écrire, dessiner, garder chaque tableau.'],
+      ['Fiches PDF', 'Ouvrir une fiche et écrire dessus, page par page.'],
+      ['Écran partagé', 'Montrer une fenêtre de ce Mac et dessiner dessus.'],
+      ['Visualiseur', 'Montrer une feuille sous la caméra et écrire dessus.'],
+      ['Minuteur', 'Compte à rebours, chronomètre, horloge.'],
+    ]);
+
+    registerApps(APPS);
+    const tile = tilesOf(await renderLauncher()).find((each) => each.heading.get() === 'Visualiseur');
+
+    expect(tile?.description.get()).toBe('Montrer une feuille sous la caméra et écrire dessus.');
+    expect(tile?.querySelector<JlIcon>('jl-icon')?.name.get()).toBe('camera');
   });
 });
 

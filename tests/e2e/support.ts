@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
+import type { StandInCamera } from '../types/support.types';
 
 /** The name the stand-in's `getDisplayMedia` carries, so a test can tell it from the browser's own. */
 const STAND_IN_NAME = 'standInGetDisplayMedia';
@@ -54,6 +55,146 @@ export const screenCaptureMissing = (page: Page): Promise<string | undefined> =>
       ? undefined
       : 'this browser has no canvas.captureStream for the stand-in';
   }, STAND_IN_NAME);
+
+/** The document camera over USB, as Chrome labels it with its USB ids. */
+export const DOCUMENT_CAMERA: StandInCamera = {
+  deviceId: 'ipevo-v4k',
+  ground: '#fef3c7',
+  height: 720,
+  label: 'IPEVO V4K (1778:d002)',
+  width: 1280,
+  word: 'Fiche 1',
+};
+
+/** The Mac's own camera. */
+export const MAC_CAMERA: StandInCamera = {
+  deviceId: 'facetime-hd',
+  ground: '#e0f2fe',
+  height: 480,
+  label: 'FaceTime HD Camera',
+  width: 640,
+  word: 'Fiche 2',
+};
+
+/** The names the stand-in cameras carry in the page: their `getUserMedia`, and what changes a camera's ground. */
+const CAMERA_STAND_IN = { ground: 'standInCameraGround', name: 'standInGetUserMedia' } as const;
+
+/**
+ * A stand-in for the Mac's cameras: headless browsers have none, so `getUserMedia` gives a canvas of the camera asked
+ * for (or the first), drawn as a sheet with its word, and `enumerateDevices` lists them. Both replace the methods on
+ * `MediaDevices.prototype`, as for the screen. `setCameraGround` changes a camera's ground, as a new sheet would.
+ */
+export const fakeCameras = async (page: Page, cameras: readonly StandInCamera[]): Promise<void> => {
+  await page.addInitScript(
+    ({ names, standIns }) => {
+      if (typeof MediaDevices === 'undefined' || typeof HTMLCanvasElement.prototype.captureStream !== 'function') {
+        return;
+      }
+      const grounds = new Map(standIns.map((camera) => [camera.deviceId, camera.ground]));
+      /** A canvas of its own for each picture asked for, drawn as the camera's sheet until its track stops. */
+      const capture = (camera: (typeof standIns)[number]): MediaStream => {
+        const canvas = document.createElement('canvas');
+        canvas.width = camera.width;
+        canvas.height = camera.height;
+        const draw = (): void => {
+          const context = canvas.getContext('2d');
+          if (!context) {
+            return;
+          }
+          context.fillStyle = grounds.get(camera.deviceId) ?? camera.ground;
+          context.fillRect(0, 0, camera.width, camera.height);
+          context.fillStyle = '#1e293b';
+          context.font = `bold ${Math.round(camera.height / 8)}px sans-serif`;
+          context.fillText(camera.word, camera.width / 10, camera.height / 4);
+        };
+        draw();
+        const drawing = setInterval(draw, 50);
+        const stream = canvas.captureStream(20);
+        stream.getTracks().forEach((track) => {
+          const settings = track.getSettings.bind(track);
+          const stop = track.stop.bind(track);
+          Object.defineProperty(track, 'label', { value: camera.label });
+          Object.defineProperty(track, 'getSettings', { value: () => ({ ...settings(), deviceId: camera.deviceId }) });
+          Object.defineProperty(track, 'stop', {
+            value: () => {
+              clearInterval(drawing);
+              stop();
+            },
+          });
+        });
+        return stream;
+      };
+      const asked = (constraints: MediaStreamConstraints | undefined): { id?: string; isExact: boolean } => {
+        const video = constraints?.video;
+        const deviceId = typeof video === 'object' ? video.deviceId : undefined;
+        if (typeof deviceId === 'object' && !Array.isArray(deviceId)) {
+          const exact = typeof deviceId.exact === 'string' ? deviceId.exact : undefined;
+          const ideal = typeof deviceId.ideal === 'string' ? deviceId.ideal : undefined;
+          return { id: exact ?? ideal, isExact: exact !== undefined };
+        }
+        return { isExact: false };
+      };
+      const getUserMedia = async (constraints?: MediaStreamConstraints): Promise<MediaStream> => {
+        const { id, isExact } = asked(constraints);
+        const camera = standIns.find((each) => each.deviceId === id) ?? (isExact ? undefined : standIns[0]);
+        if (!camera) {
+          throw new DOMException('No such camera', 'OverconstrainedError');
+        }
+        return capture(camera);
+      };
+      Object.defineProperty(getUserMedia, 'name', { value: names.name });
+      const enumerateDevices = (): Promise<MediaDeviceInfo[]> =>
+        Promise.resolve(
+          standIns.map(
+            (camera): MediaDeviceInfo => ({
+              deviceId: camera.deviceId,
+              groupId: camera.deviceId,
+              kind: 'videoinput',
+              label: camera.label,
+              toJSON: () => camera,
+            }),
+          ),
+        );
+      (
+        [
+          ['getUserMedia', getUserMedia],
+          ['enumerateDevices', enumerateDevices],
+        ] as const
+      ).forEach(([name, value]) => {
+        Object.defineProperty(MediaDevices.prototype, name, { configurable: true, value, writable: true });
+      });
+      Object.defineProperty(window, names.ground, {
+        value: (deviceId: string, ground: string) => grounds.set(deviceId, ground),
+      });
+    },
+    { names: CAMERA_STAND_IN, standIns: cameras },
+  );
+};
+
+/** Why the stand-in cameras cannot show in this browser; undefined when they can. */
+export const cameraMissing = (page: Page): Promise<string | undefined> =>
+  page.evaluate((name) => {
+    if (navigator.mediaDevices?.getUserMedia?.name !== name) {
+      return 'the stand-in cameras are not in place in this browser: it has no canvas.captureStream';
+    }
+    return undefined;
+  }, CAMERA_STAND_IN.name);
+
+/** Puts another sheet under a stand-in camera: its ground turns to this colour. */
+export const setCameraGround = (
+  page: Page,
+  { deviceId, ground }: { deviceId: string; ground: string },
+): Promise<void> =>
+  page.evaluate(
+    ({ name, change }) => {
+      const set: unknown = Reflect.get(window, name);
+      if (typeof set !== 'function') {
+        return;
+      }
+      set(change.deviceId, change.ground);
+    },
+    { change: { deviceId, ground }, name: CAMERA_STAND_IN.ground },
+  );
 
 /** Draws a stroke with the board's one pointer, as macOS reports a touch. */
 export const drawStroke = async (page: Page, points: readonly (readonly [number, number])[]): Promise<void> => {

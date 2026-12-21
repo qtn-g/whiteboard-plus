@@ -2,6 +2,47 @@ import { defineTranslations } from '@jadis/core';
 
 export default defineTranslations({
   apps: {
+    camera: {
+      blocked: {
+        heading: 'La caméra n’a pas démarré',
+        stepOpen: 'Ouvrez Réglages Système → Confidentialité et sécurité → Caméra.',
+        // On the Mac only: the last two steps are the shared screen's, `shareDialog.blocked.stepAllow` and `stepRestart`.
+        stepsIntro: 'Si macOS bloque la caméra, autorisez le navigateur :',
+        text: 'Touchez « Réessayer », puis acceptez quand le navigateur demande la caméra. S’il ne demande plus rien, autorisez la caméra dans les réglages du navigateur pour ce site.',
+      },
+      busy: {
+        heading: 'La caméra est déjà utilisée',
+        text: 'Une autre application s’en sert. Fermez-la, puis touchez « Réessayer ».',
+      },
+      description: 'Montrer une feuille sous la caméra et écrire dessus.',
+      ended: 'La caméra s’est arrêtée',
+      endedStatus: 'Caméra arrêtée',
+      endedText: 'Elle a été débranchée ou prise par une autre application. Rallumez-la pour revoir la feuille.',
+      failed: {
+        heading: 'La caméra n’a pas démarré',
+        text: 'Le navigateur n’a pas pu l’allumer. Réessayez ; si cela se répète, quittez et rouvrez le navigateur.',
+      },
+      notFound: {
+        heading: 'Aucune caméra trouvée',
+        text: 'Branchez une caméra à {device}, puis touchez « Réessayer ».',
+      },
+      off: 'Caméra éteinte',
+      offText: 'Posez une feuille sous la caméra de documents branchée à {device}, ou sous sa caméra intégrée.',
+      restart: 'Rallumer la caméra',
+      retry: 'Réessayer',
+      start: 'Allumer la caméra',
+      starting: 'Démarrage de la caméra…',
+      switch: 'Autre caméra',
+      switchFailed: 'L’autre caméra n’a pas démarré',
+      switchFailedText: '« {name} » n’a pas pu s’allumer. La caméra montrée reste.',
+      switchHint: 'Montrer la caméra suivante branchée à {device}',
+      title: 'Visualiseur',
+      unnamed: 'Caméra {number}',
+      unsupported: {
+        heading: 'Ce navigateur n’utilise pas de caméra',
+        text: 'Ouvrez Whiteboard+ dans {browsers}, à jour.',
+      },
+    },
     launcher: {
       backup: {
         boards: { one: '{count} tableau', other: '{count} tableaux' },

@@ -11,6 +11,8 @@ export type AppId = string;
 export interface PaneAction {
   readonly icon: string;
   readonly label: string;
+  /** What it does, as its tooltip, where its label alone does not say: the icon alone shows on a narrow pane. */
+  readonly hint?: string;
   readonly run: () => void;
 }
 

@@ -163,6 +163,25 @@ describe('wb-ink-layer', () => {
     expect(layer.classList.contains('idle')).toBe(false);
   });
 
+  it('tells its app when the frame is frozen or let go, not at each stroke', async () => {
+    const { layer, run, surface } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    const modes: string[] = [];
+    layer.events.register('frameChange', (mode) => modes.push(mode));
+    const canvas = surface?.shadowRoot?.querySelector('.live');
+    if (!canvas) {
+      throw new Error('No canvas to draw on.');
+    }
+
+    pointer(canvas).down([100, 50]);
+    pointer(canvas).up([100, 50]);
+    run('freeze');
+    pointer(canvas).down([200, 50]);
+    pointer(canvas).up([200, 50]);
+    run('unfreeze');
+
+    expect(modes).toEqual(['frozen', 'live']);
+  });
+
   it('holds ink once something is drawn, or a frame frozen', async () => {
     const { layer, run } = await renderLayer(videoOf({ height: 900, width: 1600 }));
     expect(layer.hasInk()).toBe(false);

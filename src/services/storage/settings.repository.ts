@@ -17,6 +17,7 @@ export const createSettingsRepository = (database: WbDatabase): SettingsReposito
       records.set('timerOfPane', withReadableTimers(records.get('timerOfPane')));
       return {
         boardOfPane: validValue(records, 'boardOfPane'),
+        camera: validValue(records, 'camera'),
         ink: validValue(records, 'ink'),
         layout: validValue(records, 'layout'),
         locale: validValue(records, 'locale'),

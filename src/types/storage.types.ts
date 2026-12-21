@@ -61,6 +61,8 @@ export interface Settings {
   readonly timerOfPane: Readonly<Record<PaneId, TimerState>>;
   /** Whether a countdown chimes at its end. */
   readonly timerSound: boolean;
+  /** The camera "Autre caméra" showed last, by the id the browser gives it for Whiteboard+ alone. */
+  readonly camera: string;
 }
 
 export type SettingKey = keyof Settings;

@@ -1,0 +1,64 @@
+:host {
+  /* What the pane's header covers at the top: its gap to the edge and its chip, and a space under it. */
+  --header-clearance: calc(var(--jl-space-6) + var(--jl-control-sm) + 2 * var(--jl-space-2) + var(--jl-space-4));
+
+  display: block;
+  height: 100%;
+}
+
+.camera {
+  position: relative;
+  height: 100%;
+  background: var(--jl-surface-2);
+}
+
+/* The picture on the shared screen's dark ground, whole between the pane's header and the dock. */
+.camera.showing {
+  background: var(--jl-surface-3);
+}
+
+.stage {
+  position: absolute;
+  inset: var(--header-clearance) var(--jl-space-4) var(--wb-dock-clearance);
+}
+
+/* The whole sheet shows, in its proportions, and as the camera sees it: never mirrored. */
+.video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The button sits low in the pane, just above the dock: children and short adults cannot reach the top of a board. */
+.empty {
+  position: absolute;
+  inset: var(--header-clearance) 0 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-bottom: var(--wb-dock-clearance);
+}
+
+.steps {
+  max-width: 34rem;
+  margin: 0 auto var(--jl-space-5);
+  font-size: var(--jl-font-md);
+  line-height: 1.4;
+  text-align: start;
+}
+
+.steps-intro {
+  margin: 0 0 var(--jl-space-3);
+}
+
+.step-list {
+  display: grid;
+  gap: var(--jl-space-3);
+  margin: 0;
+  padding-inline-start: var(--jl-space-6);
+}
+
+[hidden] {
+  display: none;
+}

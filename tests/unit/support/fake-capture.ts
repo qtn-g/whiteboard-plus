@@ -6,6 +6,8 @@ import type { DisplayCapture, ScreenCaptureOptions } from '../../../src/types/sc
 export interface FakeSource {
   readonly label?: string;
   readonly displaySurface?: string;
+  /** A camera's id, as the browser gives it for this site. */
+  readonly deviceId?: string;
 }
 
 /** A captured track: `end()` does what the browser's "Stop sharing" does. */
@@ -16,14 +18,20 @@ export class FakeTrack extends EventTarget {
 
   private readonly _displaySurface: string | undefined;
 
-  constructor({ displaySurface = 'window', label = 'window:1234:0' }: FakeSource = {}) {
+  private readonly _deviceId: string | undefined;
+
+  constructor({ deviceId, displaySurface = 'window', label = 'window:1234:0' }: FakeSource = {}) {
     super();
     this.label = label;
     this._displaySurface = displaySurface;
+    this._deviceId = deviceId;
   }
 
-  getSettings(): { readonly displaySurface?: string } {
-    return this._displaySurface === undefined ? {} : { displaySurface: this._displaySurface };
+  getSettings(): { readonly displaySurface?: string; readonly deviceId?: string } {
+    return {
+      ...(this._displaySurface === undefined ? {} : { displaySurface: this._displaySurface }),
+      ...(this._deviceId === undefined ? {} : { deviceId: this._deviceId }),
+    };
   }
 
   stop(): void {
@@ -72,6 +80,64 @@ export const fakeDevices = (
 /** Gives the app's own screen-share service a fake `navigator.mediaDevices`. */
 export const stubMediaDevices = (devices: FakeDevices): void => {
   Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: devices });
+};
+
+/** A camera plugged into the Mac, as `enumerateDevices` lists it. */
+export interface FakeCamera {
+  readonly deviceId: string;
+  readonly label: string;
+}
+
+export type FakeCameraCapture = (constraints: MediaStreamConstraints) => Promise<FakeStream>;
+
+/** The camera a `deviceId` constraint asks for, as an exact or an ideal. */
+const deviceAsked = (constraints: MediaStreamConstraints): string | undefined => {
+  const { video } = constraints;
+  const deviceId = typeof video === 'object' ? video.deviceId : undefined;
+  if (typeof deviceId === 'object' && !Array.isArray(deviceId)) {
+    const asked = deviceId.exact ?? deviceId.ideal;
+    return typeof asked === 'string' ? asked : undefined;
+  }
+  return typeof deviceId === 'string' ? deviceId : undefined;
+};
+
+/**
+ * `navigator.mediaDevices`, as far as the camera app uses it: the cameras plugged in, and `getUserMedia` giving the
+ * camera asked for when it is plugged in, else the first. `plug()` changes the cameras and says so, as the browser's
+ * `devicechange` does.
+ */
+export class FakeCameras extends EventTarget {
+  cameras: readonly FakeCamera[];
+
+  readonly getUserMedia = vi.fn<FakeCameraCapture>((constraints) => {
+    const asked = deviceAsked(constraints);
+    const camera = this.cameras.find((each) => each.deviceId === asked) ?? this.cameras[0];
+    return camera
+      ? Promise.resolve(new FakeStream({ deviceId: camera.deviceId, label: camera.label }))
+      : Promise.reject(new DOMException('No camera', 'NotFoundError'));
+  });
+
+  constructor(cameras: readonly FakeCamera[]) {
+    super();
+    this.cameras = cameras;
+  }
+
+  enumerateDevices(): Promise<readonly (FakeCamera & { readonly kind: MediaDeviceKind; readonly groupId: string })[]> {
+    return Promise.resolve([
+      { deviceId: 'microphone', groupId: '', kind: 'audioinput', label: 'MacBook Pro Microphone' },
+      ...this.cameras.map((camera) => ({ ...camera, groupId: '', kind: 'videoinput' as const })),
+    ]);
+  }
+
+  plug(cameras: readonly FakeCamera[]): void {
+    this.cameras = cameras;
+    this.dispatchEvent(new Event('devicechange'));
+  }
+}
+
+/** Gives the app a fake `navigator.mediaDevices` of cameras; `undefined` for a browser with none. */
+export const stubCameras = (cameras: FakeCameras | undefined): void => {
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: cameras });
 };
 
 /** Lets a capture's promises settle. */

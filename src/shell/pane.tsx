@@ -246,6 +246,7 @@ export class WbPane extends Jadis {
     appAction.hidden = !heading.action;
     appActionIcon.name.set(heading.action?.icon ?? '');
     nameButton(appAction, heading.action?.label ?? '');
+    appAction.hint.set(heading.action?.hint ?? '');
   }
 
   /**

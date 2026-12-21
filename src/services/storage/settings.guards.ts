@@ -123,8 +123,11 @@ export const withReadableTimers = (value: unknown): unknown =>
 
 const isTimerSound = (value: unknown): value is boolean => typeof value === 'boolean';
 
+const isCameraId = (value: unknown): value is string => typeof value === 'string';
+
 export const SETTING_GUARDS: SettingGuards = {
   boardOfPane: isBoardOfPane,
+  camera: isCameraId,
   ink: isInkSettings,
   layout: isLayoutState,
   locale: isLocale,

@@ -5,6 +5,47 @@ import fr from './fr';
 // Swiss Standard German: "ss", never "ß". macOS's own German names for its settings.
 export default defineTranslations(fr, {
   apps: {
+    camera: {
+      blocked: {
+        heading: 'Die Kamera ist nicht gestartet',
+        stepOpen: 'Öffnen Sie Systemeinstellungen → Datenschutz & Sicherheit → Kamera.',
+        stepsIntro: 'Wenn macOS die Kamera blockiert, erlauben Sie den Browser:',
+        text: 'Tippen Sie auf «Erneut versuchen» und erlauben Sie die Kamera, wenn der Browser fragt. Fragt er nicht mehr, erlauben Sie die Kamera in den Einstellungen des Browsers für diese Website.',
+      },
+      busy: {
+        heading: 'Die Kamera wird bereits verwendet',
+        text: 'Eine andere Anwendung verwendet sie. Schliessen Sie diese und tippen Sie dann auf «Erneut versuchen».',
+      },
+      description: 'Ein Blatt unter der Kamera zeigen und darauf schreiben.',
+      ended: 'Die Kamera ist aus',
+      endedStatus: 'Kamera aus',
+      endedText:
+        'Sie wurde getrennt oder von einer anderen Anwendung belegt. Schalten Sie sie wieder ein, um das Blatt wieder zu sehen.',
+      failed: {
+        heading: 'Die Kamera ist nicht gestartet',
+        text: 'Der Browser konnte sie nicht einschalten. Versuchen Sie es erneut; wenn es wieder geschieht, beenden Sie den Browser und öffnen Sie ihn wieder.',
+      },
+      notFound: {
+        heading: 'Keine Kamera gefunden',
+        text: 'Schliessen Sie eine Kamera an {device} an und tippen Sie dann auf «Erneut versuchen».',
+      },
+      off: 'Kamera ausgeschaltet',
+      offText: 'Legen Sie ein Blatt unter die Dokumentenkamera an {device} oder unter seine eingebaute Kamera.',
+      restart: 'Kamera wieder einschalten',
+      retry: 'Erneut versuchen',
+      start: 'Kamera einschalten',
+      starting: 'Kamera wird gestartet …',
+      switch: 'Andere Kamera',
+      switchFailed: 'Die andere Kamera ist nicht gestartet',
+      switchFailedText: '«{name}» konnte nicht eingeschaltet werden. Die gezeigte Kamera bleibt.',
+      switchHint: 'Die nächste Kamera an {device} zeigen',
+      title: 'Dokumentenkamera',
+      unnamed: 'Kamera {number}',
+      unsupported: {
+        heading: 'Dieser Browser kann keine Kamera verwenden',
+        text: 'Öffnen Sie Whiteboard+ in einem aktuellen {browsers}.',
+      },
+    },
     launcher: {
       backup: {
         boards: { one: '{count} Tafel', other: '{count} Tafeln' },

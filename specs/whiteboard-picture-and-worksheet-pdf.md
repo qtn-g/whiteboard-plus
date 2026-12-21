@@ -223,7 +223,7 @@ The product's rules:
 
 - **AC24** — With no network, once the app has been opened online, both the whiteboard's picture and the worksheet's PDF
   save. Checked by an end-to-end test in `tests/e2e/pdf.spec.ts` beside the existing offline one (the service worker in
-  control, the context offline, the PDF downloaded) and the line of `MANUAL-TESTS.md` section 11.
+  control, the context offline, the PDF downloaded) and the line of `MANUAL-TESTS.md` section 12.
 - **AC25** — No request leaves the page while the picture or the PDF is made and saved. Checked by the end-to-end tests
   of AC3 and AC16, which record the page's requests from the tap on "Enregistrer" to the download: there are none.
 - **AC26** — The dialog and its notices exist in German: "„<name>“ speichern", "Diese Seite als Bild", "Ganzes

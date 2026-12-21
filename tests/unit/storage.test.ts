@@ -97,6 +97,7 @@ describe('settings repository', () => {
       ok: true,
       value: {
         boardOfPane: undefined,
+        camera: undefined,
         ink: undefined,
         layout: undefined,
         locale: undefined,
@@ -133,6 +134,18 @@ describe('settings repository', () => {
     const read = await createSettingsRepository(database).readAll();
 
     expect(read.ok && read.value.timerOfPane).toBeUndefined();
+  });
+
+  it('keeps the camera chosen last by the id the browser gives it, and drops anything else', async () => {
+    const kept = openDatabase();
+    await kept.settings.put({ key: 'camera', value: 'b7f3c1e0' });
+    const broken = openDatabase();
+    await broken.settings.put({ key: 'camera', value: { deviceId: 'b7f3c1e0' } });
+
+    const [read, dropped] = await Promise.all([kept, broken].map((each) => createSettingsRepository(each).readAll()));
+
+    expect(read?.ok && read.value.camera).toBe('b7f3c1e0');
+    expect(dropped?.ok && dropped.value.camera).toBeUndefined();
   });
 
   it('keeps the tool and width chosen with a colour the dock no longer has', async () => {
