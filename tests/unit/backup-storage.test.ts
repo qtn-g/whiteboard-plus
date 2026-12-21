@@ -8,13 +8,18 @@ import { createBoardRepository } from '../../src/services/storage/board.reposito
 import { WbDatabase } from '../../src/services/storage/database';
 import { createWorksheetRepository } from '../../src/services/storage/worksheet.repository';
 
-import type { Backup, ShownWork } from '../../src/types/backup.types';
-import type { Board, Worksheet } from '../../src/types/storage.types';
+import type { Backup, BackupRepository, ShownWork } from '../../src/types/backup.types';
+import type { Board, BoardRepository, Worksheet, WorksheetRepository } from '../../src/types/storage.types';
 
 const databases: WbDatabase[] = [];
 
 /** One computer: a database of its own, nothing one test writes reaching another. */
-const createComputer = () => {
+const createComputer = (): {
+  readonly backups: BackupRepository;
+  readonly boards: BoardRepository;
+  readonly database: WbDatabase;
+  readonly worksheets: WorksheetRepository;
+} => {
   const database = new WbDatabase(`test-${crypto.randomUUID()}`);
   databases.push(database);
   return {
@@ -70,6 +75,18 @@ describe('backup storage', () => {
     await computer.worksheets.add({ file: { bytes: pdfOf('w1'), id: 'w1' }, worksheet: worksheetAt('w1', 1) });
 
     expect(await computer.backups.count()).toEqual({ ok: true, value: { boards: 1, worksheets: 1 } });
+  });
+
+  it('counts a worksheet whose PDF is missing no more than the file would hold it', async () => {
+    const computer = createComputer();
+    await computer.worksheets.add({ file: { bytes: pdfOf('w1'), id: 'w1' }, worksheet: worksheetAt('w1', 1) });
+    await computer.worksheets.add({ file: { bytes: pdfOf('w2'), id: 'w2' }, worksheet: worksheetAt('w2', 1) });
+    await computer.database.worksheetFiles.delete('w2');
+
+    const prepared = await prepareBackup({ now: 77, repository: computer.backups });
+
+    expect(await computer.backups.count()).toEqual({ ok: true, value: { boards: 0, worksheets: 1 } });
+    expect(prepared.ok && prepared.value.counts).toEqual({ boards: 0, worksheets: 1 });
   });
 
   it('prepares a file of every board and worksheet kept, with its PDF', async () => {

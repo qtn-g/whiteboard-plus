@@ -30,11 +30,19 @@ const withFiles = (worksheets: readonly Worksheet[], files: readonly WorksheetFi
 
 /** The boards and the worksheets with their files, read and written together, for a backup and its restore. */
 export const createBackupRepository = (database: WbDatabase): BackupRepository => ({
+  // Counted as readAll reads them: a worksheet whose file is missing is not in the backup, so it is not counted.
   count: () =>
-    attempt(async () => {
-      const [boards, worksheets] = await Promise.all([database.boards.count(), database.worksheets.count()]);
-      return { boards, worksheets };
-    }),
+    attempt(() =>
+      database.transaction('r', database.boards, database.worksheets, database.worksheetFiles, async () => {
+        const [boards, worksheetIds, fileIds] = await Promise.all([
+          database.boards.count(),
+          database.worksheets.toCollection().primaryKeys(),
+          database.worksheetFiles.toCollection().primaryKeys(),
+        ]);
+        const hasFile = new Set(fileIds);
+        return { boards, worksheets: worksheetIds.filter((id) => hasFile.has(id)).length };
+      }),
+    ),
   readAll: () =>
     attempt(() =>
       database.transaction('r', database.boards, database.worksheets, database.worksheetFiles, async () => {
