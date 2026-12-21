@@ -71,8 +71,14 @@ const readPart = async ({
   }
 };
 
-const hasMark = (bytes: ArrayBuffer): boolean =>
-  new TextDecoder('latin1').decode(bytes.slice(0, BACKUP_FILE_MARK.length)) === BACKUP_FILE_MARK;
+const markOf = (bytes: ArrayBuffer): string =>
+  new TextDecoder('latin1').decode(bytes.slice(0, BACKUP_FILE_MARK.length));
+
+const hasMark = (bytes: ArrayBuffer): boolean => markOf(bytes) === BACKUP_FILE_MARK;
+
+/** A file that stops within the mark, as a copy interrupted at once: a backup cut short, not a file of another kind. */
+const isCutInMark = (bytes: ArrayBuffer): boolean =>
+  bytes.byteLength > 0 && bytes.byteLength < BACKUP_FILE_MARK.length && BACKUP_FILE_MARK.startsWith(markOf(bytes));
 
 const readHeader = async (blob: Blob): Promise<Result<BackupHeader, BackupReadError>> => {
   const read = await readPart({ blob, end: BACKUP_HEADER_BYTES, start: 0 });
@@ -80,17 +86,16 @@ const readHeader = async (blob: Blob): Promise<Result<BackupHeader, BackupReadEr
     return read;
   }
   if (!hasMark(read.value)) {
-    return { error: 'notBackup', ok: false };
+    return isCutInMark(read.value) ? DAMAGED : { error: 'notBackup', ok: false };
   }
   if (read.value.byteLength < BACKUP_HEADER_BYTES) {
     return DAMAGED;
   }
   const numbers = new DataView(read.value, BACKUP_FILE_MARK.length);
-  const version = numbers.getUint32(0, true);
-  if (version > BACKUP_FORMAT_VERSION) {
+  if (numbers.getUint32(0, true) > BACKUP_FORMAT_VERSION) {
     return { error: 'newer', ok: false };
   }
-  return { ok: true, value: { manifestLength: numbers.getUint32(BACKUP_NUMBER_BYTES, true), version } };
+  return { ok: true, value: { manifestLength: numbers.getUint32(BACKUP_NUMBER_BYTES, true) } };
 };
 
 const parseJson = (bytes: ArrayBuffer): Result<unknown, 'damaged'> => {

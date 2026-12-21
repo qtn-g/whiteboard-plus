@@ -31,9 +31,8 @@ export interface BackupManifest {
   readonly worksheets: readonly BackupManifestWorksheet[];
 }
 
-/** What the file's mark says: the number of the format it was written in, and how long its manifest is. */
+/** What the file's header says once its format is known to read: how long its manifest is. */
 export interface BackupHeader {
-  readonly version: number;
   readonly manifestLength: number;
 }
 

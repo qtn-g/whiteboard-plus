@@ -157,7 +157,14 @@ describe('backup file', () => {
     it('a backup cut short', async () => {
       const blob = createBackupFile(BACKUP);
 
-      for (const end of [blob.size - 1, blob.size - 3000, BACKUP_FILE_MARK.length + 6, BACKUP_FILE_MARK.length + 20]) {
+      for (const end of [
+        blob.size - 1,
+        blob.size - 3000,
+        BACKUP_FILE_MARK.length + 6,
+        BACKUP_FILE_MARK.length + 20,
+        BACKUP_FILE_MARK.length - 1,
+        1,
+      ]) {
         expect(await readBackupFile(fileOf([blob.slice(0, end)], 'cut.wbplus'))).toEqual({
           error: 'damaged',
           ok: false,
