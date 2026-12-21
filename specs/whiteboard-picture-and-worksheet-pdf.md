@@ -239,23 +239,23 @@ The product's rules:
 The dock's "Enregistrer" on the whiteboard reuses `ink.save` ("Enregistrer" / "Speichern"), and the picture's name
 reuses `ink.fileName` ("Whiteboard+ {stamp}"). The new texts belong to the worksheets, under `apps.pdf.export`:
 
-| Key | French | German |
-|---|---|---|
-| `heading` | Enregistrer « {name} » | „{name}“ speichern |
-| `page` | Cette page en image | Diese Seite als Bild |
-| `pageHint` | La page {page} avec ce qui est écrit dessus, en PNG. | Seite {page} mit allem, was darauf geschrieben ist, als PNG. |
-| `document` | Toute la fiche en PDF | Ganzes Arbeitsblatt als PDF |
-| `documentHint` | Chaque page avec ce qui est écrit dessus, à imprimer ou à envoyer aux familles. | Jede Seite mit allem, was darauf geschrieben ist, zum Drucken oder für die Eltern. |
-| `preparing` | Préparation du PDF… | PDF wird vorbereitet … |
-| `prepareFailed` | Le PDF n’a pas pu être préparé. Rechargez la page ({reload}), puis réessayez. | Das PDF konnte nicht vorbereitet werden. Laden Sie die Seite neu ({reload}) und versuchen Sie es noch einmal. |
-| `close` | Fermer | Schliessen |
-| `fileName` | {name} annotée {stamp} | {name} mit Notizen {stamp} |
-| `fileType` | Document PDF | PDF-Dokument |
-| `savedHeading` | PDF enregistré | PDF gespeichert |
-| `savedText` | « {file} » est enregistré. | „{file}“ ist gespeichert. |
-| `downloadedText` | « {file} » est dans les téléchargements. | „{file}“ ist im Ordner „Downloads“. |
-| `writeFailedHeading` | PDF non enregistré | PDF nicht gespeichert |
-| `writeFailedText` | Il n’a pas pu être écrit à cet endroit. Réessayez, ou choisissez un autre endroit. | Es konnte dort nicht geschrieben werden. Versuchen Sie es noch einmal oder wählen Sie einen anderen Ort. |
+| Key                  | French                                                                             | German                                                                                                        |
+| -------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `heading`            | Enregistrer « {name} »                                                             | „{name}“ speichern                                                                                            |
+| `page`               | Cette page en image                                                                | Diese Seite als Bild                                                                                          |
+| `pageHint`           | La page {page} avec ce qui est écrit dessus, en PNG.                               | Seite {page} mit allem, was darauf geschrieben ist, als PNG.                                                  |
+| `document`           | Toute la fiche en PDF                                                              | Ganzes Arbeitsblatt als PDF                                                                                   |
+| `documentHint`       | Chaque page avec ce qui est écrit dessus, à imprimer ou à envoyer aux familles.    | Jede Seite mit allem, was darauf geschrieben ist, zum Drucken oder für die Eltern.                            |
+| `preparing`          | Préparation du PDF…                                                                | PDF wird vorbereitet …                                                                                        |
+| `prepareFailed`      | Le PDF n’a pas pu être préparé. Rechargez la page ({reload}), puis réessayez.      | Das PDF konnte nicht vorbereitet werden. Laden Sie die Seite neu ({reload}) und versuchen Sie es noch einmal. |
+| `close`              | Fermer                                                                             | Schliessen                                                                                                    |
+| `fileName`           | {name} annotée {stamp}                                                             | {name} mit Notizen {stamp}                                                                                    |
+| `fileType`           | Document PDF                                                                       | PDF-Dokument                                                                                                  |
+| `savedHeading`       | PDF enregistré                                                                     | PDF gespeichert                                                                                               |
+| `savedText`          | « {file} » est enregistré.                                                         | „{file}“ ist gespeichert.                                                                                     |
+| `downloadedText`     | « {file} » est dans les téléchargements.                                           | „{file}“ ist im Ordner „Downloads“.                                                                           |
+| `writeFailedHeading` | PDF non enregistré                                                                 | PDF nicht gespeichert                                                                                         |
+| `writeFailedText`    | Il n’a pas pu être écrit à cet endroit. Réessayez, ou choisissez un autre endroit. | Es konnte dort nicht geschrieben werden. Versuchen Sie es noch einmal oder wählen Sie einen anderen Ort.      |
 
 `{name}` is the worksheet's name as its header shows it, `{page}` the page shown, `{stamp}` the date and time of
 `fileStamp`, `{file}` the full file name, `.pdf` included, and `{reload}` the platform word. German is Swiss Standard
