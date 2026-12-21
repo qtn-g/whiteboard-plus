@@ -123,8 +123,8 @@ export const SHARE_STOPPED_TEXT = new RegExp(`^La fenêtre de ${DEVICE} n’est 
 /** The apps' backup band on a computer that keeps nothing. */
 export const KEEPS_NOTHING_TEXT = new RegExp(`^Aucun tableau ni fiche sur ${DEVICE} pour l’instant\\.$`, 'u');
 
-/** The apps' backup band, once it keeps one board and one worksheet. */
-export const KEEPS_ONE_OF_EACH_TEXT = new RegExp(`^Sur ${DEVICE} : 1 tableau et 1 fiche\\. `, 'u');
+/** The apps' backup band, once it keeps two boards and one worksheet. */
+export const KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT = new RegExp(`^Sur ${DEVICE} : 2 tableaux et 1 fiche\\. `, 'u');
 
 /** The service worker controls the page: what it precached answers with no network. */
 export const controlBySw = async (page: Page): Promise<void> => {

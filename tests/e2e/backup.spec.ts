@@ -4,12 +4,12 @@ import {
   controlBySw,
   drawStroke,
   KEEPS_NOTHING_TEXT,
-  KEEPS_ONE_OF_EACH_TEXT,
+  KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT,
   keptBoardCount,
   strokeCounts,
 } from './support';
 
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 
 /** A worksheet of four A4 pages, "Fiche 1 / 4" to "Fiche 4 / 4". */
 const WORKSHEET = new URL('./fixtures/worksheet.pdf', import.meta.url).pathname;
@@ -39,7 +39,7 @@ const recordRequests = (page: Page): string[] => {
   return requests;
 };
 
-const band = (page: Page) => page.locator('wb-backup-band');
+const band = (page: Page): Locator => page.locator('wb-backup-band');
 
 const openApp = async (page: Page, name: string): Promise<void> => {
   await page.locator('jl-card').filter({ hasText: name }).click();
@@ -55,20 +55,71 @@ const expectPage = async (page: Page, shown: number): Promise<void> => {
   await expect(page.locator('wb-pane .subject')).toHaveText(`worksheet · ${shown} / 4`);
 };
 
-/** A board with a stroke on 1 cm squares, and the worksheet with a stroke on its page 2. */
-const prepareWork = async (page: Page): Promise<void> => {
+/** The background of the board changed last, read from the app's database. */
+const lastChangedBackground = (page: Page): Promise<unknown> =>
+  page.evaluate(
+    () =>
+      new Promise<unknown>((resolve, reject) => {
+        const opening = indexedDB.open('whiteboard-plus');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const reading = database.transaction('boards').objectStore('boards').getAll();
+          reading.onsuccess = () => {
+            const boards: { background?: unknown; updatedAt: number }[] = reading.result;
+            resolve(boards.toSorted((first, second) => second.updatedAt - first.updatedAt)[0]?.background);
+            database.close();
+          };
+          reading.onerror = () => reject(reading.error);
+        };
+      }),
+  );
+
+const openBoardList = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Tableaux' }).click();
+  await expect(page.locator('wb-board-list .board')).not.toHaveCount(0);
+};
+
+/**
+ * Two boards: the first made gets a stroke, a second gets two, then the first gets 1 cm squares. The board changed
+ * last is then neither the one made last nor the one with the most ink.
+ */
+const prepareBoards = async (page: Page): Promise<void> => {
   await openApp(page, 'Tableau blanc');
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { name: 'Fond' }).click();
-  await page.locator('wb-dock .background-choices').getByRole('button', { name: 'Carreaux 1 cm' }).click();
   await drawStroke(page, [
     [300, 300],
     [500, 260],
   ]);
-  await expect.poll(() => strokeCounts(page)).toEqual([1]);
   await expect.poll(() => keptBoardCount(page)).toBe(1);
+
+  await openBoardList(page);
+  await page.locator('wb-board-list .create').click();
+  await expect.poll(() => strokeCounts(page)).toEqual([0]);
+  await drawStroke(page, [
+    [300, 400],
+    [500, 360],
+  ]);
+  await drawStroke(page, [
+    [300, 500],
+    [500, 460],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([2]);
+  await expect.poll(() => keptBoardCount(page)).toBe(2);
+
+  await openBoardList(page);
+  await page.locator('wb-board-list .board:not(.here) .open').click();
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  await page.locator('wb-dock .background-choices').getByRole('button', { name: 'Carreaux 1 cm' }).click();
+  await expect.poll(() => lastChangedBackground(page)).toBe('squares');
   await goHome(page, /Tableau blanc/u);
+};
+
+/** Two boards, the one changed last on 1 cm squares, and the worksheet with a stroke on its page 2. */
+const prepareWork = async (page: Page): Promise<void> => {
+  await prepareBoards(page);
 
   await openApp(page, 'Fiches PDF');
   const chooser = page.waitForEvent('filechooser');
@@ -87,7 +138,7 @@ const prepareWork = async (page: Page): Promise<void> => {
 
 /** Backs up from the apps: the file downloads within the tap, and the notice says where it is. Gives its path. */
 const backUp = async (page: Page, path: string): Promise<void> => {
-  await expect(band(page).locator('.kept')).toHaveText(KEEPS_ONE_OF_EACH_TEXT);
+  await expect(band(page).locator('.kept')).toHaveText(KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT);
   await band(page).getByRole('button', { name: 'Sauvegarder' }).click();
   const saveFile = page.getByRole('button', { name: 'Enregistrer le fichier' });
   await expect(saveFile).toBeVisible();
@@ -111,7 +162,7 @@ const restore = async (page: Page, path: string): Promise<void> => {
   // The question's buttons are the dialog's light children: they are found from the question, not its inner dialog.
   const question = page.locator('wb-question-dialog');
   await expect(question.getByRole('dialog', { name: 'Restaurer cette sauvegarde ?' })).toBeVisible();
-  await expect(question.getByText(/: 1 tableau et 1 fiche\./u)).toBeVisible();
+  await expect(question.getByText(/: 2 tableaux et 1 fiche\./u)).toBeVisible();
   await question.getByRole('button', { name: 'Restaurer' }).click();
 };
 
@@ -139,11 +190,11 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
 
   await restore(other, path);
 
-  await expect(other.getByText('Ajoutés : 2. Mis à jour : 0. Déjà à jour : 0.')).toBeVisible();
-  await expect(band(other).locator('.kept')).toHaveText(KEEPS_ONE_OF_EACH_TEXT);
+  await expect(other.getByText('Ajoutés : 3. Mis à jour : 0. Déjà à jour : 0.')).toBeVisible();
+  await expect(band(other).locator('.kept')).toHaveText(KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT);
   expect(requestsWhileRestoring).toEqual([]);
 
-  // The board changed last, with its ink and its background.
+  // The board changed last, though made first and with the less ink, with its ink and its background.
   await openApp(other, 'Tableau blanc');
   await expect(other.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect.poll(() => strokeCounts(other)).toEqual([1]);
@@ -170,11 +221,11 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
   await goHome(other, /Fiches PDF/u);
 
   // The same file again doubles nothing.
-  expect(await keptBoardCount(other)).toBe(1);
+  expect(await keptBoardCount(other)).toBe(2);
   const requestsWhileRestoringAgain = recordRequests(other);
   await restore(other, path);
-  await expect(other.getByText('Ajoutés : 0. Mis à jour : 0. Déjà à jour : 2.')).toBeVisible();
-  expect(await keptBoardCount(other)).toBe(1);
+  await expect(other.getByText('Ajoutés : 0. Mis à jour : 0. Déjà à jour : 3.')).toBeVisible();
+  expect(await keptBoardCount(other)).toBe(2);
   expect(requestsWhileRestoringAgain).toEqual([]);
   await fresh.close();
 });
@@ -205,6 +256,6 @@ test('backs up and restores with no network, once the app is installed', async (
   await backUp(page, path);
   await restore(page, path);
 
-  await expect(page.getByText('Ajoutés : 0. Mis à jour : 0. Déjà à jour : 2.')).toBeVisible();
+  await expect(page.getByText('Ajoutés : 0. Mis à jour : 0. Déjà à jour : 3.')).toBeVisible();
   expect(requests).toEqual([]);
 });
