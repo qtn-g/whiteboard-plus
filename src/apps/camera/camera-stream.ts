@@ -24,8 +24,11 @@ export const openCamera = async (constraints: MediaStreamConstraints): Promise<R
   }
 };
 
-/** Turns a camera off: its light goes out at once. */
-export const stopCamera = (stream: MediaStream): void => {
+/** Turns a camera off, if there is one: its light goes out at once. */
+export const stopCamera = (stream: MediaStream | undefined): void => {
+  if (!stream) {
+    return;
+  }
   stream.getTracks().forEach((track) => {
     track.stop();
   });

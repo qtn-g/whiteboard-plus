@@ -8,7 +8,14 @@ import { currentPlatform } from '../../platform/platform';
 import { inkGuard } from '../../services/ink-guard/ink-guard.service';
 import { notifier } from '../../services/notifier/notifier.service';
 import { settings } from '../../services/settings/settings.service';
-import { CAMERA_ERROR_TEXTS, CAMERA_ICON, CAMERA_REST_TEXTS, CAMERA_SWITCH_ICON } from './camera.constants';
+import {
+  CAMERA_ERROR_TEXTS,
+  CAMERA_ICON,
+  CAMERA_REST_OFF,
+  CAMERA_REST_TEXTS,
+  CAMERA_SWITCH_ICON,
+  CAMERA_SWITCH_MIN,
+} from './camera.constants';
 import { cameraName, chosenCameraConstraints, keptCameraConstraints, nextCamera } from './camera.rules';
 import styles from './camera-app.css?inline';
 import { cameraOf, followCameras, listCameras, openCamera, stopCamera } from './camera-stream';
@@ -18,11 +25,6 @@ import type { CameraError, CameraInfo, CameraTexts } from '../../types/camera.ty
 import type { CameraRest, CameraView } from '../../types/camera-app.types';
 import type { InkFrameSource, InkHolder } from '../../types/ink.types';
 import type { Result } from '../../types/result.types';
-
-/** The minimum of cameras plugged in for "Autre caméra" to have one to go to. */
-const CAMERAS_TO_SWITCH = 2;
-
-const OFF: CameraRest = { kind: 'off' };
 
 /** What the pane says of a rest: why the camera did not start, or that it is off or stopped. */
 const textsOf = (rest: CameraRest): CameraTexts =>
@@ -209,9 +211,7 @@ export class WbCameraApp extends Jadis implements InkFrameSource, InkHolder {
     this._shown = cameraOf(stream);
     this._stream.set(stream);
     this._view.set({ kind: 'live' });
-    if (previous && previous !== stream) {
-      stopCamera(previous);
-    }
+    stopCamera(previous === stream ? undefined : previous);
   }
 
   /** Unplugged, or taken by macOS or another application: a frozen picture stays, with its ink. */
@@ -228,9 +228,7 @@ export class WbCameraApp extends Jadis implements InkFrameSource, InkHolder {
   private turnOff(): void {
     const stream = this._stream.get();
     this._tracks.abort();
-    if (stream) {
-      stopCamera(stream);
-    }
+    stopCamera(stream);
     this._stream.set(undefined);
     this._view.set({ kind: 'off' });
   }
@@ -269,7 +267,7 @@ export class WbCameraApp extends Jadis implements InkFrameSource, InkHolder {
     layer.hidden = !isShowing;
     this.appContext?.offerInk(isShowing ? layer : undefined);
     // Showing the picture, the button is hidden: it waits there, off, for the next time.
-    this.drawRest(restOf(this._view.get()) ?? OFF);
+    this.drawRest(restOf(this._view.get()) ?? CAMERA_REST_OFF);
     this.drawHeading();
   }
 
@@ -300,7 +298,7 @@ export class WbCameraApp extends Jadis implements InkFrameSource, InkHolder {
     const isShowing = this.isShowingPicture();
     const { kind } = this._view.get();
     this.appContext?.showHeading({
-      action: kind === 'live' && this._cameras.get().length >= CAMERAS_TO_SWITCH ? this.switchAction() : undefined,
+      action: kind === 'live' && this._cameras.get().length >= CAMERA_SWITCH_MIN ? this.switchAction() : undefined,
       drawsOwnBar: false,
       status: isShowing && kind === 'ended' ? i18n.t('apps.camera.endedStatus') : '',
       subject: isShowing && this._shown ? this.cameraNameOf(this._shown) : '',

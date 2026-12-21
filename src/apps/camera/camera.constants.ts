@@ -1,4 +1,5 @@
 import type { CameraError, CameraTexts } from '../../types/camera.types';
+import type { CameraRest } from '../../types/camera-app.types';
 import type { TextKey } from '../../types/i18n.types';
 
 export const CAMERA_APP_ID = 'camera';
@@ -7,6 +8,12 @@ export const CAMERA_ICON = 'camera';
 
 /** The header's action: the next camera. */
 export const CAMERA_SWITCH_ICON = 'switch-camera';
+
+/** The minimum of cameras plugged in for "Autre caméra" to have one to go to. */
+export const CAMERA_SWITCH_MIN = 2;
+
+/** The camera never turned on, or turned off: what the pane shows of it, and what it waits with under the picture. */
+export const CAMERA_REST_OFF: CameraRest = { kind: 'off' };
 
 /**
  * The picture asked for: the board's own size, sharp on it and light enough to draw over with no lag. A camera that

@@ -24,21 +24,23 @@ const errorName = (error: unknown): string =>
  */
 export const cameraErrorOf = (error: unknown): CameraError => {
   const name = errorName(error);
-  return Object.hasOwn(CAMERA_ERROR_OF_NAME, name) ? (CAMERA_ERROR_OF_NAME[name] ?? 'failed') : 'failed';
+  return (Object.hasOwn(CAMERA_ERROR_OF_NAME, name) && CAMERA_ERROR_OF_NAME[name]) || 'failed';
 };
 
 /** Whether the browser can use a camera at all: `navigator.mediaDevices` is missing outside a secure context. */
 export const isCameraSupported = (devices: { readonly getUserMedia?: unknown } | undefined): boolean =>
   typeof devices?.getUserMedia === 'function';
 
-/** The camera to start: the one kept for the next lesson as an ideal, so one unplugged since gives the browser's own. */
-export const keptCameraConstraints = (deviceId: string | undefined): MediaStreamConstraints => ({
+/** The picture asked for, from the camera given, or from the browser's own choice with none. */
+const cameraConstraints = (deviceId: ConstrainDOMString | undefined): MediaStreamConstraints => ({
   ...CAMERA_CONSTRAINTS,
-  video: { ...CAMERA_CONSTRAINTS.video, ...(deviceId === undefined ? {} : { deviceId: { ideal: deviceId } }) },
+  video: { ...CAMERA_CONSTRAINTS.video, ...(deviceId === undefined ? {} : { deviceId }) },
 });
 
+/** The camera to start: the one kept for the next lesson as an ideal, so one unplugged since gives the browser's own. */
+export const keptCameraConstraints = (deviceId: string | undefined): MediaStreamConstraints =>
+  cameraConstraints(deviceId === undefined ? undefined : { ideal: deviceId });
+
 /** The camera "Autre caméra" goes to, and none other: one that does not start leaves the camera shown. */
-export const chosenCameraConstraints = (deviceId: string): MediaStreamConstraints => ({
-  ...CAMERA_CONSTRAINTS,
-  video: { ...CAMERA_CONSTRAINTS.video, deviceId: { exact: deviceId } },
-});
+export const chosenCameraConstraints = (deviceId: string): MediaStreamConstraints =>
+  cameraConstraints({ exact: deviceId });
