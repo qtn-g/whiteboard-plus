@@ -1,4 +1,6 @@
+import { boardPictureFrame } from './board-picture';
 import {
+  BOARD_PAPER_COLOR,
   PAPER_BAND_COLOR,
   PAPER_DOT,
   PAPER_TONES,
@@ -188,4 +190,30 @@ export const paintThumbnail = (
   clearCanvas(context);
   drawPaper(context, { paper, pixelRatio: 1, size: THUMBNAIL_SIZE, viewport });
   drawScene(context, { background: undefined, pixelRatio: 1, strokes, viewport });
+};
+
+/**
+ * The whiteboard as a picture to save: the whole board from its top left corner, on the board's paper colour, never
+ * transparent, its pattern over all of it as at 100 %, then its ink. The set square lies over the ink, never in it.
+ */
+export const renderBoardPicture = ({
+  paper,
+  strokes,
+}: {
+  readonly paper: InkPaper;
+  readonly strokes: readonly Stroke[];
+}): HTMLCanvasElement => {
+  const { pixels, scale, size } = boardPictureFrame(strokes);
+  const canvas = document.createElement('canvas');
+  canvas.width = pixels.width;
+  canvas.height = pixels.height;
+  const context = canvas.getContext('2d');
+  if (!context) {
+    return canvas;
+  }
+  context.fillStyle = BOARD_PAPER_COLOR;
+  context.fillRect(0, 0, pixels.width, pixels.height);
+  drawPaper(context, { paper, pixelRatio: scale, size, viewport: IDENTITY_VIEWPORT });
+  drawScene(context, { background: undefined, pixelRatio: scale, strokes, viewport: IDENTITY_VIEWPORT });
+  return canvas;
 };

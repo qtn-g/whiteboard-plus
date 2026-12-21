@@ -47,12 +47,77 @@ export default defineTranslations(fr, {
       },
     },
     launcher: {
+      backup: {
+        boards: { one: '{count} Tafel', other: '{count} Tafeln' },
+        close: 'Schliessen',
+        dialogHeading: 'Tafeln und Arbeitsblätter sichern',
+        downloadedText:
+          '«{name}» ist in den Downloads. Kopieren Sie sie auf einen USB-Stick oder das Laufwerk der Schule.',
+        fileName: 'Whiteboard+ Sicherung {stamp}',
+        fileType: 'Whiteboard+-Sicherung',
+        heading: 'Sicherung',
+        kept: 'Auf {device}: {boards} und {worksheets}. Bewahren Sie eine Kopie auf einem USB-Stick oder dem Laufwerk der Schule auf.',
+        none: 'Noch keine Tafel und kein Arbeitsblatt auf {device}.',
+        preparing: 'Sicherung wird vorbereitet …',
+        question: {
+          cancel: 'Abbrechen',
+          confirm: 'Wiederherstellen',
+          heading: 'Diese Sicherung wiederherstellen?',
+          text: 'Sicherung vom {date}: {boards} und {worksheets}. Was auf {device} fehlt, wird hinzugefügt; was schon da ist, behält seine neueste Fassung. Nichts wird gelöscht.',
+        },
+        readFailedHeading: 'Sichern nicht möglich',
+        readFailedText:
+          'Die Tafeln auf {device} konnten nicht gelesen werden. Laden Sie die Seite neu ({reload}) und versuchen Sie es erneut.',
+        ready:
+          'Die Sicherung enthält {boards} und {worksheets} ({size} MB). Speichern Sie sie auf einem USB-Stick oder dem Laufwerk der Schule, um sie auf einem anderen Computer wiederzufinden.',
+        refused: {
+          damaged: 'Diese Sicherung ist beschädigt: Sie kann nicht gelesen werden. Es wurde nichts hinzugefügt.',
+          failed:
+            'Nichts wurde wiederhergestellt: Auf {device} konnte sie nicht gespeichert werden. Schaffen Sie Platz und versuchen Sie es erneut.',
+          heading: 'Sicherung nicht wiederhergestellt',
+          newer:
+            'Diese Sicherung stammt aus einer neueren Version von Whiteboard+. Aktualisieren Sie Whiteboard+ und versuchen Sie es erneut.',
+          notBackup: 'Diese Datei ist keine Whiteboard+-Sicherung. Wählen Sie eine .wbplus-Datei.',
+          unavailable:
+            'Dieser Browser behält die Tafeln nicht auf {device}. Öffnen Sie Whiteboard+ nicht im privaten Fenster.',
+        },
+        restore: 'Wiederherstellen',
+        restoredHeading: 'Sicherung wiederhergestellt',
+        restoredOpen: 'Daneben geöffnet, nicht geändert: {count}.',
+        restoredText: 'Hinzugefügt: {added}. Aktualisiert: {updated}. Bereits aktuell: {unchanged}.',
+        restoreHint: 'Tafeln und Arbeitsblätter aus einer Sicherung zurückholen',
+        save: 'Sichern',
+        savedHeading: 'Sicherung gespeichert',
+        savedText: '«{name}» ist gespeichert.',
+        saveFile: 'Datei speichern',
+        saveHint: 'Alle Tafeln und Arbeitsblätter in einer Datei speichern',
+        worksheets: { one: '{count} Arbeitsblatt', other: '{count} Arbeitsblätter' },
+      },
       description: 'Tippen Sie auf eine Anwendung, um sie in diesem Bereich zu öffnen.',
       title: 'Anwendungen',
     },
     pdf: {
       description: 'Ein Arbeitsblatt öffnen und darauf schreiben, Seite für Seite.',
       drop: 'PDF loslassen, um es zu öffnen',
+      export: {
+        close: 'Schliessen',
+        document: 'Ganzes Arbeitsblatt als PDF',
+        documentHint: 'Jede Seite mit allem, was darauf geschrieben ist, zum Drucken oder für die Eltern.',
+        downloadedText: '„{file}“ ist im Ordner „Downloads“.',
+        fileName: '{name} mit Notizen {stamp}',
+        fileType: 'PDF-Dokument',
+        heading: '„{name}“ speichern',
+        page: 'Diese Seite als Bild',
+        pageHint: 'Seite {page} mit allem, was darauf geschrieben ist, als PNG.',
+        prepareFailed:
+          'Das PDF konnte nicht vorbereitet werden. Laden Sie die Seite neu ({reload}) und versuchen Sie es noch einmal.',
+        preparing: 'PDF wird vorbereitet …',
+        savedHeading: 'PDF gespeichert',
+        savedText: '„{file}“ ist gespeichert.',
+        writeFailedHeading: 'PDF nicht gespeichert',
+        writeFailedText:
+          'Es konnte dort nicht geschrieben werden. Versuchen Sie es noch einmal oder wählen Sie einen anderen Ort.',
+      },
       heading: '{name} · {page} / {count}',
       list: {
         action: 'Arbeitsblätter',

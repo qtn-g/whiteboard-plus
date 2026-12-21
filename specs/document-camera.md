@@ -257,7 +257,7 @@ The product's rules:
   the page's requests from the tap to the download (none), then reloads.
 - **AC24** — With no network, once the app has been opened online, the visualiser turns the camera on, draws and saves
   its PNG. Checked by an end-to-end test in `tests/e2e/camera.spec.ts` (the service worker in control, the context
-  offline, the stand-in camera) and the line of `MANUAL-TESTS.md` section 10.
+  offline, the stand-in camera) and the line of `MANUAL-TESTS.md` section 12.
 - **AC25** — Every text of the app exists in German: "Dokumentenkamera", "Kamera einschalten", "Andere Kamera", "Die
   Kamera ist aus", "Keine Kamera gefunden". Checked by a unit test in `tests/unit/camera-app.test.ts` with the
   language set to German, and the type check of `src/i18n/de.ts` against `src/i18n/fr.ts`.

@@ -17,9 +17,15 @@ export interface InkTargetState {
   readonly zoom: number | undefined;
   /** What its page offers beyond the ink, as the whiteboard's does; none for ink over a picture. */
   readonly page?: InkPageState;
-  /** Whether it saves its picture and its ink with no frame to freeze, as a worksheet's page does. */
-  readonly canSave?: boolean;
+  /**
+   * Whether it saves with no frame to freeze, as a worksheet and a whiteboard do: `ready`, or `empty` while there is
+   * nothing to save, as a board with no stroke. None: no "Save" of its own.
+   */
+  readonly save?: InkSaveState;
 }
+
+/** What "Save" can do for ink with no frame: save now, or nothing yet. */
+export type InkSaveState = 'ready' | 'empty';
 
 /** What a whiteboard's page shows the dock: its background, and whether its set square lies on it. */
 export interface InkPageState {

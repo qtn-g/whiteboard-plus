@@ -134,6 +134,13 @@ The set square, on the whiteboard only:
       eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
 - [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
       PNG; after a reload, it is gone.
+- [ ] Whiteboard: the dock shows "Enregistrer" after "Géométrie", greyed on an empty board. Draw across the whole board,
+      zoom in to 200 % and slide to a corner, then "Enregistrer": a PNG lands in Downloads at once, named
+      `Whiteboard+ <date> <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's
+      off-white paper and its background, sharp; no set square, even shown.
+- [ ] Print that PNG on the school's printer: the writing and the lines read as on the board.
+- [ ] At 1920 pixels, the dock with "Enregistrer" on the whiteboard stays on one row; on the MacBook's screen, it shows
+      its icon alone. The same in German ("Speichern").
 
 ## 5. Drawing over the shared screen
 
@@ -266,8 +273,22 @@ and a photo.
       ink is on page 2 alone, on the same words.
 - [ ] The ink stays on the words: split the screen, drag the divider to 30 % then 70 %, zoom in and out, move the
       window to the MacBook's screen and back. Two fingers slide the page down to its last lines.
-- [ ] "Enregistrer" in the dock: a PNG of the page shown with its ink lands in Downloads, named
-      `Whiteboard+ <date> <time>.png`, the whole page, even zoomed in.
+- [ ] "Enregistrer" in the dock on a worksheet: the dialog "Enregistrer « … »" opens, readable from the back of the
+      room, "Toute la fiche en PDF" greyed with "Préparation du PDF…" for a moment, then on. "Cette page en image": a
+      PNG of the page shown with its ink lands in Downloads, the whole page, even zoomed in; the dialog closes.
+- [ ] Chrome: write on pages 1 and 3 of the scanned 10 MB worksheet, with the pen and the highlighter, then
+      "Enregistrer" → "Toute la fiche en PDF": the PDF is ready within 10 seconds; the Mac's save window opens on
+      "<name> annotée <date> <time>.pdf"; pick a USB key. "PDF enregistré" shows. Open the file in Preview: every
+      page, the ink on pages 1 and 3 on the same words, the highlighted words showing through, page 2 as in the file.
+- [ ] Print that PDF: the worksheet exported from Word or Pages prints its text as sharp as the original, the ink over
+      it; in Preview, its text can still be selected.
+- [ ] Cancel the save window: the dialog stays, nothing is said. Pull the USB key out while it writes: "PDF non
+      enregistré", and the dialog stays to try again.
+- [ ] A landscape worksheet scanned sideways (a page turned in its file): write on it, save it as PDF, open it in
+      Preview: the ink is on the same words.
+- [ ] Safari: "Toute la fiche en PDF" downloads the PDF at once into Downloads (Safari does not open it in a tab), and
+      "« … » est dans les téléchargements." shows. The whiteboard's "Enregistrer" downloads its PNG too.
+- [ ] "Deutsch": "„…“ speichern", "Diese Seite als Bild", "Ganzes Arbeitsblatt als PDF", "PDF gespeichert".
 - [ ] Reload (Cmd-R) after writing on page 3: the same worksheet opens on page 3 with all its ink. Quit the browser
       and open it again: the same.
 - [ ] "Fiches" in the header: the worksheets opened before, the newest first, each with its first page's picture and
@@ -284,22 +305,50 @@ and a photo.
 - [ ] "Deutsch": "PDF-Arbeitsblätter", "PDF-Arbeitsblatt öffnen", "Auf diesem Mac gespeichert", "Arbeitsblätter",
       and the refusals in German.
 
-## 10. Languages
+## 10. Back up and restore
+
+- [ ] On the apps, under the tiles: "Sauvegarde", "Sur ce Mac : N tableaux et M fiches.", "Sauvegarder" and
+      "Restaurer", readable from the back of the room; split, in a narrow pane, the band wraps and nothing is cut.
+- [ ] Chrome: "Sauvegarder", then "Enregistrer le fichier": the Mac's save window proposes `Whiteboard+ sauvegarde
+      <date> <time>.wbplus`. Save it on a USB key: "Sauvegarde enregistrée". Again, then "Annuler" in the save window:
+      the dialog stays, with no message.
+- [ ] Safari: "Sauvegarder", then "Enregistrer le fichier": the file lands in Downloads with that name, and the
+      message says so.
+- [ ] Another Mac, or another browser profile with nothing kept: plug in the USB key, "Restaurer", pick the file:
+      the question shows its date and counts. "Restaurer": the boards with their backgrounds and ink, the worksheets
+      with their pages' ink and the page shown last, all back. "Restaurer" the same file again: "Ajoutés : 0".
+- [ ] Draw on a restored board, back up on this Mac, restore that file on the first one: the board shows the new ink;
+      restore the older file afterwards: the new ink stays.
+- [ ] Split, a whiteboard beside the apps: restore a backup holding that board, newer: the board beside keeps its ink,
+      and the message says "Ouverts à côté, non modifiés : 1".
+- [ ] A backup with the scanned 10 MB worksheet and several others: it saves and restores within a few seconds each,
+      the scan as sharp as before.
+- [ ] A large backup: 20 worksheets of nearly 30 MB each. "Sauvegarder" prepares it without the page freezing or
+      reloading, saves it, and it restores on the other Mac with every worksheet and its pages.
+- [ ] Chrome: "Enregistrer le fichier", then pull the USB key out while it writes: the file lands in Downloads, and
+      the message says so.
+- [ ] Refused with a message, nothing added: a PDF, a photo, a backup cut short (a copy with its end removed).
+- [ ] Wi-Fi off: back up and restore as above.
+- [ ] Every step with one tap of a finger at the board, the system's save and open windows included.
+- [ ] "Deutsch": "Sicherung", "Sichern", "Wiederherstellen", the file `Whiteboard+ Sicherung <date> <time>.wbplus`,
+      the question and the messages in German.
+
+## 11. Languages
 
 - [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. "Deutsch", then "Français": French again.
 
-## 11. Without internet
+## 12. Without internet
 
 - [ ] Open Whiteboard+ once with internet, then turn Wi-Fi off and quit the browser.
 - [ ] Open it again: it starts, in both languages, and shares the screen, draws, runs the timer and opens a
-      worksheet kept before, as before.
+      worksheet kept before, as before, and saves the whiteboard as a picture and a worksheet as a PDF.
 - [ ] … and shows the document camera, draws on it and saves its picture.
 - [ ] Build a new version and serve it with internet back: "Nouvelle version disponible" shows and stays.
       Nothing reloads until "Mettre à jour" is tapped.
 
-## 12. A whole lesson
+## 13. A whole lesson
 
 - [ ] 45 minutes of use: switching apps, sharing, drawing, freezing, saving. Nothing slows down, nothing is lost.

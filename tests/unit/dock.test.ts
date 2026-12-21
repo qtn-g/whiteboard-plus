@@ -493,7 +493,7 @@ describe('wb-dock', () => {
   });
 
   it('shows save alone, with nothing to freeze, for ink that saves its page', async () => {
-    const worksheet = fakeInk({ canSave: true });
+    const worksheet = fakeInk({ save: 'ready' });
     inkTargets.attach(worksheet.target, { signal: attachment.signal });
     const dock = await renderDock();
 
@@ -502,6 +502,28 @@ describe('wb-dock', () => {
     expect(buttonOf(dock, '.save')?.disabled.get()).toBe(false);
     press(buttonOf(dock, '.save'));
     expect(worksheet.commands).toEqual(['save']);
+  });
+
+  it('shows "Enregistrer" after "Géométrie" on a whiteboard, with no "Figer", greyed while the board is empty', async () => {
+    const page = { background: 'dots', hasSetSquare: false } as const;
+    const empty = new AbortController();
+    inkTargets.attach(fakeInk({ page, save: 'empty' }).target, { signal: empty.signal });
+    const dock = await renderDock();
+    const save = buttonOf(dock, '.save');
+    const geometry = find(dock, '.geometry');
+
+    expect(find<HTMLElement>(dock, '.frame')?.hidden).toBe(false);
+    expect(buttonOf(dock, '.freeze')?.hidden).toBe(true);
+    expect(nameOf(save)).toBe('Enregistrer');
+    expect(save && geometry?.compareDocumentPosition(save)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(save?.disabled.get()).toBe(true);
+
+    const drawn = fakeInk({ isEmpty: false, page, save: 'ready' });
+    inkTargets.attach(drawn.target, { signal: attachment.signal });
+    expect(save?.disabled.get()).toBe(false);
+    press(save);
+    expect(drawn.commands).toEqual(['save']);
+    empty.abort();
   });
 
   it('offers the page’s background only for ink that has a page, its name beside its icon', async () => {

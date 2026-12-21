@@ -1,3 +1,5 @@
+import { BOARD_CENTIMETRE } from '../shared.constants';
+
 import type {
   InkColor,
   InkPaper,
@@ -107,6 +109,16 @@ export const THUMBNAIL_SIZE: InkSize = { height: 200, width: 320 };
 
 /** The smallest part of a board a picture shows: a few strokes in a corner stay a few strokes, not a close-up. */
 export const THUMBNAIL_MIN_EXTENT: InkSize = { height: 800, width: 1280 };
+
+/**
+ * The whiteboard's picture, as "Enregistrer" saves it: the farthest ink plus a margin of one of the board's
+ * centimetres, so no stroke touches its edge; 2 picture pixels for each board pixel, sharp enough to print whatever
+ * screen the window is on.
+ */
+export const BOARD_PICTURE = { margin: BOARD_CENTIMETRE, pixelRatio: 2 } as const;
+
+/** The board's paper under its ink, the theme's warm off-white: a picture of it is never transparent. */
+export const BOARD_PAPER_COLOR = '#f6f4ef';
 
 /** A page with nothing under the ink: the shared screen's, and the whiteboard's "Blanc". */
 export const BLANK_PAPER: InkPaper = { kind: 'blank' };

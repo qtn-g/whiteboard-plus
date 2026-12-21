@@ -1,0 +1,71 @@
+:host {
+  display: contents;
+}
+
+/* Two choices, each as big as a finger, its name read from the back of the room and its line under it. */
+.choices {
+  display: grid;
+  gap: var(--jl-space-3);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--jl-space-4);
+  min-height: calc(var(--jl-control-lg) + var(--jl-space-6));
+  padding: var(--jl-space-4);
+  border: 1px solid var(--jl-line-strong);
+  border-radius: var(--jl-radius-lg);
+  background: var(--jl-surface);
+  color: var(--jl-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.choice jl-icon {
+  flex: none;
+}
+
+.choice:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
+}
+
+.choice:disabled {
+  color: var(--jl-muted);
+  cursor: default;
+}
+
+/* A finger sees its tap: the choice sinks a little under it. */
+.choice:active:not(:disabled) {
+  background: var(--jl-surface-2);
+}
+
+.text {
+  display: grid;
+  gap: var(--jl-space-1);
+}
+
+.name {
+  font-size: var(--jl-font-lg);
+  font-weight: 600;
+}
+
+.hint {
+  color: var(--jl-muted);
+  font-size: var(--jl-font-md);
+  line-height: 1.4;
+  white-space: normal;
+}
+
+@media (hover: hover) {
+  .choice:hover:not(:disabled) {
+    border-color: var(--jl-text);
+  }
+}
+
+[hidden] {
+  display: none;
+}

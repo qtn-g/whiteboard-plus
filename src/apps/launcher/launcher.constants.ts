@@ -13,3 +13,9 @@ export const LOCALE_NAME: Readonly<Record<AppLocale, string>> = {
   de: 'Deutsch',
   fr: 'Français',
 };
+
+/** The backup band's buttons: the board's work saved to a file, and brought back from one. */
+export const LAUNCHER_BACKUP_ICON = {
+  restore: 'archive-restore',
+  save: 'hard-drive-download',
+} as const;

@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 import type { Page } from '@playwright/test';
 import type { StandInCamera } from '../types/support.types';
 
@@ -258,3 +260,18 @@ export const SAVED_TEXT = new RegExp(`^Enregistré sur ${DEVICE}$`, 'u');
 
 /** The toast once the shared window is closed. */
 export const SHARE_STOPPED_TEXT = new RegExp(`^La fenêtre de ${DEVICE} n’est plus capturée\\.$`, 'u');
+
+/** The apps' backup band on a computer that keeps nothing. */
+export const KEEPS_NOTHING_TEXT = new RegExp(`^Aucun tableau ni fiche sur ${DEVICE} pour l’instant\\.$`, 'u');
+
+/** The apps' backup band, once it keeps two boards and one worksheet. */
+export const KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT = new RegExp(`^Sur ${DEVICE} : 2 tableaux et 1 fiche\\. `, 'u');
+
+/** The service worker controls the page: what it precached answers with no network. */
+export const controlBySw = async (page: Page): Promise<void> => {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+};

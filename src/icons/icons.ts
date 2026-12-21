@@ -1,5 +1,6 @@
 import { registerIcons } from '@syware/jlib';
 import {
+  ArchiveRestore,
   ArrowLeftRight,
   Blinds,
   Camera,
@@ -11,13 +12,16 @@ import {
   Columns2,
   Download,
   Eraser,
+  FileDown,
   Files,
   FileText,
   FileUp,
   Folder,
   FolderOpen,
+  HardDriveDownload,
   Highlighter,
   House,
+  Image,
   Languages,
   LayoutGrid,
   Maximize2,
@@ -47,7 +51,7 @@ import {
 } from 'lucide';
 
 import { CAMERA_ICON, CAMERA_SWITCH_ICON } from '../apps/camera/camera.constants';
-import { LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
+import { LAUNCHER_BACKUP_ICON, LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
 import { PDF_CONTROL_ICON, PDF_ICON } from '../apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
@@ -67,6 +71,10 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [CAMERA_ICON]: Camera,
     [TIMER_ICON]: Timer,
     [WHITEBOARD_ICON]: Pen,
+  },
+  {
+    [LAUNCHER_BACKUP_ICON.restore]: ArchiveRestore,
+    [LAUNCHER_BACKUP_ICON.save]: HardDriveDownload,
   },
   {
     [SHELL_ICON.changeApp]: ChevronDown,
@@ -105,6 +113,8 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [PDF_CONTROL_ICON.open]: FileUp,
     [PDF_CONTROL_ICON.previous]: ChevronLeft,
     [PDF_CONTROL_ICON.remove]: Trash2,
+    [PDF_CONTROL_ICON.saveDocument]: FileDown,
+    [PDF_CONTROL_ICON.savePage]: Image,
   },
   {
     [TIMER_CONTROL_ICON.decrease]: Minus,

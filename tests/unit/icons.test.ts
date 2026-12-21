@@ -2,7 +2,7 @@ import { hasIcon } from '@syware/jlib';
 import { describe, expect, it } from 'vitest';
 
 import { CAMERA_ICON, CAMERA_SWITCH_ICON } from '../../src/apps/camera/camera.constants';
-import { LAUNCHER_ICON } from '../../src/apps/launcher/launcher.constants';
+import { LAUNCHER_BACKUP_ICON, LAUNCHER_ICON } from '../../src/apps/launcher/launcher.constants';
 import { PDF_CONTROL_ICON, PDF_ICON } from '../../src/apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../../src/apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../../src/apps/timer/timer.constants';
@@ -13,6 +13,7 @@ import { SHELL_ICON } from '../../src/shell/shell.constants';
 
 const ICON_NAMES: readonly string[] = [
   LAUNCHER_ICON,
+  ...Object.values(LAUNCHER_BACKUP_ICON),
   SCREEN_ICON,
   CAMERA_ICON,
   CAMERA_SWITCH_ICON,
