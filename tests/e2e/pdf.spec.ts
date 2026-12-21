@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-import { controlBySw, drawStroke, SAVED_TEXT, strokeCounts } from './support';
+import { controlBySw, drawStroke, SAVED_TEXT, strokeColors, strokeCounts } from './support';
 
 import type { Download, Page } from '@playwright/test';
 
@@ -164,6 +164,38 @@ test('opens a PDF, writes on its second page, and finds the ink there after a re
   await expectPage(page, 2);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
+});
+
+test('turns a stroke on a worksheet red, selected with a loop, and finds it red after a reload', async ({ page }) => {
+  await openPdfApp(page);
+  await pickWorksheet(page);
+  await expectPage(page, 1);
+  await expect.poll(() => pageIsDrawn(page)).toBe(true);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await drawStroke(page, [
+    [500, 300],
+    [650, 320],
+    [800, 340],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+
+  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await drawStroke(page, [
+    [460, 260],
+    [840, 260],
+    [840, 380],
+    [460, 380],
+    [460, 270],
+  ]);
+  await expect(page.getByRole('toolbar', { name: 'Sélection' })).toBeVisible();
+  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
+  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+
+  await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
+  await expect(page.getByText(SAVED_TEXT)).toBeVisible();
+  await page.reload();
+  await expectPage(page, 1);
+  await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
 });
 
 test.describe('from the Finder', () => {

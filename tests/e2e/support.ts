@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
-import type { StandInCamera } from '../types/support.types';
+import type { ReadStroke, StandInCamera, StrokeBox } from '../types/support.types';
 
 /** The name the stand-in's `getDisplayMedia` carries, so a test can tell it from the browser's own. */
 const STAND_IN_NAME = 'standInGetDisplayMedia';
@@ -229,6 +229,47 @@ export const strokeCounts = (page: Page): Promise<number[]> =>
       'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes().length : -1,
     );
   });
+
+/** The strokes of every ink surface of the page, shadow roots included: each one's colour and points. */
+const readStrokes = (page: Page): Promise<ReadStroke[][]> =>
+  page.evaluate(() => {
+    const surfaces: Element[] = [];
+    const walk = (root: Document | ShadowRoot): void => {
+      root.querySelectorAll('*').forEach((element) => {
+        if (element.tagName === 'WB-INK-SURFACE') {
+          surfaces.push(element);
+        }
+        if (element.shadowRoot) {
+          walk(element.shadowRoot);
+        }
+      });
+    };
+    walk(document);
+    return surfaces.map((surface) => {
+      const strokes: unknown = 'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes() : [];
+      return Array.isArray(strokes)
+        ? strokes.map((stroke: { color: string; points: [number, number][] }) => ({
+            color: stroke.color,
+            points: stroke.points,
+          }))
+        : [];
+    });
+  });
+
+/** The box round each stroke's points on every ink surface of the page, in the ink's own units. */
+export const strokeBounds = async (page: Page): Promise<StrokeBox[][]> =>
+  (await readStrokes(page)).map((strokes) =>
+    strokes.map(({ points }) => ({
+      bottom: Math.max(...points.map(([, y]) => y)),
+      left: Math.min(...points.map(([x]) => x)),
+      right: Math.max(...points.map(([x]) => x)),
+      top: Math.min(...points.map(([, y]) => y)),
+    })),
+  );
+
+/** The colour of each stroke on every ink surface of the page, as a CSS colour. */
+export const strokeColors = async (page: Page): Promise<string[][]> =>
+  (await readStrokes(page)).map((strokes) => strokes.map(({ color }) => color));
 
 /** The number of boards the browser keeps, read from the app's database. */
 export const keptBoardCount = (page: Page): Promise<number> =>

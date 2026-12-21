@@ -76,8 +76,8 @@ macOS reports the board's touch as one mouse pointer.
 ## 4. Drawing
 
 - [ ] Whiteboard: draw fast circles and writing. The line follows the finger, with no lag and no gaps.
-- [ ] In the dock: pen, highlighter, eraser; the colour's menu (the colour chosen ⌃), no colour beside it; the
-      width's menu (its line, as thick as the pen ⌃); undo, redo, "Tout effacer" then undo.
+- [ ] In the dock: pen, highlighter, eraser, "Sélection"; the colour's menu (the colour chosen ⌃), no colour beside it;
+      the width's menu (its line, as thick as the pen ⌃); undo, redo, "Tout effacer" then undo.
 - [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
 - [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
       tap outside a menu, or Escape, closes it.
@@ -104,6 +104,34 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
 - [ ] Draw, then let go outside the window, or press Cmd-Tab mid-stroke: the stroke ends; the next tap draws normally.
 - [ ] Highlighter over a slide: the text shows through.
+
+Selecting the ink:
+
+- [ ] "Sélection" (a lasso) in the dock: it shows pressed, the black sliding under it; the colour's menu stays on, the
+      width's is greyed in its place: nothing else in the dock moves.
+- [ ] Write "chat" and "chien" apart. Draw a rough loop round "chat", a letter poking out: a dashed line follows the
+      finger, then a dashed frame goes round the whole word, the round handle at its bottom right corner, the bar
+      "Dupliquer", "Supprimer" above it. From the back of the room, the frame and the bar's names read.
+- [ ] Drag "chat" from inside its frame: it follows the finger with no lag, the bar hidden while it moves. "Annuler":
+      it is back; "Rétablir": moved again.
+- [ ] Drag the handle away: "chat" grows, its lines bolder, proportions kept; drag it back in: it shrinks, and stops
+      before the handle is out of reach. "Annuler" once: the size before.
+- [ ] Tap red in the colour's menu: "chat" turns red; the next stroke with the pen is red too. A highlighter stroke
+      selected and turned green stays see-through.
+- [ ] "Dupliquer": a second "chat" lands just below and to the right, framed; drag it away. "Supprimer": it goes.
+- [ ] Tap on "chien" with "Sélection": the stroke tapped is framed alone. Tap on the empty board: the frame goes.
+- [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
+      handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
+- [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere
+      on it, the finger moves the set square.
+- [ ] While moving a selection, Cmd-Tab: the words go back where they were, still framed.
+- [ ] Choose the pen: the frame goes. Select, then "Enregistrer" and "Tableaux": no frame in the PNG nor in the board's
+      picture. Reload: no frame, the words where they were moved.
+- [ ] On a board full of writing, select half of it with one loop, and move and enlarge it: it follows the finger with
+      no lag, in Chrome and in Safari.
+- [ ] At 1920 pixels, split, the whiteboard focused, the dock with four tools stays on one row, in French and in
+      German ("Auswahl", "Duplizieren", "Löschen"). On the MacBook's own screen, it stays on one row or two, never off
+      the screen.
 
 Zoom, on the whiteboard only:
 
@@ -170,6 +198,8 @@ The set square, on the whiteboard only:
 - [ ] "Figer", then scroll the document: the frozen slide stays under the ink. "Reprendre": the live screen again.
 - [ ] Over the live and the frozen slide, rub out part of a circle: the circle is cut, the slide under it untouched;
       "Enregistrer" shows the slide where the ink was.
+- [ ] Over the live and the frozen slide, select a circle and move it onto another word: the slide stays still under
+      it. "Autre fenêtre": the frame goes with the ink.
 - [ ] "Enregistrer": a PNG of the slide and the ink lands in Downloads, named `Whiteboard+ <date> <time>.png`.
       In Safari too.
 - [ ] "Terminer" then "Dessiner": the ink is still there.
@@ -201,6 +231,7 @@ The set square, on the whiteboard only:
 - [ ] Circle a word with the pen, highlight a line: the ink stays on the words when the divider moves and when the
       window moves to the MacBook's screen and back.
 - [ ] Rub out part of a circle over the camera's picture: the circle is cut, the sheet under it untouched.
+- [ ] Over the camera's picture, select an arrow, enlarge it and turn it red: the sheet under it untouched.
 - [ ] "Figer", take the book away: the class still sees it, the ink on it; write more. "Reprendre": the desk again,
       the ink there. "Enregistrer": a PNG of the picture and the ink lands in Downloads, named
       `Whiteboard+ <date> <time>.png`.
@@ -291,6 +322,8 @@ and a photo.
 - [ ] Writing on it at the board: pen, highlighter over the printed words (they show through), eraser (rubbing out
       part of a word leaves the printed text under it whole), colours, widths, undo, redo and "Tout effacer" work on
       the page shown only. Write on page 2, go to page 3 and back: the ink is on page 2 alone, on the same words.
+- [ ] Write a note over the printed text, select it and move it into the margin: the printed text shows again. Turn to
+      page 3 and back: no frame, the note in the margin. "Toute la fiche en PDF": the note in the margin.
 - [ ] The ink stays on the words: split the screen, drag the divider to 30 % then 70 %, zoom in and out, move the
       window to the MacBook's screen and back. Two fingers slide the page down to its last lines.
 - [ ] "Enregistrer" in the dock on a worksheet: the dialog "Enregistrer « … »" opens, readable from the back of the

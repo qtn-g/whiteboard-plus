@@ -10,6 +10,7 @@ import {
   SAVED_TEXT,
   SHARE_STOPPED_TEXT,
   screenCaptureMissing,
+  strokeBounds,
   strokeCounts,
 } from './support';
 
@@ -305,6 +306,58 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await page.reload();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
+});
+
+test('selects a stroke with a loop, moves it, and removes another, kept across a reload, with no request', async ({
+  page,
+}) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const at = (x: number, y: number): [number, number] => [board.x + x, board.y + y];
+  /** A loop round a box of the board, from its top left corner round to its bottom left one. */
+  const loopRound = (left: number, top: number, right: number, bottom: number): Promise<void> =>
+    drawStroke(page, [at(left, top), at(right, top), at(right, bottom), at(left, bottom), at(left, top + 10)]);
+  await drawStroke(page, [at(150, 200), at(250, 210), at(350, 200)]);
+  await drawStroke(page, [at(150, 400), at(250, 410), at(350, 400)]);
+  await expect.poll(() => strokeCounts(page)).toEqual([2]);
+  const [[first, second] = []] = await strokeBounds(page);
+  const requests = recordRequests(page);
+
+  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
+  await loopRound(120, 170, 380, 240);
+  const bar = page.getByRole('toolbar', { name: 'Sélection' });
+  await expect(bar.getByRole('button', { name: 'Dupliquer' })).toBeVisible();
+  await drawStroke(page, [at(250, 210), at(350, 210), at(450, 210)]);
+
+  await expect
+    .poll(async () => (await strokeBounds(page))[0])
+    .toEqual([{ ...first, left: (first?.left ?? 0) + 200, right: (first?.right ?? 0) + 200 }, second]);
+  const moved = (await strokeBounds(page))[0];
+  // Each change is written as it ends: the reload finds the board as it was left.
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([2]);
+  expect(requests).toEqual([]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(async () => (await strokeBounds(page))[0]).toEqual(moved);
+
+  const removeRequests = recordRequests(page);
+  await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
+  await loopRound(120, 370, 380, 440);
+  await bar.getByRole('button', { name: 'Supprimer' }).click();
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect(bar).toBeHidden();
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([1]);
+  expect(removeRequests).toEqual([]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
 });
 
 test('gives the board a background, kept across a reload, a set square, and a cover', async ({ page }) => {
