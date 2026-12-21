@@ -495,7 +495,7 @@ describe('wb-shell', () => {
     const [toast] = offer.mock.calls[0] ?? [];
     expect([toast?.heading, toast?.text, toast?.actionLabel]).toEqual([
       'Partage arrêté',
-      'Le Mac n’enregistre plus la fenêtre.',
+      'La fenêtre de ce Mac n’est plus capturée.',
       'Partager à nouveau',
     ]);
 

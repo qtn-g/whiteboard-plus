@@ -52,7 +52,7 @@ describe('wb-launcher-app', () => {
     registerApps([screenApp]);
     expect(textsOf(await renderLauncher())).toEqual([
       ['Tableau blanc', 'Écrire, dessiner, garder chaque tableau.'],
-      ['Écran partagé', 'Montrer une fenêtre du Mac et dessiner dessus.'],
+      ['Écran partagé', 'Montrer une fenêtre de ce Mac et dessiner dessus.'],
     ]);
   });
 
@@ -109,7 +109,7 @@ describe('wb-launcher-app', () => {
     ]);
     expect(textsOf(launcher)).toEqual([
       ['Wandtafel', 'Schreiben, zeichnen, jede Tafel behalten.'],
-      ['Freigegebener Bildschirm', 'Ein Fenster des Mac zeigen und darauf zeichnen.'],
+      ['Freigegebener Bildschirm', 'Ein Fenster auf diesem Mac zeigen und darauf zeichnen.'],
     ]);
   });
 });

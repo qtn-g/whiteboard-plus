@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { JlSplitView } from '@syware/jlib';
 
 import { i18n } from '../i18n/i18n';
+import { platformWords } from '../i18n/platform-words';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { LAYOUT_RATIO } from '../services/layout/layout.constants';
 import { closePane } from '../services/layout/layout.rules';
@@ -115,7 +116,7 @@ export class WbShell extends Jadis {
       actionLabel: i18n.t('apps.screen.shareAgain'),
       heading: i18n.t('apps.screen.stoppedNotice.heading'),
       onAction: () => void this._refs.dock.share(),
-      text: i18n.t('apps.screen.stoppedNotice.text'),
+      text: i18n.t('apps.screen.stoppedNotice.text', platformWords()),
       tone: 'info',
     });
   }

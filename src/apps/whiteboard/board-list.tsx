@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { JlBadge, JlButton, JlDialog, JlEmpty, JlIcon } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
 import { paintThumbnail } from '../../ink/ink-render';
 import { notifier } from '../../services/notifier/notifier.service';
 import styles from './board-list.css?inline';
@@ -140,7 +141,7 @@ export class WbBoardList extends Jadis {
       cancelLabel: i18n.t('apps.whiteboard.boards.removeCancel'),
       confirmLabel: i18n.t('apps.whiteboard.boards.removeConfirm'),
       heading: i18n.t('apps.whiteboard.boards.removeHeading'),
-      text: i18n.t('apps.whiteboard.boards.removeText'),
+      text: i18n.t('apps.whiteboard.boards.removeText', platformWords()),
       tone: 'danger',
     });
     if (!isConfirmed) {
@@ -153,7 +154,7 @@ export class WbBoardList extends Jadis {
     const { createName, dialog, empty } = this._refs;
     dialog.heading.set(i18n.t('apps.whiteboard.boards.heading'));
     empty.heading.set(i18n.t('apps.whiteboard.boards.emptyHeading'));
-    empty.description.set(i18n.t('apps.whiteboard.boards.emptyText'));
+    empty.description.set(i18n.t('apps.whiteboard.boards.emptyText', platformWords()));
     createName.textContent = i18n.t('apps.whiteboard.boards.create');
     this.drawBoards();
   }

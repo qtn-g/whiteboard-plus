@@ -2,6 +2,7 @@ import { Jadis } from '@jadis/core';
 import { JlButton, JlIcon } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
 import { downloadCanvas, fileStamp } from '../../ink/ink-download';
 import { fitWidth } from '../../ink/ink-geometry';
 import { renderScaledInkImage } from '../../ink/ink-render';
@@ -282,7 +283,10 @@ export class WbPdfApp extends Jadis implements InkHolder {
   private refuse(error: WorksheetImportError): void {
     notifier.notify({
       heading: i18n.t('apps.pdf.refused.heading'),
-      text: i18n.t(REFUSAL_TEXT[error], { limit: WORKSHEET_MAX_BYTES / BYTES_PER_MEGABYTE }),
+      text: i18n.t(REFUSAL_TEXT[error], {
+        ...platformWords(),
+        limit: WORKSHEET_MAX_BYTES / BYTES_PER_MEGABYTE,
+      }),
       tone: 'warn',
     });
   }
@@ -691,7 +695,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
         ? { icon: PDF_CONTROL_ICON.list, label: i18n.t('apps.pdf.list.action'), run: () => void this.leaveWorksheet() }
         : undefined,
       drawsOwnBar: false,
-      status: open ? i18n.t(this._isStorageBroken ? 'apps.pdf.notSaved' : 'apps.pdf.saved') : '',
+      status: open ? i18n.t(this._isStorageBroken ? 'apps.pdf.notSaved' : 'apps.pdf.saved', platformWords()) : '',
       subject:
         open && page !== undefined
           ? i18n.t('apps.pdf.heading', {

@@ -2,6 +2,8 @@ import { Jadis } from '@jadis/core';
 import { JlButton, JlDialog } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
+import { platformWords } from '../../i18n/platform-words';
+import { currentPlatform } from '../../platform/platform';
 import { SHARE_DIALOG_TEXTS } from './share-dialog.constants';
 import styles from './share-dialog.css?inline';
 
@@ -26,7 +28,8 @@ export class WbShareDialog extends Jadis {
     stepAllow: ref('.step-allow'),
     stepOpen: ref('.step-open'),
     stepRestart: ref('.step-restart'),
-    steps: ref<HTMLOListElement>('.steps'),
+    steps: ref('.steps'),
+    stepsIntro: ref('.steps-intro'),
   }));
 
   constructor() {
@@ -37,11 +40,14 @@ export class WbShareDialog extends Jadis {
   templateHtml(): Node {
     return (
       <JlDialog onClose={() => this.forgetRequest()}>
-        <ol class="steps">
-          <li class="step-open" />
-          <li class="step-allow" />
-          <li class="step-restart" />
-        </ol>
+        <div class="steps">
+          <p class="steps-intro" />
+          <ol class="step-list">
+            <li class="step-open" />
+            <li class="step-allow" />
+            <li class="step-restart" />
+          </ol>
+        </div>
         <JlButton slot="actions" class="dismiss" onPress={() => this._refs.dialog.close()} />
         <JlButton slot="actions" class="confirm" variant="primary" onPress={() => this.attempt()} />
       </JlDialog>
@@ -98,11 +104,13 @@ export class WbShareDialog extends Jadis {
     const texts = SHARE_DIALOG_TEXTS[this._view.get()];
     const { confirm, dialog, dismiss, steps } = this._refs;
     dialog.heading.set(i18n.t(texts.heading));
-    dialog.description.set(i18n.t(texts.text));
+    dialog.description.set(i18n.t(texts.text, platformWords()));
     dismiss.label.set(i18n.t(texts.dismiss));
     confirm.hidden = !texts.confirm;
     confirm.label.set(texts.confirm ? i18n.t(texts.confirm) : '');
-    steps.hidden = !texts.hasSteps;
+    // Only macOS asks for its own permission to record the screen: elsewhere the browser's picker is all there is.
+    steps.hidden = !(texts.hasSteps && currentPlatform() === 'mac');
+    this._refs.stepsIntro.textContent = i18n.t('shareDialog.blocked.stepsIntro');
     this._refs.stepOpen.textContent = i18n.t('shareDialog.blocked.stepOpen');
     this._refs.stepAllow.textContent = i18n.t('shareDialog.blocked.stepAllow');
     this._refs.stepRestart.textContent = i18n.t('shareDialog.blocked.stepRestart');
