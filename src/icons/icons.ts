@@ -1,5 +1,6 @@
 import { registerIcons } from '@syware/jlib';
 import {
+  ArchiveRestore,
   ArrowLeftRight,
   Blinds,
   ChevronDown,
@@ -15,6 +16,7 @@ import {
   FileUp,
   Folder,
   FolderOpen,
+  HardDriveDownload,
   Highlighter,
   House,
   Languages,
@@ -44,7 +46,7 @@ import {
   ZoomOut,
 } from 'lucide';
 
-import { LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
+import { LAUNCHER_BACKUP_ICON, LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
 import { PDF_CONTROL_ICON, PDF_ICON } from '../apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
@@ -63,6 +65,10 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [SCREEN_ICON]: ScreenShare,
     [TIMER_ICON]: Timer,
     [WHITEBOARD_ICON]: Pen,
+  },
+  {
+    [LAUNCHER_BACKUP_ICON.restore]: ArchiveRestore,
+    [LAUNCHER_BACKUP_ICON.save]: HardDriveDownload,
   },
   {
     [SHELL_ICON.changeApp]: ChevronDown,
