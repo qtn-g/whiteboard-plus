@@ -129,6 +129,8 @@ describe('wb-launcher-app', () => {
 
 const SAVED_AT = new Date(2026, 11, 17, 14, 30);
 
+const TWO_MINUTES_MS = 120_000;
+
 const boardAt = (id: string, updatedAt: number): Board => ({
   background: 'squares',
   createdAt: 1,
@@ -329,6 +331,8 @@ describe('wb-launcher-app backup', () => {
     const launcher = await renderWithCounts(KEPT_TEXT);
     bandButton(launcher, 'save')?.events.emit('press');
     await vi.waitFor(() => expect(dialogButton(launcher, 'save')?.hidden).toBe(false));
+    // The tap comes a while after the file was made: its name keeps the date its contents give.
+    vi.setSystemTime(SAVED_AT.getTime() + TWO_MINUTES_MS);
 
     dialogButton(launcher, 'save')?.events.emit('press');
 

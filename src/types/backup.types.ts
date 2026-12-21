@@ -107,10 +107,11 @@ export interface BackupRepository {
   restore(plan: RestorePlan): Stored<void>;
 }
 
-/** A backup ready to save: its file, made once, before the tap that saves it. */
+/** A backup ready to save: its file, made once, before the tap that saves it, and the date its contents give. */
 export interface PreparedBackup {
   readonly blob: Blob;
   readonly counts: WorkCounts;
+  readonly savedAt: number;
 }
 
 /** How a save ended: written where the teacher chose, in the downloads, or cancelled in the save window. */

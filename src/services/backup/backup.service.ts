@@ -25,6 +25,7 @@ export const prepareBackup = async ({
     value: {
       blob: createBackupFile({ boards, savedAt: now, worksheets }),
       counts: { boards: boards.length, worksheets: worksheets.length },
+      savedAt: now,
     },
   };
 };

@@ -79,7 +79,10 @@ export class WbBackupDialog extends Jadis {
     }
     const { save } = this._refs;
     save.loading.set(true);
-    const outcome = await saveBackupFile({ blob: view.prepared.blob, name: backupFileName(new Date()) });
+    const outcome = await saveBackupFile({
+      blob: view.prepared.blob,
+      name: backupFileName(new Date(view.prepared.savedAt)),
+    });
     save.loading.set(false);
     if (outcome.kind === 'cancelled') {
       return;
