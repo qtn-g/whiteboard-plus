@@ -174,6 +174,8 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
   browser,
   page,
 }, testInfo) => {
+  // Two browsers, a backup and two restores: on CI's WebKit it runs past the default 30 seconds.
+  test.slow();
   const path = testInfo.outputPath('backup.wbplus');
   await page.goto('/');
   expect(await page.evaluate(() => 'showSaveFilePicker' in window)).toBe(false);
