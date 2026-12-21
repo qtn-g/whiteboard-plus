@@ -300,5 +300,49 @@ describe('ink gestures', () => {
       expect(visibleStrokes(gesture, history.strokes)).toBe(history.strokes);
       expect(finishGesture(gesture, history)).toBe(history);
     });
+
+    it('keeps a change made to the ink during a rub: a stroke undone then does not come back', () => {
+      const rubbed = across({ color: INK_COLORS.red, size: INK_WIDTHS.medium, tool: 'pen' });
+      const drawn = finishGesture(
+        extendGesture(startGesture({ point: [0, 500], scale: 1, settings: PEN, strokes: [rubbed] }), {
+          points: [[100, 500]],
+          strokes: [rubbed],
+        }),
+        createHistory([rubbed]),
+      );
+      const start = startGesture({ point: [200, 0], scale: 1, settings: RUBBER, strokes: drawn.strokes });
+
+      // Cmd-Z on the trackpad while the eraser is down: the stroke drawn last leaves the ink.
+      const now = undo(drawn);
+      const gesture = extendGesture(start, { points: [[200, 200]], strokes: now.strokes });
+      const after = finishGesture(gesture, now);
+
+      expect(visibleStrokes(gesture, now.strokes)).toHaveLength(2);
+      expect(after.strokes).toHaveLength(2);
+      expect(after.strokes.flatMap(({ points }) => points).every(([, y]) => y === 100)).toBe(true);
+      expect(undo(after).strokes).toEqual([rubbed]);
+    });
+
+    it('rubs a stroke that joins the ink during a rub where it then passes, and keeps the rest of it', () => {
+      const first = line(0);
+      const joined = across({ color: INK_COLORS.red, size: INK_WIDTHS.medium, tool: 'pen' });
+      const before = createHistory([first]);
+      const start = startGesture({ point: [300, 300], scale: 1, settings: RUBBER, strokes: before.strokes });
+
+      // A stroke comes back by Cmd-Shift-Z while the eraser is down, then the eraser crosses it.
+      const now = createHistory([first, joined]);
+      const gesture = extendGesture(start, {
+        points: [
+          [200, 300],
+          [200, 0],
+        ],
+        strokes: now.strokes,
+      });
+      const after = finishGesture(gesture, now);
+
+      expect(after.strokes[0]).toBe(first);
+      expect(after.strokes.slice(1)).toHaveLength(2);
+      expect(after.strokes.slice(1).every(({ color }) => color === INK_COLORS.red)).toBe(true);
+    });
   });
 });
