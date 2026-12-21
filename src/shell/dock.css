@@ -437,6 +437,14 @@ jl-button::part(base) {
   }
 }
 
+/*
+ * A button that does nothing yet (undo on a new board) does not answer the mouse: jl-button's own ghost hover would
+ * still draw its box, faded by the disabled opacity, around it.
+ */
+jl-button[disabled]::part(base):hover {
+  background: transparent;
+}
+
 .toggle:active,
 .swatch:active,
 jl-button:not([disabled])::part(base):active {
