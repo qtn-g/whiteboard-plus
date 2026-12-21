@@ -262,6 +262,10 @@ and a photo.
       and the message says "Ouverts à côté, non modifiés : 1".
 - [ ] A backup with the scanned 10 MB worksheet and several others: it saves and restores within a few seconds each,
       the scan as sharp as before.
+- [ ] A large backup: 20 worksheets of nearly 30 MB each. "Sauvegarder" prepares it without the page freezing or
+      reloading, saves it, and it restores on the other Mac with every worksheet and its pages.
+- [ ] Chrome: "Enregistrer le fichier", then pull the USB key out while it writes: the file lands in Downloads, and
+      the message says so.
 - [ ] Refused with a message, nothing added: a PDF, a photo, a backup cut short (a copy with its end removed).
 - [ ] Wi-Fi off: back up and restore as above.
 - [ ] Every step with one tap of a finger at the board, the system's save and open windows included.
