@@ -287,6 +287,11 @@ export default defineTranslations(fr, {
       purple: 'Violett',
       red: 'Rot',
     },
+    erasers: {
+      current: 'Radierer: {name}',
+      part: 'Stellenweise',
+      stroke: 'Ganzer Strich',
+    },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Einfrieren',
     redo: 'Wiederholen',

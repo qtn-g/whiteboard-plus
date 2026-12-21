@@ -171,7 +171,7 @@ fieldset {
   padding: 0 var(--jl-space-1);
 }
 
-/* The colour's and the width's menus: the one chosen, and an arrow that says the others are a tap away. */
+/* The colour's, the width's and the eraser's menus: the one chosen, and an arrow that says the others are a tap away. */
 .toggle.picker-trigger {
   gap: var(--jl-space-1);
   width: auto;
@@ -208,7 +208,7 @@ fieldset {
   background: var(--jl-surface-3);
 }
 
-/* The eraser takes no colour and no width: their menus stay where they are, greyed, the dock still under the finger. */
+/* The eraser takes no colour: its menu stays where it is, greyed, the dock still under the finger. */
 .picker-trigger:disabled {
   opacity: 0.35;
   cursor: not-allowed;
@@ -278,6 +278,66 @@ fieldset {
   transition:
     height var(--jl-slow) var(--wb-ease-spring),
     background-color var(--jl-slow) var(--jl-ease);
+}
+
+/*
+ * The eraser's way, slanted as the width's line is: "Par endroits", a line with a gap in its middle; "Trait entier",
+ * the same line dashed. In the text's colour: the eraser has no colour of its own.
+ */
+.eraser-mark {
+  width: calc(var(--wb-swatch-size) - var(--jl-space-1));
+  height: 5px;
+  border-radius: var(--jl-radius-pill);
+  transform: rotate(-30deg);
+}
+
+.eraser-mark.part {
+  background: linear-gradient(to right, var(--jl-text) 0 36%, transparent 36% 64%, var(--jl-text) 64%);
+}
+
+.eraser-mark.stroke {
+  background: repeating-linear-gradient(to right, var(--jl-text) 0 5px, transparent 5px 8px);
+}
+
+/* The eraser's menu: its two ways, each as big as a finger, its picture and its name under it, read from the board. */
+.eraser-choices {
+  display: flex;
+  gap: var(--jl-space-3);
+}
+
+.eraser {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--jl-space-3);
+  min-width: calc(2 * var(--jl-control-md));
+  min-height: calc(1.5 * var(--jl-control-md));
+  padding: var(--jl-space-3) var(--jl-space-4);
+  border: 0;
+  border-radius: var(--wb-radius-control);
+  background: transparent;
+  color: var(--jl-text);
+  font: inherit;
+  font-size: var(--jl-font-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.eraser .eraser-mark {
+  width: var(--jl-control-md);
+  height: 7px;
+}
+
+.eraser[aria-pressed="true"],
+.eraser[aria-pressed="true"]:hover {
+  background: var(--jl-accent-soft);
+  font-weight: 600;
+}
+
+.eraser:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
 }
 
 /* A toggle with its icon and its name, as the page's: "Fond", "Géométrie", "Rideau". */
@@ -409,7 +469,8 @@ jl-button::part(base) {
  * its tap instead: the button sinks a little under it.
  */
 @media (hover: hover) {
-  .toggle:not(:disabled):hover {
+  .toggle:not(:disabled):hover,
+  .eraser:hover {
     background: var(--jl-surface-3);
   }
 
@@ -447,6 +508,7 @@ jl-button[disabled]::part(base):hover {
 
 .toggle:active,
 .swatch:active,
+.eraser:active,
 jl-button:not([disabled])::part(base):active {
   transform: scale(0.92);
 }

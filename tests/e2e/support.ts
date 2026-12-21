@@ -249,6 +249,59 @@ export const keptBoardCount = (page: Page): Promise<number> =>
       }),
   );
 
+/** What the app's database keeps under a settings key, read straight from IndexedDB. */
+const keptSetting = (page: Page, key: string): Promise<unknown> =>
+  page.evaluate(
+    (settingKey) =>
+      new Promise<unknown>((resolve, reject) => {
+        const opening = indexedDB.open('whiteboard-plus');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const reading = database.transaction('settings').objectStore('settings').get(settingKey);
+          reading.onsuccess = () => {
+            const record: unknown = reading.result;
+            resolve(typeof record === 'object' && record !== null && 'value' in record ? record.value : undefined);
+            database.close();
+          };
+          reading.onerror = () => reject(reading.error);
+        };
+      }),
+    key,
+  );
+
+/** The eraser's way the app keeps with the ink's settings, once written. */
+export const keptEraser = async (page: Page): Promise<unknown> => {
+  const ink = await keptSetting(page, 'ink');
+  return typeof ink === 'object' && ink !== null && 'eraser' in ink ? ink.eraser : undefined;
+};
+
+/** The number of strokes of each board the browser keeps, read from the app's database. */
+export const keptStrokeCounts = (page: Page): Promise<number[]> =>
+  page.evaluate(
+    () =>
+      new Promise<number[]>((resolve, reject) => {
+        const opening = indexedDB.open('whiteboard-plus');
+        opening.onerror = () => reject(opening.error);
+        opening.onsuccess = () => {
+          const database = opening.result;
+          const reading = database.transaction('boards').objectStore('boards').getAll();
+          reading.onsuccess = () => {
+            const boards: unknown[] = reading.result;
+            resolve(
+              boards.map((board) =>
+                typeof board === 'object' && board !== null && 'strokes' in board && Array.isArray(board.strokes)
+                  ? board.strokes.length
+                  : -1,
+              ),
+            );
+            database.close();
+          };
+          reading.onerror = () => reject(reading.error);
+        };
+      }),
+  );
+
 /**
  * This computer as the texts name it in each browser the tests run: Playwright's Chrome says it runs on Windows, its
  * Safari on the Mac, and either may run on Linux elsewhere.

@@ -6,7 +6,15 @@ import { SCREEN_APP_ID } from '../apps/screen/screen.constants';
 import { WbShareDialog } from '../apps/screen/share-dialog';
 import { BOARD_PAPER } from '../apps/whiteboard/whiteboard.constants';
 import { i18n } from '../i18n/i18n';
-import { INK_COLOR_ORDER, INK_COLORS, INK_ICON, INK_TOOL_ORDER, INK_WIDTH_ORDER, INK_ZOOM } from '../ink/ink.constants';
+import {
+  INK_COLOR_ORDER,
+  INK_COLORS,
+  INK_ERASER_ORDER,
+  INK_ICON,
+  INK_TOOL_ORDER,
+  INK_WIDTH_ORDER,
+  INK_ZOOM,
+} from '../ink/ink.constants';
 import { paintPaper } from '../ink/ink-render';
 import { covers } from '../services/cover/cover.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
@@ -32,8 +40,8 @@ import {
 } from './shell.constants';
 
 import type { BoardBackground } from '../shared.constants';
-import type { DockButtonOptions, DockContextText } from '../types/dock.types';
-import type { InkColor, InkSettings, InkTool, InkWidth } from '../types/ink.types';
+import type { DockButtonOptions, DockContextText, DockPicker } from '../types/dock.types';
+import type { InkColor, InkEraser, InkSettings, InkTool, InkWidth } from '../types/ink.types';
 import type { LayoutChange } from '../types/ink-guard.types';
 import type { InkDockView, InkPageState, InkTargetState } from '../types/ink-target.types';
 import type { LayoutState } from '../types/layout.types';
@@ -44,12 +52,12 @@ import type { LayoutState } from '../types/layout.types';
  * colour, width, undo, redo, clear, the whiteboard's zoom, background and set square, and freeze and save over a
  * picture. Then, on white, what acts on the focused pane and the board: the cover over a pane, sharing the screen, the
  * split, and the way home to the apps. The colour and the width are menus that show the one chosen. It shows only
- * what applies now: the colour and the width greyed for the eraser, no ink zone without ink, swap and full screen once split, "share"
- * while nothing is shared; the share's own actions are in its window. Drawing on the shared screen, its layout
- * buttons show their icon alone.
+ * what applies now: the colour greyed for the eraser, and the eraser's way in the width's place, no ink zone without
+ * ink, swap and full screen once split, "share" while nothing is shared; the share's own actions are in its window.
+ * Drawing on the shared screen, its layout buttons show their icon alone.
  *
- * The tool, colour, width, background, set square and cover are native toggle buttons: jl-button says nothing of being
- * pressed, and these must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
+ * The tool, colour, width, eraser's way, background, set square and cover are native toggle buttons: jl-button says
+ * nothing of being pressed, and these must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
  */
 export class WbDock extends Jadis {
   static readonly selector = 'wb-dock';
@@ -69,6 +77,9 @@ export class WbDock extends Jadis {
   private readonly _swatches = new Map<InkColor, HTMLButtonElement>();
 
   private readonly _widths = new Map<InkWidth, HTMLButtonElement>();
+
+  /** The eraser's ways in its menu, each with its picture and its name. */
+  private readonly _erasers = new Map<InkEraser, HTMLButtonElement>();
 
   /** The backgrounds in their menu, each with its picture. */
   private readonly _backgrounds = new Map<BoardBackground, HTMLButtonElement>();
@@ -90,6 +101,10 @@ export class WbDock extends Jadis {
     coverGroup: ref<HTMLDivElement>('.cover-group'),
     coverName: ref<HTMLSpanElement>('.cover .name'),
     dock: ref<HTMLDivElement>('.dock'),
+    eraserChoices: ref<HTMLFieldSetElement>('.eraser-choices'),
+    eraserMark: ref<HTMLSpanElement>('.eraser-trigger .eraser-mark'),
+    eraserPicker: ref<JlPopover>('.eraser-picker'),
+    eraserTrigger: ref<HTMLButtonElement>('.eraser-trigger'),
     frame: ref<HTMLDivElement>('.frame'),
     freeze: ref<JlButton>('.freeze'),
     freezeIcon: ref<JlIcon>('.freeze jl-icon'),
@@ -128,6 +143,7 @@ export class WbDock extends Jadis {
     const tools = INK_TOOL_ORDER.map((tool) => this.createTool(tool));
     const swatches = INK_COLOR_ORDER.map((color) => this.createSwatch(color));
     const widths = INK_WIDTH_ORDER.map((width) => this.createWidth(width));
+    const erasers = INK_ERASER_ORDER.map((eraser) => this.createEraser(eraser));
     const backgrounds = BOARD_BACKGROUNDS.map((background) => this.createBackground(background));
     return (
       // The dialog beside the dock, not in it: its buttons are not the dock's.
@@ -161,6 +177,16 @@ export class WbDock extends Jadis {
                     <JlIcon name={INK_ICON.openPicker} size={DOCK_CHEVRON_SIZE} />
                   </button>
                   <fieldset class="width-choices">{widths}</fieldset>
+                </JlPopover>
+                {/* The eraser's menu, in the width's place while the eraser is chosen: it takes no width. */}
+                <JlPopover class="picker eraser-picker" placement="top-start">
+                  <button slot="trigger" class="toggle picker-trigger eraser-trigger" type="button">
+                    <span class="line-box">
+                      <span class="eraser-mark" />
+                    </span>
+                    <JlIcon name={INK_ICON.openPicker} size={DOCK_CHEVRON_SIZE} />
+                  </button>
+                  <fieldset class="eraser-choices">{erasers}</fieldset>
                 </JlPopover>
               </div>
               <span class="separator" aria-hidden="true" />
@@ -287,12 +313,14 @@ export class WbDock extends Jadis {
 
   /**
    * The dock's buttons that take the focus, in order: not those hidden or left out, nor those that can do nothing,
-   * nor those in the colour's and the width's menus, which take the focus when they open.
+   * nor those in the colour's, the width's and the eraser's menus, which take the focus when they open.
    */
   private focusableControls(): HTMLElement[] {
     return [...this._refs.dock.querySelectorAll<HTMLElement>('button, jl-button')].filter(
       (control) =>
-        control.closest('[hidden], .palette, .width-choices') === null && isShown(control) && !isDisabled(control),
+        control.closest('[hidden], .palette, .width-choices, .eraser-choices') === null &&
+        isShown(control) &&
+        !isDisabled(control),
     );
   }
 
@@ -336,6 +364,22 @@ export class WbDock extends Jadis {
     return button;
   }
 
+  /** An eraser's way is its picture, a line broken in its middle or dashed, as big as a finger, and its name under it. */
+  private createEraser(eraser: InkEraser): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button
+        class="toggle eraser"
+        type="button"
+        onclick={() => this.chooseFrom({ change: { eraser }, picker: 'eraser' })}
+      >
+        <span class={`eraser-mark ${eraser}`} />
+        <span class="name" />
+      </button>
+    );
+    this._erasers.set(eraser, button);
+    return button;
+  }
+
   /** A background is its picture, as big as a finger, and its name under it. */
   private createBackground(background: BoardBackground): HTMLButtonElement {
     const button: HTMLButtonElement = (
@@ -372,16 +416,15 @@ export class WbDock extends Jadis {
     inkTargets.choose(change);
   }
 
-  /** A colour or a width chosen in its menu: the menu closes, its button shows the choice. */
-  private chooseFrom({
-    change,
-    picker,
-  }: {
-    readonly change: Partial<InkSettings>;
-    readonly picker: 'color' | 'width';
-  }): void {
+  /** A colour, a width or an eraser's way chosen in its menu: the menu closes, its button shows the choice. */
+  private chooseFrom({ change, picker }: { readonly change: Partial<InkSettings>; readonly picker: DockPicker }): void {
     this.choose(change);
-    (picker === 'color' ? this._refs.colorPicker : this._refs.widthPicker).hide();
+    this.pickers()[picker].hide();
+  }
+
+  private pickers(): Readonly<Record<DockPicker, JlPopover>> {
+    const { colorPicker, eraserPicker, widthPicker } = this._refs;
+    return { color: colorPicker, eraser: eraserPicker, width: widthPicker };
   }
 
   /** One tap chooses a background, and closes its menu. */
@@ -485,7 +528,7 @@ export class WbDock extends Jadis {
   }
 
   private drawInk({ settings: chosen, target }: InkDockView): void {
-    const { colorTrigger, dock, inkControls, inkZone, widthTrigger } = this._refs;
+    const { colorTrigger, dock, eraserPicker, inkControls, inkZone, widthPicker } = this._refs;
     const isOnScreen = target !== undefined && target.frame !== 'none';
     dock.classList.toggle('on-screen', isOnScreen);
     // A whiteboard's page: its background and set square take the room the shared screen's freeze takes.
@@ -495,12 +538,15 @@ export class WbDock extends Jadis {
     this._refs.tools.style.setProperty('--tool-index', String(INK_TOOL_ORDER.indexOf(chosen.tool)));
     markPressed(this._swatches, chosen.color);
     markPressed(this._widths, chosen.width);
+    markPressed(this._erasers, chosen.eraser);
     dock.style.setProperty('--ink', INK_COLORS[chosen.color]);
     this.drawPickers(chosen);
-    // The eraser takes no colour and no width: their menus stay in their place, greyed, so that the buttons after
-    // them do not move under the finger that goes back to the pen.
-    colorTrigger.disabled = chosen.tool === 'eraser';
-    widthTrigger.disabled = chosen.tool === 'eraser';
+    // The eraser takes no colour: its menu stays in its place, greyed, so that the buttons after it do not move under
+    // the finger that goes back to the pen. It takes no width either: its own menu takes the width's place.
+    const isEraser = chosen.tool === 'eraser';
+    colorTrigger.disabled = isEraser;
+    widthPicker.hidden = isEraser;
+    eraserPicker.hidden = !isEraser;
     // No ink at all, the launcher alone: nothing to draw with.
     inkZone.hidden = !target;
     inkControls.hidden = !target;
@@ -544,9 +590,9 @@ export class WbDock extends Jadis {
     contextChip.title = side ? i18n.t('dock.inkIn', { name, side: i18n.t(`dock.side.${side}`) }) : name;
   }
 
-  /** The colour's and the width's menus show the one chosen. */
+  /** The colour's, the width's and the eraser's menus show the one chosen. */
   private drawPickers(chosen: InkSettings): void {
-    const { colorTrigger, widthTrigger } = this._refs;
+    const { colorTrigger, eraserMark, eraserTrigger, widthTrigger } = this._refs;
     colorTrigger.style.setProperty('--swatch', INK_COLORS[chosen.color]);
     colorTrigger.setAttribute(
       'aria-label',
@@ -557,6 +603,12 @@ export class WbDock extends Jadis {
       'aria-label',
       i18n.t('ink.widths.current', { name: i18n.t(`ink.widths.${chosen.width}`) }),
     );
+    INK_ERASER_ORDER.forEach((eraser) => {
+      eraserMark.classList.toggle(eraser, eraser === chosen.eraser);
+    });
+    const eraserName = i18n.t('ink.erasers.current', { name: i18n.t(`ink.erasers.${chosen.eraser}`) });
+    eraserTrigger.setAttribute('aria-label', eraserName);
+    eraserTrigger.title = eraserName;
   }
 
   /** The background's menu, for ink that says it has a page, the whiteboard's: the one chosen is ringed. */
@@ -603,6 +655,19 @@ export class WbDock extends Jadis {
     nameIconButton(this._refs.freeze, i18n.t(frozen ? 'ink.unfreeze' : 'ink.freeze'));
   }
 
+  /** The eraser's menu, headed by the eraser's own name, each way named under its picture. */
+  private writeEraserTexts(): void {
+    const name = i18n.t('ink.tools.eraser');
+    this._refs.eraserPicker.heading.set(name);
+    this._refs.eraserChoices.setAttribute('aria-label', name);
+    this._erasers.forEach((button, eraser) => {
+      const text = button.querySelector('.name');
+      if (text) {
+        text.textContent = i18n.t(`ink.erasers.${eraser}`);
+      }
+    });
+  }
+
   private writeBackgroundTexts(): void {
     const { backgroundChoices, backgroundName, backgroundPicker, backgroundTrigger } = this._refs;
     const name = i18n.t('dock.background');
@@ -632,6 +697,7 @@ export class WbDock extends Jadis {
     palette.setAttribute('aria-label', i18n.t('ink.colors.label'));
     widthPicker.heading.set(i18n.t('ink.widths.label'));
     widthChoices.setAttribute('aria-label', i18n.t('ink.widths.label'));
+    this.writeEraserTexts();
     this.writeBackgroundTexts();
     this.drawPickers(this._ink.get().settings);
     this._tools.forEach((button, tool) => {

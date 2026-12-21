@@ -81,8 +81,25 @@ macOS reports the board's touch as one mouse pointer.
 - [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
 - [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
       tap outside a menu, or Escape, closes it.
-- [ ] The eraser greys the colour's and the width's menus, in their place: nothing else in the dock moves. The pen
-      gives them back.
+- [ ] The eraser greys the colour's menu, in its place; the width's place shows the eraser's menu, "Gomme : Par
+      endroits", with a line broken in its middle ⌃: nothing else in the dock moves. The pen gives back the width's
+      menu, with the pen's width.
+- [ ] Write "maison" in one stroke with the pen, medium. The eraser, then rub over the "n" only: the "n" goes under the
+      finger as it moves, "maiso" stays, sharp, its ends round, nothing else of it moving. "Annuler": the whole word is
+      back; "Rétablir": the "n" goes again.
+- [ ] Rub quickly back and forth across a page of writing, on the board: the ink goes all along the finger's path, with
+      no dots left between, and with no lag behind the finger.
+- [ ] Rub the end of a long line: it is shorter. Rub across a thick highlighter stroke over writing: a clean band goes,
+      the rest stays see-through, the writing under it untouched.
+- [ ] Rub out the dot of an "i" and a full stop: they go whole, no crumb left.
+- [ ] Zoomed to 200 % then to 50 %: the eraser rubs a band as wide as a finger on the screen.
+- [ ] The eraser's menu: "Gomme" with two choices, each as big as a finger with its picture and its name, "Par
+      endroits" pressed. "Trait entier": the menu closes, the button shows a dashed line. Touch a word once: the whole
+      stroke goes at once. Reload: the eraser still says "Trait entier". Choose "Par endroits" again.
+- [ ] At 1920 pixels, the whiteboard's dock with the eraser chosen stays on one row; in German, "Radierer:
+      Stellenweise", "Ganzer Strich".
+- [ ] Rub a word in half, then "Tableaux": the board's picture shows the half left. Back it up, restore it on another
+      browser: the half is there.
 - [ ] A second finger on the board draws nothing: the stroke under way goes, and the two fingers move the view.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
 - [ ] Draw, then let go outside the window, or press Cmd-Tab mid-stroke: the stroke ends; the next tap draws normally.
@@ -151,6 +168,8 @@ The set square, on the whiteboard only:
 - [ ] Drag the divider to 30 % then 70 %: the ink stays on the word.
 - [ ] Move the shared window between the MacBook's screen and the board: the ink stays on the word.
 - [ ] "Figer", then scroll the document: the frozen slide stays under the ink. "Reprendre": the live screen again.
+- [ ] Over the live and the frozen slide, rub out part of a circle: the circle is cut, the slide under it untouched;
+      "Enregistrer" shows the slide where the ink was.
 - [ ] "Enregistrer": a PNG of the slide and the ink lands in Downloads, named `Whiteboard+ <date> <time>.png`.
       In Safari too.
 - [ ] "Terminer" then "Dessiner": the ink is still there.
@@ -181,6 +200,7 @@ The set square, on the whiteboard only:
 - [ ] Reload, then "Allumer la caméra": the camera last chosen with "Autre caméra" shows.
 - [ ] Circle a word with the pen, highlight a line: the ink stays on the words when the divider moves and when the
       window moves to the MacBook's screen and back.
+- [ ] Rub out part of a circle over the camera's picture: the circle is cut, the sheet under it untouched.
 - [ ] "Figer", take the book away: the class still sees it, the ink on it; write more. "Reprendre": the desk again,
       the ink there. "Enregistrer": a PNG of the picture and the ink lands in Downloads, named
       `Whiteboard+ <date> <time>.png`.
@@ -268,9 +288,9 @@ and a photo.
       Wi-Fi off.
 - [ ] The large ‹ and › on the page's edges, one tap each, turn the pages quickly; ‹ is greyed on the first page and
       › on the last. Each page opens as wide as the pane, from its top. The next page shows at once (drawn ahead).
-- [ ] Writing on it at the board: pen, highlighter over the printed words (they show through), eraser, colours,
-      widths, undo, redo and "Tout effacer" work on the page shown only. Write on page 2, go to page 3 and back: the
-      ink is on page 2 alone, on the same words.
+- [ ] Writing on it at the board: pen, highlighter over the printed words (they show through), eraser (rubbing out
+      part of a word leaves the printed text under it whole), colours, widths, undo, redo and "Tout effacer" work on
+      the page shown only. Write on page 2, go to page 3 and back: the ink is on page 2 alone, on the same words.
 - [ ] The ink stays on the words: split the screen, drag the divider to 30 % then 70 %, zoom in and out, move the
       window to the MacBook's screen and back. Two fingers slide the page down to its last lines.
 - [ ] "Enregistrer" in the dock on a worksheet: the dialog "Enregistrer « … »" opens, readable from the back of the

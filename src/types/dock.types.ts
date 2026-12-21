@@ -37,3 +37,6 @@ export interface DockFocus {
 export interface DockFocusMove extends DockFocus {
   readonly key: string;
 }
+
+/** The dock's menus of the ink's settings, each closed once one is chosen in it. */
+export type DockPicker = 'color' | 'width' | 'eraser';
