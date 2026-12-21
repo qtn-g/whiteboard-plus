@@ -2,6 +2,7 @@ import { BOARD_CENTIMETRE } from '../shared.constants';
 
 import type {
   InkColor,
+  InkEraser,
   InkPaper,
   InkSettings,
   InkSize,
@@ -28,6 +29,9 @@ export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'gr
 export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser'];
 
 export const INK_WIDTH_ORDER: readonly InkWidth[] = ['thin', 'medium', 'thick'];
+
+/** The eraser's ways, in its menu: "Par endroits", as a real board's sponge, first. */
+export const INK_ERASER_ORDER: readonly InkEraser[] = ['part', 'stroke'];
 
 /** A pen's diameter, in CSS pixels. */
 export const INK_WIDTHS: Record<InkWidth, number> = {
@@ -75,6 +79,7 @@ export const INK_ZOOM_STEP_TOLERANCE = 0.02;
 
 export const DEFAULT_INK_SETTINGS: InkSettings = {
   color: 'black',
+  eraser: 'part',
   tool: 'pen',
   width: 'medium',
 };

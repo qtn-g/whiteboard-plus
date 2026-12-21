@@ -5,6 +5,8 @@ import {
   drawStroke,
   fakeScreenCapture,
   keptBoardCount,
+  keptEraser,
+  keptStrokeCounts,
   SAVED_TEXT,
   SHARE_STOPPED_TEXT,
   screenCaptureMissing,
@@ -223,6 +225,86 @@ test('keeps a whiteboard drawing across a reload', async ({ page }) => {
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
   await page.getByRole('button', { name: 'Tableaux' }).click();
   await expect(page.locator('wb-board-list .board')).toHaveCount(1);
+});
+
+test('rubs out the middle of a stroke, kept in two across a reload, and saved so as a PNG', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Blanc' }).click();
+  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
+  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const strokeY = 220;
+  await drawStroke(page, [
+    [board.x + 150, board.y + strokeY],
+    [board.x + 300, board.y + strokeY],
+    [board.x + 450, board.y + strokeY],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  const rubRequests = recordRequests(page);
+
+  // "Par endroits", the eraser's own way: a rub down across the middle cuts the stroke in two.
+  await dock.getByRole('button', { exact: true, name: 'Gomme' }).click();
+  await expect(dock.getByRole('button', { name: 'Gomme : Par endroits' })).toBeVisible();
+  await drawStroke(page, [
+    [board.x + 300, board.y + strokeY - 70],
+    [board.x + 300, board.y + strokeY + 70],
+  ]);
+
+  await expect.poll(() => strokeCounts(page)).toEqual([2]);
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([2]);
+  expect(rubRequests).toEqual([]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(() => strokeCounts(page)).toEqual([2]);
+  const requests = recordRequests(page);
+  const download = page.waitForEvent('download');
+  await dock.getByRole('button', { name: 'Enregistrer' }).click();
+  const picture = await readPicture(page, {
+    at: [
+      [200 * PICTURE_SCALE, strokeY * PICTURE_SCALE],
+      [300 * PICTURE_SCALE, strokeY * PICTURE_SCALE],
+      [400 * PICTURE_SCALE, strokeY * PICTURE_SCALE],
+    ],
+    download: await download,
+  });
+  const [left, rubbed, right] = picture.pixels;
+  expectPixel(left, RED);
+  expectPixel(rubbed, PAPER);
+  expectPixel(right, RED);
+  expect(requests).toEqual([]);
+});
+
+test('removes a whole stroke with one touch of "Trait entier", the way kept across a reload', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await drawStroke(page, [
+    [300, 300],
+    [500, 260],
+    [700, 340],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+
+  await dock.getByRole('button', { exact: true, name: 'Gomme' }).click();
+  await dock.getByRole('button', { name: 'Gomme : Par endroits' }).click();
+  await page.locator('wb-dock .eraser-choices').getByRole('button', { name: 'Trait entier' }).click();
+  await expect(page.locator('wb-dock .eraser-choices')).toBeHidden();
+  await drawStroke(page, [
+    [700, 340],
+    [710, 345],
+  ]);
+
+  await expect.poll(() => strokeCounts(page)).toEqual([0]);
+  await expect.poll(() => keptEraser(page)).toBe('stroke');
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
 });
 
 test('gives the board a background, kept across a reload, a set square, and a cover', async ({ page }) => {

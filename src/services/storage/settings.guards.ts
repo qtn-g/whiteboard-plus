@@ -1,5 +1,11 @@
 import { MS_PER_MINUTE, TIMER_MINUTES, TIMER_MODES } from '../../apps/timer/timer.constants';
-import { DEFAULT_INK_SETTINGS, INK_COLOR_ORDER, INK_TOOL_ORDER, INK_WIDTH_ORDER } from '../../ink/ink.constants';
+import {
+  DEFAULT_INK_SETTINGS,
+  INK_COLOR_ORDER,
+  INK_ERASER_ORDER,
+  INK_TOOL_ORDER,
+  INK_WIDTH_ORDER,
+} from '../../ink/ink.constants';
 import { LAYOUT_RATIO } from '../layout/layout.constants';
 
 import type { InkSettings } from '../../types/ink.types';
@@ -42,7 +48,8 @@ export const isInkSettings = (value: unknown): value is InkSettings =>
   isRecord(value) &&
   isOneOf(INK_TOOL_ORDER, value.tool) &&
   isOneOf(INK_COLOR_ORDER, value.color) &&
-  isOneOf(INK_WIDTH_ORDER, value.width);
+  isOneOf(INK_WIDTH_ORDER, value.width) &&
+  isOneOf(INK_ERASER_ORDER, value.eraser);
 
 /**
  * The ink settings as the app offers them now: a colour it no longer has (yellow and white went with the dock) gives
@@ -53,6 +60,18 @@ export const withKnownInkColor = (value: unknown): unknown => {
     return value;
   }
   return { ...value, color: DEFAULT_INK_SETTINGS.color };
+};
+
+/**
+ * The ink settings with an eraser's way the app has: kept by a version before the eraser had one, or with one it no
+ * longer has, the eraser rubs "Par endroits", as a real board's sponge, the tool, colour and width kept. Anything else
+ * is left for the guard to refuse.
+ */
+export const withKnownEraser = (value: unknown): unknown => {
+  if (!isRecord(value) || isOneOf(INK_ERASER_ORDER, value.eraser)) {
+    return value;
+  }
+  return { ...value, eraser: DEFAULT_INK_SETTINGS.eraser };
 };
 
 const isBoardOfPane = (value: unknown): value is Settings['boardOfPane'] =>

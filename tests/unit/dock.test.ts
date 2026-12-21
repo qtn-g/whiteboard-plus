@@ -325,7 +325,7 @@ describe('wb-dock', () => {
 
     toggleNamed(dock, 'Rouge')?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'red', tool: 'pen', width: 'medium' });
+    expect(ink.chosen.at(-1)).toEqual({ color: 'red', eraser: 'part', tool: 'pen', width: 'medium' });
     expect(toggleNamed(dock, 'Rouge')?.getAttribute('aria-pressed')).toBe('true');
     expect(toggleNamed(dock, 'Noir')?.getAttribute('aria-pressed')).toBe('false');
   });
@@ -345,7 +345,7 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Vert')?.click();
     toggleNamed(dock, 'Épais')?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'green', tool: 'pen', width: 'thick' });
+    expect(ink.chosen.at(-1)).toEqual({ color: 'green', eraser: 'part', tool: 'pen', width: 'thick' });
     expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Vert');
     expect(find(dock, '.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
     expect([hideColors, hideWidths].map((hide) => hide.mock.calls.length)).toEqual([1, 1]);
@@ -373,28 +373,75 @@ describe('wb-dock', () => {
     expect(thickness('.width-trigger')).toBe(`${DOCK_WIDTH_LINE.thick}px`);
   });
 
-  it('greys the colour and the width for the eraser, in their place, and gives them back with the pen', async () => {
+  it("greys the colour for the eraser, in its place, its menu in the width's; the pen gives back the width", async () => {
     inkTargets.attach(fakeInk().target, { signal: attachment.signal });
     const dock = await renderDock();
-    const pickers = (): unknown[] =>
-      ['.colors', '.widths'].map((selector) => [
-        find<HTMLElement>(dock, selector)?.hidden,
-        find<HTMLButtonElement>(dock, `${selector} .picker-trigger`)?.disabled,
-      ]);
+    const shown = (): unknown[] =>
+      ['.colors', '.width-picker', '.eraser-picker'].map((selector) => find<HTMLElement>(dock, selector)?.hidden);
+    const trigger = (selector: string): HTMLButtonElement | null | undefined => find<HTMLButtonElement>(dock, selector);
+    toggleNamed(dock, 'Épais')?.click();
 
     toggleNamed(dock, 'Gomme')?.click();
 
     expect(toggleNamed(dock, 'Gomme')?.getAttribute('aria-pressed')).toBe('true');
-    expect(pickers()).toEqual([
-      [false, true],
-      [false, true],
-    ]);
+    expect(shown()).toEqual([false, true, false]);
+    expect(trigger('.color-trigger')?.disabled).toBe(true);
+    expect(trigger('.eraser-trigger')?.disabled).toBe(false);
+    expect(trigger('.eraser-trigger')?.getAttribute('aria-label')).toBe('Gomme : Par endroits');
+    expect(trigger('.eraser-trigger')?.title).toBe('Gomme : Par endroits');
 
     toggleNamed(dock, 'Stylo')?.click();
-    expect(pickers()).toEqual([
-      [false, false],
-      [false, false],
+    expect(shown()).toEqual([false, false, true]);
+    expect(trigger('.color-trigger')?.disabled).toBe(false);
+    expect(trigger('.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
+  });
+
+  it('offers the eraser\'s two ways in its menu, headed "Gomme", and chooses one with one tap', async () => {
+    const ink = fakeInk();
+    inkTargets.attach(ink.target, { signal: attachment.signal });
+    const dock = await renderDock();
+    const menu = find<JlPopover>(dock, '.eraser-picker');
+    const hide = vi.spyOn(menu ?? new JlPopover(), 'hide');
+    const choices = (): HTMLButtonElement[] => [
+      ...(dock.shadowRoot?.querySelectorAll<HTMLButtonElement>('.eraser-choices button') ?? []),
+    ];
+    toggleNamed(dock, 'Épais')?.click();
+    toggleNamed(dock, 'Gomme')?.click();
+    expect(menu?.heading.get()).toBe('Gomme');
+    expect(find(dock, '.eraser-choices')?.getAttribute('aria-label')).toBe('Gomme');
+    expect(
+      choices().map((choice) => [
+        choice.querySelector('.name')?.textContent,
+        choice.getAttribute('aria-pressed'),
+        choice.querySelector('.eraser-mark') !== null,
+      ]),
+    ).toEqual([
+      ['Par endroits', 'true', true],
+      ['Trait entier', 'false', true],
     ]);
+
+    choices()[1]?.click();
+
+    expect(ink.chosen.at(-1)).toEqual({ color: 'black', eraser: 'stroke', tool: 'eraser', width: 'thick' });
+    expect(choices().map((choice) => choice.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(hide).toHaveBeenCalledOnce();
+    expect(find(dock, '.eraser-trigger')?.getAttribute('aria-label')).toBe('Gomme : Trait entier');
+    toggleNamed(dock, 'Stylo')?.click();
+    expect(find(dock, '.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
+  });
+
+  it("names the eraser's ways in German", async () => {
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    const dock = await renderDock();
+    toggleNamed(dock, 'Gomme')?.click();
+
+    await i18n.setLocale('de');
+
+    expect(find(dock, '.eraser-trigger')?.getAttribute('aria-label')).toBe('Radierer: Stellenweise');
+    expect(find<JlPopover>(dock, '.eraser-picker')?.heading.get()).toBe('Radierer');
+    expect(
+      [...(dock.shadowRoot?.querySelectorAll('.eraser-choices .name') ?? [])].map((name) => name.textContent),
+    ).toEqual(['Stellenweise', 'Ganzer Strich']);
   });
 
   it('moves the focus along its buttons with the arrows, past those hidden or that can do nothing now', async () => {
@@ -408,11 +455,15 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Gomme')?.click();
     toggleNamed(dock, 'Gomme')?.focus();
 
-    // The eraser greys the colour and the width; nothing is drawn, so undo, redo and clear can do nothing.
+    // The eraser greys the colour and shows its own menu in the width's place; nothing is drawn, so undo, redo and
+    // clear can do nothing.
+    key('ArrowRight');
+    expect(focused()).toBe(find(dock, '.eraser-trigger'));
     key('ArrowRight');
     expect(focused()).toBe(find(dock, '.cover'));
     key('ArrowRight');
     expect(focused()).toBe(buttonOf(dock, '.share'));
+    key('ArrowLeft');
     key('ArrowLeft');
     key('ArrowLeft');
     expect(focused()).toBe(toggleNamed(dock, 'Gomme'));

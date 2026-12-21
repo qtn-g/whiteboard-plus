@@ -276,6 +276,11 @@ export default defineTranslations({
       purple: 'Violet',
       red: 'Rouge',
     },
+    erasers: {
+      current: 'Gomme : {name}',
+      part: 'Par endroits',
+      stroke: 'Trait entier',
+    },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Figer',
     redo: 'Rétablir',

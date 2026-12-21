@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   composeViewports,
+  cutStroke,
   fitContain,
   IDENTITY_VIEWPORT,
   moveView,
@@ -52,24 +53,134 @@ describe('toInk', () => {
 
 describe('strokeHits', () => {
   it('touches a stroke within the eraser’s radius and half the stroke’s size', () => {
-    expect(strokeHits(line, { point: [50, 12], radius: 8 })).toBe(true);
-    expect(strokeHits(line, { point: [50, 14], radius: 8 })).toBe(false);
+    expect(strokeHits(line, { points: [[50, 12]], radius: 8 })).toBe(true);
+    expect(strokeHits(line, { points: [[50, 14]], radius: 8 })).toBe(false);
   });
 
   it('measures to the segment, not only to its points', () => {
-    expect(strokeHits(line, { point: [50, 0], radius: 1 })).toBe(true);
+    expect(strokeHits(line, { points: [[50, 0]], radius: 1 })).toBe(true);
   });
 
   it('touches past a segment’s end only within reach of it', () => {
-    expect(strokeHits(line, { point: [108, 0], radius: 4 })).toBe(true);
-    expect(strokeHits(line, { point: [110, 0], radius: 4 })).toBe(false);
+    expect(strokeHits(line, { points: [[108, 0]], radius: 4 })).toBe(true);
+    expect(strokeHits(line, { points: [[110, 0]], radius: 4 })).toBe(false);
   });
 
   it('touches a dot, a stroke of one point', () => {
     const dot: Stroke = { ...line, points: [[10, 10]] };
 
-    expect(strokeHits(dot, { point: [16, 10], radius: 2 })).toBe(true);
-    expect(strokeHits(dot, { point: [20, 10], radius: 2 })).toBe(false);
+    expect(strokeHits(dot, { points: [[16, 10]], radius: 2 })).toBe(true);
+    expect(strokeHits(dot, { points: [[20, 10]], radius: 2 })).toBe(false);
+  });
+
+  it('touches all along the eraser’s path: from above a stroke to below it in one step', () => {
+    const path = {
+      points: [
+        [50, -100],
+        [50, 100],
+      ] as const,
+      radius: 4,
+    };
+
+    expect(strokeHits(line, path)).toBe(true);
+    expect(strokeHits({ ...line, points: [[50, 0]] }, path)).toBe(true);
+    expect(strokeHits(line, { ...path, points: [path.points[0], [200, -100]] })).toBe(false);
+  });
+});
+
+describe('cutStroke', () => {
+  /** How far a cut may stray from the eraser's edge: half a CSS pixel. */
+  const CUT_TOLERANCE = 0.5;
+
+  const long: Stroke = {
+    color: '#dc2626',
+    points: [
+      [0, 0],
+      [400, 0],
+    ],
+    size: 6,
+    tool: 'pen',
+  };
+
+  it('keeps a stroke it does not touch, the same stroke', () => {
+    const [kept, ...rest] = cutStroke(long, { points: [[200, 100]], radius: 16 });
+
+    expect(kept).toBe(long);
+    expect(rest).toEqual([]);
+  });
+
+  it('cuts on the eraser’s edge, across the whole width of the line, between two points far apart', () => {
+    const reach = 16 + long.size / 2;
+
+    const pieces = cutStroke(long, { points: [[200, 0]], radius: 16 });
+
+    expect(pieces.map((piece) => [piece.color, piece.size, piece.tool])).toEqual([
+      [long.color, long.size, long.tool],
+      [long.color, long.size, long.tool],
+    ]);
+    const [left, right] = pieces;
+    expect(left?.points[0]).toEqual([0, 0]);
+    expect(Math.abs((left?.points.at(-1)?.[0] ?? 0) - (200 - reach))).toBeLessThanOrEqual(CUT_TOLERANCE);
+    expect(Math.abs((right?.points[0]?.[0] ?? 0) - (200 + reach))).toBeLessThanOrEqual(CUT_TOLERANCE);
+    expect(right?.points.at(-1)).toEqual([400, 0]);
+  });
+
+  it('cuts a stroke the eraser crossed in one step, though neither point it reported is within reach', () => {
+    const pieces = cutStroke(long, {
+      points: [
+        [200, -100],
+        [200, 100],
+      ],
+      radius: 16,
+    });
+
+    expect(pieces).toHaveLength(2);
+  });
+
+  it('keeps every point beyond the eraser’s reach, in its order', () => {
+    const wavy: Stroke = {
+      ...long,
+      points: [
+        [0, 0],
+        [50, 10],
+        [100, 0],
+        [150, 10],
+        [200, 0],
+      ],
+    };
+
+    const pieces = cutStroke(wavy, { points: [[100, 0]], radius: 16 });
+
+    expect(pieces.flatMap((piece) => piece.points).filter((point) => wavy.points.includes(point))).toEqual([
+      [0, 0],
+      [50, 10],
+      [150, 10],
+      [200, 0],
+    ]);
+  });
+
+  it('shortens a stroke rubbed at its end, and leaves nothing of one rubbed all over', () => {
+    const [shorter, ...rest] = cutStroke(long, { points: [[400, 0]], radius: 16 });
+    expect(rest).toEqual([]);
+    expect(shorter?.points[0]).toEqual([0, 0]);
+    expect(shorter?.points.at(-1)?.[0]).toBeCloseTo(400 - 16 - long.size / 2);
+
+    expect(
+      cutStroke(long, {
+        points: [
+          [0, 0],
+          [400, 0],
+        ],
+        radius: 16,
+      }),
+    ).toEqual([]);
+  });
+
+  it('takes a dot whole', () => {
+    const dot: Stroke = { ...long, points: [[10, 10]] };
+
+    expect(cutStroke(dot, { points: [[20, 10]], radius: 16 })).toEqual([]);
+    expect(cutStroke(dot, { points: [[40, 10]], radius: 16 })).toEqual([dot]);
   });
 });
 

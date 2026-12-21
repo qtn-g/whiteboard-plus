@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { i18n } from '../../src/i18n/i18n';
+import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
+import { extendGesture, finishGesture, startGesture } from '../../src/ink/ink-gesture';
+import { createHistory } from '../../src/ink/ink-history';
 import { BACKUP_FILE_MARK, BACKUP_FORMAT_VERSION } from '../../src/services/backup/backup.constants';
 import { backupFileName, createBackupFile, readBackupFile } from '../../src/services/backup/backup-file';
 import { WORKSHEET_MAX_BYTES } from '../../src/services/storage/storage.constants';
@@ -107,6 +110,25 @@ describe('backup file', () => {
     expect(read.value.worksheets.map(({ file }) => [file.id, bytesOf(file.bytes)])).toEqual(
       BACKUP.worksheets.map(({ file }) => [file.id, bytesOf(file.bytes)]),
     );
+  });
+
+  it('restores the pieces a rub left as strokes of the shape kept before, two for a stroke cut in two', async () => {
+    const [stroke] = BOARD.strokes;
+    const strokes = stroke ? [{ ...stroke, points: [[0, 100] as const, [400, 100] as const] }] : [];
+    const settings = { ...DEFAULT_INK_SETTINGS, eraser: 'part', tool: 'eraser' } as const;
+    const start = startGesture({ point: [200, 0], scale: 1, settings, strokes });
+    const rub = extendGesture(start, { points: [[200, 200]], strokes });
+    const pieces = finishGesture(rub, createHistory(strokes)).strokes;
+    const board: Board = { ...BOARD, strokes: pieces };
+
+    const read = await readBack({ ...BACKUP, boards: [board] });
+
+    expect(pieces).toHaveLength(2);
+    expect(read.ok && read.value.boards[0]?.strokes).toEqual(pieces);
+    expect(pieces.map((piece) => Object.keys(piece).sort())).toEqual([
+      ['color', 'points', 'size', 'tool'],
+      ['color', 'points', 'size', 'tool'],
+    ]);
   });
 
   it('starts with its mark, and holds the PDFs as they are, not inflated by a text encoding', async () => {

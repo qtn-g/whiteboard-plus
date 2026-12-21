@@ -10,6 +10,9 @@ export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple';
 
 export type InkWidth = 'thin' | 'medium' | 'thick';
 
+/** How the eraser rubs out: only the ink it passes over ("Par endroits"), or every stroke it touches, whole. */
+export type InkEraser = 'part' | 'stroke';
+
 /** A point in the ink's own units: CSS pixels on the whiteboard, the shared screen's pixels on the screen. */
 export type InkPoint = readonly [x: number, y: number];
 
@@ -39,6 +42,7 @@ export interface InkSettings {
   readonly tool: InkTool;
   readonly color: InkColor;
   readonly width: InkWidth;
+  readonly eraser: InkEraser;
 }
 
 /** The strokes, with what undo and redo go back and forth to. */
@@ -69,15 +73,37 @@ export interface InkViewport {
   readonly scale: number;
 }
 
-/** The point an eraser touches, and how far it reaches, both in the ink's own units. */
-export interface InkTarget {
-  readonly point: InkPoint;
+/**
+ * The eraser's way over the ink: the points it went through, in order, the line between them included, and how far it
+ * reaches round them, both in the ink's own units. One point: a touch.
+ */
+export interface EraserPath {
+  readonly points: readonly InkPoint[];
   readonly radius: number;
+}
+
+/** A stretch of a line from one place to another, each a fraction of the way along it: 0 at its start. */
+export interface LineSpan {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** A segment of a line, from one point to the next: a stroke's, or the eraser's path's. */
+export type InkSegment = readonly [start: InkPoint, end: InkPoint];
+
+/** A box round some ink, in the ink's own units. */
+export interface InkBounds {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
 }
 
 /**
  * A stroke being drawn, a stroke ruled along an edge of the set square (from where it started along that edge, its
- * points `spacing` apart), or the strokes an eraser has touched so far.
+ * points `spacing` apart), the strokes an eraser has touched so far, whole ("Trait entier"), or the ink as an eraser
+ * has rubbed it so far ("Par endroits"), each piece at least `minLength` long. Both erasers keep the last point the
+ * eraser went through, `radius` its reach, in the ink's own units: the next step rubs along the way from it.
  */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }
@@ -88,7 +114,19 @@ export type InkGesture =
       readonly from: number;
       readonly spacing: number;
     }
-  | { readonly kind: 'erase'; readonly erased: ReadonlySet<Stroke>; readonly radius: number };
+  | {
+      readonly kind: 'erase';
+      readonly erased: ReadonlySet<Stroke>;
+      readonly radius: number;
+      readonly last: InkPoint;
+    }
+  | {
+      readonly kind: 'rub';
+      readonly strokes: readonly Stroke[];
+      readonly radius: number;
+      readonly last: InkPoint;
+      readonly minLength: number;
+    };
 
 export interface GestureStart {
   readonly settings: InkSettings;
