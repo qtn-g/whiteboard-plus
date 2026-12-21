@@ -1,8 +1,10 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import { controlBySw, drawStroke, SAVED_TEXT, strokeCounts } from './support';
 
-import type { Page } from '@playwright/test';
+import type { Download, Page } from '@playwright/test';
 
 /** A worksheet of four A4 pages, "Fiche 1 / 4" to "Fiche 4 / 4", with lines to fill in. */
 const FIXTURE = new URL('./fixtures/worksheet.pdf', import.meta.url).pathname;
@@ -12,6 +14,9 @@ const FIXTURE = new URL('./fixtures/worksheet.pdf', import.meta.url).pathname;
  * black box. pdf.js decodes such images only with its wasm decoders, or their fallbacks.
  */
 const SCANNED = new URL('./fixtures/scanned-worksheet.pdf', import.meta.url).pathname;
+
+/** pdf.js's standard fonts, for the test to read a PDF's text as the app does. */
+const STANDARD_FONTS = new URL('../../node_modules/pdfjs-dist/standard_fonts/', import.meta.url).pathname;
 
 /** A text file named as a PDF: the name says PDF, the bytes do not. */
 const NOT_A_PDF = new URL('./fixtures/not-a-worksheet.pdf', import.meta.url).pathname;
@@ -45,6 +50,89 @@ const pageIsDrawn = (page: Page): Promise<boolean> =>
     const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
     return data.some((value, index) => index % 4 === 0 && value < 128 && (data[index + 3] ?? 0) > 0);
   });
+
+/** Where the stroke is drawn on page 2, on the screen: from its first point to its last, a finger's width round it. */
+const STROKE_AREA = { bottom: 370, left: 470, right: 830, top: 270 } as const;
+
+/**
+ * How many pixels of the page shown are the pen's red, in all and within the stroke's area: the ink printed on a saved
+ * PDF's page is part of its picture.
+ */
+const redPixels = (page: Page): Promise<{ readonly all: number; readonly inStroke: number }> =>
+  page.locator('wb-pdf-app wb-ink-surface canvas.finished').evaluate((canvas: HTMLCanvasElement, area) => {
+    const context = canvas.getContext('2d');
+    if (!context || canvas.width === 0) {
+      return { all: 0, inStroke: 0 };
+    }
+    const box = canvas.getBoundingClientRect();
+    const ratio = canvas.width / box.width;
+    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+    const red = Array.from({ length: canvas.width * canvas.height }, (_, pixel) => pixel).filter((pixel) => {
+      const index = pixel * 4;
+      return (data[index] ?? 0) > 180 && (data[index + 1] ?? 255) < 100 && (data[index + 2] ?? 255) < 100;
+    });
+    const inStroke = red.filter((pixel) => {
+      const x = box.left + (pixel % canvas.width) / ratio;
+      const y = box.top + Math.floor(pixel / canvas.width) / ratio;
+      return x >= area.left && x <= area.right && y >= area.top && y <= area.bottom;
+    });
+    return { all: red.length, inStroke: inStroke.length };
+  }, STROKE_AREA);
+
+/**
+ * Safari has no save window: the PDF goes to the downloads. Chrome's is taken away, so the test sees the same, and
+ * the save window itself is on the manual checklist.
+ */
+const withoutSaveWindow = async (page: Page): Promise<void> => {
+  await page.addInitScript(() => {
+    Reflect.deleteProperty(window, 'showSaveFilePicker');
+  });
+};
+
+/** Writes on page 2 alone, in red, from the dock. */
+const writeOnPageTwo = async (page: Page): Promise<void> => {
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await page.getByRole('button', { name: 'Page suivante' }).click();
+  await expectPage(page, 2);
+  await expect.poll(() => pageIsDrawn(page)).toBe(true);
+  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
+  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  await drawStroke(page, [
+    [500, 300],
+    [650, 320],
+    [800, 340],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+};
+
+/** "Enregistrer", then "Toute la fiche en PDF" once it is ready: the PDF lands in the downloads. */
+const savePdf = async (page: Page): Promise<Download> => {
+  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByText('Enregistrer « worksheet »')).toBeVisible();
+  const choice = page.getByRole('button', { name: /Toute la fiche en PDF/u });
+  await expect(choice).toBeEnabled();
+  const download = page.waitForEvent('download');
+  await choice.click();
+  return download;
+};
+
+/** A PDF's pages as pdf.js reads them: their size in points and their text. */
+const readPdf = async (path: string): Promise<{ size: [number, number]; text: string }[]> => {
+  // pdf.js takes plain bytes, not Node's Buffer.
+  const task = getDocument({ data: new Uint8Array(await readFile(path)), standardFontDataUrl: STANDARD_FONTS });
+  const pdf = await task.promise;
+  const pages = await Promise.all(
+    Array.from({ length: pdf.numPages }, async (_, index) => {
+      const read = await pdf.getPage(index + 1);
+      const { height, width } = read.getViewport({ scale: 1 });
+      const content = await read.getTextContent();
+      const text = content.items.map((item) => ('str' in item ? item.str : '')).join(' ');
+      return { size: [Math.round(width), Math.round(height)] as [number, number], text };
+    }),
+  );
+  await task.destroy();
+  return pages;
+};
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');
@@ -146,4 +234,70 @@ test('draws a black-and-white scan from the copier, with no network', async ({ c
 
   await expect(page.locator('wb-pane .subject')).toHaveText('scanned-worksheet · 1 / 1');
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
+});
+
+test.describe('saved as a PDF', () => {
+  test.beforeEach(async ({ page }) => {
+    await withoutSaveWindow(page);
+    await page.reload();
+  });
+
+  test('saves the whole worksheet as a PDF, its text still text, the ink on its own page', async ({ page }) => {
+    await openPdfApp(page);
+    await pickWorksheet(page);
+    await expectPage(page, 1);
+    await writeOnPageTwo(page);
+    const requests: string[] = [];
+    page.on('request', (request) => {
+      if (!/^(?:data|blob):/u.test(request.url())) {
+        requests.push(request.url());
+      }
+    });
+
+    const download = await savePdf(page);
+
+    // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
+    expect(download.suggestedFilename()).toMatch(/^worksheet[ _]annotée[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.pdf$/u);
+    await expect(page.getByText(/^« worksheet annotée .+\.pdf » est dans les téléchargements\.$/u)).toBeVisible();
+    await expect(page.getByText('Enregistrer « worksheet »')).toBeHidden();
+    expect(requests).toEqual([]);
+    const path = await download.path();
+    const [saved, original] = await Promise.all([readPdf(path), readPdf(FIXTURE)]);
+    expect(saved.map(({ size }) => size)).toEqual(original.map(({ size }) => size));
+    expect(saved).toHaveLength(4);
+    expect(saved[1]?.text).toContain('Fiche 2 / 4');
+
+    // Opened again, the saved PDF is a new worksheet with the ink printed on its second page only.
+    await page.getByRole('button', { exact: true, name: 'Fiches' }).click();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Ouvrir une fiche PDF' }).click();
+    await (await chooser).setFiles({
+      buffer: await readFile(path),
+      mimeType: 'application/pdf',
+      name: download.suggestedFilename(),
+    });
+    await expect(page.locator('wb-pane .subject')).toHaveText(/ · 1 \/ 4$/u);
+    await expect.poll(() => pageIsDrawn(page)).toBe(true);
+    expect((await redPixels(page)).all).toBe(0);
+    await page.getByRole('button', { name: 'Page suivante' }).click();
+    await expect(page.locator('wb-pane .subject')).toHaveText(/ · 2 \/ 4$/u);
+    await expect.poll(async () => (await redPixels(page)).inStroke).toBeGreaterThan(100);
+    const red = await redPixels(page);
+    expect(red.inStroke).toBe(red.all);
+    expect(await strokeCounts(page)).toEqual([0]);
+  });
+
+  test('saves a worksheet as a PDF with no network', async ({ context, page }) => {
+    await controlBySw(page);
+    await openPdfApp(page);
+    await pickWorksheet(page);
+    await expectPage(page, 1);
+    await writeOnPageTwo(page);
+
+    await context.setOffline(true);
+    const download = await savePdf(page);
+
+    const saved = await readPdf(await download.path());
+    expect(saved).toHaveLength(4);
+  });
 });

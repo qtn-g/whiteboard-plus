@@ -21,10 +21,14 @@ export interface WorksheetFileFacts {
   readonly size: number;
 }
 
-/** A worksheet open in a pane: its record and its PDF, open for drawing its pages. */
+/**
+ * A worksheet open in a pane: its record, its PDF open for drawing its pages, and its file's bytes, which make its PDF
+ * with its ink even when the Mac cannot read the worksheet again.
+ */
 export interface OpenWorksheet {
   readonly worksheet: Worksheet;
   readonly document: PdfDocument;
+  readonly bytes: ArrayBuffer;
 }
 
 /** A new worksheet's record, before it is kept. */

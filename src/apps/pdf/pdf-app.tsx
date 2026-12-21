@@ -10,6 +10,7 @@ import { WbInkSurface } from '../../ink/ink-surface';
 import { inkStateOf } from '../../ink/ink-target';
 import { inkTargets } from '../../services/ink-target/ink-target.service';
 import { notifier } from '../../services/notifier/notifier.service';
+import { preloadPdfWriter, writeInkedPdf } from '../../services/pdf/pdf-writer';
 import { warnStorageFailed } from '../../services/settings/settings.service';
 import { WORKSHEET_MAX_BYTES } from '../../services/storage/storage.constants';
 import { nameIconButton } from '../../shell/button-name';
@@ -32,6 +33,7 @@ import {
   worksheetTitle,
 } from './pdf.rules';
 import styles from './pdf-app.css?inline';
+import { WbWorksheetExport } from './worksheet-export';
 import { WbWorksheetLibrary } from './worksheet-library';
 import { importWorksheet, openKeptWorksheet } from './worksheet-open';
 
@@ -63,8 +65,8 @@ const pixelRatio = (): number => window.devicePixelRatio || 1;
  * one opened before. A page shows whole across the pane, on a grey ground, drawn sharp for the board when it shows,
  * its neighbours ahead of time; large buttons turn the pages. Each page has its own ink, in the page's own units, PDF
  * points, so it stays on the words at any size and zoom. The ink is written to the Mac as it is drawn, and the page
- * shown with it, so a reload opens the same worksheet on the same page. The dock draws on the page shown, and saves it
- * as a picture with its ink.
+ * shown with it, so a reload opens the same worksheet on the same page. The dock draws on the page shown, and saves the
+ * page as a picture, or the whole worksheet as a PDF, each with its ink.
  */
 export class WbPdfApp extends Jadis implements InkHolder {
   static readonly selector = 'wb-pdf-app';
@@ -99,7 +101,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
     clear: () => this._refs.surface.clear(),
     freeze: () => undefined,
     redo: () => this._refs.surface.redo(),
-    save: () => this.savePicture(),
+    save: () => this.openExport(),
     setSquare: () => undefined,
     undo: () => this._refs.surface.undo(),
     unfreeze: () => undefined,
@@ -127,6 +129,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
 
   private readonly _refs = this.useRefs((ref) => ({
     dropText: ref<HTMLSpanElement>('.drop-text'),
+    export: ref(WbWorksheetExport),
     library: ref(WbWorksheetLibrary),
     next: ref<JlButton>('.next'),
     previous: ref<JlButton>('.previous'),
@@ -168,6 +171,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
         <div class="drop" aria-hidden="true">
           <span class="drop-text" />
         </div>
+        <WbWorksheetExport />
       </div>
     );
   }
@@ -212,9 +216,10 @@ export class WbPdfApp extends Jadis implements InkHolder {
   private inkState(): InkTargetState {
     const { surface } = this._refs;
     return inkStateOf({
-      canSave: surface.background.get() !== undefined,
       frame: 'none',
       history: surface.history(),
+      // Saved once its page is drawn: before, "Save" does not show.
+      save: surface.background.get() === undefined ? undefined : 'ready',
       zoom: surface.zoom(),
     });
   }
@@ -335,6 +340,8 @@ export class WbPdfApp extends Jadis implements InkHolder {
     this._open = open;
     this._renders = createPageRenders(open.document);
     context.worksheets.claim({ paneId: context.paneId, worksheetId: open.worksheet.id });
+    // What writes the PDF loads now: saving it later asks nothing of the network.
+    preloadPdfWriter();
     void this.showPage(clampPage(open.worksheet.pageShown, open.document.pageCount));
   }
 
@@ -626,9 +633,29 @@ export class WbPdfApp extends Jadis implements InkHolder {
   }
 
   /**
-   * "Save": the whole page shown, at its width in the pane times the screen's density, whatever the zoom, with its ink,
-   * as a PNG named as the shared screen's are; never larger than a canvas holds, as the page's own renders. Synchronous:
-   * Safari downloads only within the tap.
+   * "Save": the dialog that saves the page shown as a picture or the whole worksheet as a PDF. The PDF holds the ink as
+   * it shows now, the page shown's last stroke included, and is made from the file open in the pane, not the database:
+   * it saves also when the Mac failed to keep the worksheet.
+   */
+  private openExport(): void {
+    const open = this._open;
+    const page = this._shownPage;
+    if (!(open && page !== undefined)) {
+      return;
+    }
+    const { pages } = withPageInk(open.worksheet, { now: Date.now(), page, strokes: this._refs.surface.strokes() });
+    this._refs.export.open({
+      name: open.worksheet.name,
+      page,
+      preparePdf: () => writeInkedPdf({ bytes: open.bytes, pages }),
+      savePicture: () => this.savePicture(),
+    });
+  }
+
+  /**
+   * The page as a picture: the whole page shown, at its width in the pane times the screen's density, whatever the
+   * zoom, with its ink, as a PNG named as the shared screen's are; never larger than a canvas holds, as the page's own
+   * renders. Synchronous: Safari downloads only within the tap.
    */
   private savePicture(): void {
     const page = this._shownPage;

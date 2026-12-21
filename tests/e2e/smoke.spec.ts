@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -10,7 +11,63 @@ import {
   strokeCounts,
 } from './support';
 
-import type { Page } from '@playwright/test';
+import type { Download, Page } from '@playwright/test';
+
+/** A colour as a picture's pixel holds it: red, green, blue and opacity, each from 0 to 255. */
+type Pixel = readonly [number, number, number, number];
+
+/** The board's paper, the grey of its plain lines, and the pen's red, as the PNG should hold them. */
+const PAPER: Pixel = [0xf6, 0xf4, 0xef, 255];
+const LINE_GREY: Pixel = [0xc2, 0xbe, 0xb4, 255];
+const RED: Pixel = [0xdc, 0x26, 0x26, 255];
+
+/** How far a pixel read back may stray from the colour drawn: a browser may round as it decodes. */
+const PIXEL_TOLERANCE = 4;
+
+/** Plain lines on the board, 40 board pixels apart, from its top: the picture has 2 pixels for each. */
+const LINE_STEP = 40;
+const PICTURE_SCALE = 2;
+
+const expectPixel = (pixel: Pixel | undefined, expected: Pixel): void => {
+  expect(pixel?.every((channel, index) => Math.abs(channel - (expected[index] ?? 0)) <= PIXEL_TOLERANCE)).toBe(true);
+};
+
+/** A downloaded PNG read back in the page: its size, and its pixels at the places asked. */
+const readPicture = async (
+  page: Page,
+  { download, at }: { readonly download: Download; readonly at: readonly (readonly [number, number])[] },
+): Promise<{ width: number; height: number; pixels: Pixel[] }> => {
+  const bytes = await readFile(await download.path());
+  return page.evaluate(
+    async ({ base64, places }) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${base64}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d');
+      context?.drawImage(image, 0, 0);
+      const pixels = places.map(([x, y]) => {
+        const data = context?.getImageData(x, y, 1, 1).data ?? [];
+        return [data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0] as const;
+      });
+      return { height: canvas.height, pixels, width: canvas.width };
+    },
+    { base64: bytes.toString('base64'), places: at },
+  );
+};
+
+/** Every request the page makes from now on, but those to its own data: and blob: addresses. */
+const recordRequests = (page: Page): string[] => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (!/^(?:data|blob):/u.test(request.url())) {
+      requests.push(request.url());
+    }
+  });
+  return requests;
+};
 
 /** The dock whole on the screen, on one row: narrower than the board, its buttons show their icon alone. */
 const expectDockOnScreen = async (page: Page): Promise<void> => {
@@ -96,6 +153,56 @@ test('zooms the whiteboard with a trackpad pinch, and goes back to 100 % from th
   await expect(level).not.toHaveText(/^100\s%$/u);
   await level.click();
   await expect(level).toHaveText(/^100\s%$/u);
+});
+
+test('saves the whole whiteboard as a PNG, sharp, on its paper and lines, without the set square', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  const save = dock.getByRole('button', { name: 'Enregistrer' });
+  await expect(save).toBeDisabled();
+  await expect(dock.getByRole('button', { name: 'Figer' })).toHaveCount(0);
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Lignes' }).click();
+  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
+  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  // A red stroke across, between two lines; the set square over the middle of the board.
+  const strokeY = 220;
+  await drawStroke(page, [
+    [board.x + 150, board.y + strokeY],
+    [board.x + 300, board.y + strokeY],
+    [board.x + 450, board.y + strokeY],
+  ]);
+  await expect(save).toBeEnabled();
+  await dock.getByRole('button', { name: 'Géométrie' }).click();
+  const middle = [Math.round(board.width / 2), Math.round(board.height / 2 / LINE_STEP) * LINE_STEP + LINE_STEP / 2];
+  const requests = recordRequests(page);
+
+  const download = page.waitForEvent('download');
+  await save.click();
+
+  // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
+  expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/u);
+  const picture = await readPicture(page, {
+    at: [
+      [2559, 1599],
+      [100, LINE_STEP * PICTURE_SCALE],
+      [300 * PICTURE_SCALE, strokeY * PICTURE_SCALE],
+      [(middle[0] ?? 0) * PICTURE_SCALE, (middle[1] ?? 0) * PICTURE_SCALE],
+    ],
+    download: await download,
+  });
+  expect([picture.width, picture.height]).toEqual([2560, 1600]);
+  const [corner, line, stroke, underSetSquare] = picture.pixels;
+  expectPixel(corner, PAPER);
+  expectPixel(line, LINE_GREY);
+  expectPixel(stroke, RED);
+  expectPixel(underSetSquare, PAPER);
+  expect(requests).toEqual([]);
 });
 
 test('keeps a whiteboard drawing across a reload', async ({ page }) => {

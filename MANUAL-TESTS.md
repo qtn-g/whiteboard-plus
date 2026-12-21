@@ -133,6 +133,13 @@ The set square, on the whiteboard only:
       eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
 - [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
       PNG; after a reload, it is gone.
+- [ ] Whiteboard: the dock shows "Enregistrer" after "Géométrie", greyed on an empty board. Draw across the whole board,
+      zoom in to 200 % and slide to a corner, then "Enregistrer": a PNG lands in Downloads at once, named
+      `Whiteboard+ <date> <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's
+      off-white paper and its background, sharp; no set square, even shown.
+- [ ] Print that PNG on the school's printer: the writing and the lines read as on the board.
+- [ ] At 1920 pixels, the dock with "Enregistrer" on the whiteboard stays on one row; on the MacBook's screen, it shows
+      its icon alone. The same in German ("Speichern").
 
 ## 5. Drawing over the shared screen
 
@@ -226,8 +233,22 @@ and a photo.
       ink is on page 2 alone, on the same words.
 - [ ] The ink stays on the words: split the screen, drag the divider to 30 % then 70 %, zoom in and out, move the
       window to the MacBook's screen and back. Two fingers slide the page down to its last lines.
-- [ ] "Enregistrer" in the dock: a PNG of the page shown with its ink lands in Downloads, named
-      `Whiteboard+ <date> <time>.png`, the whole page, even zoomed in.
+- [ ] "Enregistrer" in the dock on a worksheet: the dialog "Enregistrer « … »" opens, readable from the back of the
+      room, "Toute la fiche en PDF" greyed with "Préparation du PDF…" for a moment, then on. "Cette page en image": a
+      PNG of the page shown with its ink lands in Downloads, the whole page, even zoomed in; the dialog closes.
+- [ ] Chrome: write on pages 1 and 3 of the scanned 10 MB worksheet, with the pen and the highlighter, then
+      "Enregistrer" → "Toute la fiche en PDF": the PDF is ready within 10 seconds; the Mac's save window opens on
+      "<name> annotée <date> <time>.pdf"; pick a USB key. "PDF enregistré" shows. Open the file in Preview: every
+      page, the ink on pages 1 and 3 on the same words, the highlighted words showing through, page 2 as in the file.
+- [ ] Print that PDF: the worksheet exported from Word or Pages prints its text as sharp as the original, the ink over
+      it; in Preview, its text can still be selected.
+- [ ] Cancel the save window: the dialog stays, nothing is said. Pull the USB key out while it writes: "PDF non
+      enregistré", and the dialog stays to try again.
+- [ ] A landscape worksheet scanned sideways (a page turned in its file): write on it, save it as PDF, open it in
+      Preview: the ink is on the same words.
+- [ ] Safari: "Toute la fiche en PDF" downloads the PDF at once into Downloads (Safari does not open it in a tab), and
+      "« … » est dans les téléchargements." shows. The whiteboard's "Enregistrer" downloads its PNG too.
+- [ ] "Deutsch": "„…“ speichern", "Diese Seite als Bild", "Ganzes Arbeitsblatt als PDF", "PDF gespeichert".
 - [ ] Reload (Cmd-R) after writing on page 3: the same worksheet opens on page 3 with all its ink. Quit the browser
       and open it again: the same.
 - [ ] "Fiches" in the header: the worksheets opened before, the newest first, each with its first page's picture and
@@ -283,7 +304,7 @@ and a photo.
 
 - [ ] Open Whiteboard+ once with internet, then turn Wi-Fi off and quit the browser.
 - [ ] Open it again: it starts, in both languages, and shares the screen, draws, runs the timer and opens a
-      worksheet kept before, as before.
+      worksheet kept before, as before, and saves the whiteboard as a picture and a worksheet as a PDF.
 - [ ] Build a new version and serve it with internet back: "Nouvelle version disponible" shows and stays.
       Nothing reloads until "Mettre à jour" is tapped.
 

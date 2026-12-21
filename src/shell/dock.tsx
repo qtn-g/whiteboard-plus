@@ -33,9 +33,9 @@ import {
 
 import type { BoardBackground } from '../shared.constants';
 import type { DockButtonOptions, DockContextText } from '../types/dock.types';
-import type { InkColor, InkFrameMode, InkSettings, InkTool, InkWidth } from '../types/ink.types';
+import type { InkColor, InkSettings, InkTool, InkWidth } from '../types/ink.types';
 import type { LayoutChange } from '../types/ink-guard.types';
-import type { InkDockView, InkPageState } from '../types/ink-target.types';
+import type { InkDockView, InkPageState, InkTargetState } from '../types/ink-target.types';
 import type { LayoutState } from '../types/layout.types';
 
 /**
@@ -488,6 +488,8 @@ export class WbDock extends Jadis {
     const { colorTrigger, dock, inkControls, inkZone, widthTrigger } = this._refs;
     const isOnScreen = target !== undefined && target.frame !== 'none';
     dock.classList.toggle('on-screen', isOnScreen);
+    // A whiteboard's page: its background and set square take the room the shared screen's freeze takes.
+    dock.classList.toggle('on-page', Boolean(target?.page));
     this.drawContext();
     markPressed(this._tools, chosen.tool);
     this._refs.tools.style.setProperty('--tool-index', String(INK_TOOL_ORDER.indexOf(chosen.tool)));
@@ -502,8 +504,8 @@ export class WbDock extends Jadis {
     // No ink at all, the launcher alone: nothing to draw with.
     inkZone.hidden = !target;
     inkControls.hidden = !target;
-    // Saving: over a picture, the shared screen's, or for ink that saves its page, a worksheet's.
-    this._refs.frame.hidden = !(isOnScreen || target?.canSave);
+    // Saving: over a picture, the shared screen's, or for ink that saves with no frame, a worksheet's or a board's.
+    this._refs.frame.hidden = !(isOnScreen || target?.save);
     this._refs.freeze.hidden = !isOnScreen;
     if (!target) {
       return;
@@ -512,7 +514,7 @@ export class WbDock extends Jadis {
     this._refs.undo.disabled.set(!target.canUndo);
     this._refs.redo.disabled.set(!target.canRedo);
     this._refs.clear.disabled.set(target.isEmpty);
-    this.drawFrame(target.frame);
+    this.drawFrame(target);
     this.drawZoom(target.zoom);
   }
 
@@ -582,13 +584,16 @@ export class WbDock extends Jadis {
     }).format(zoom);
   }
 
-  /** Freeze and save, over a picture: the shared screen's. A worksheet's page has save alone, its mode `none`. */
-  private drawFrame(mode: InkFrameMode): void {
+  /**
+   * Freeze and save, over a picture: the shared screen's. A worksheet's page and a whiteboard have save alone, their
+   * mode `none`; a board with no stroke has nothing to save yet.
+   */
+  private drawFrame({ frame: mode, save: saveState }: InkTargetState): void {
     const { freeze, freezeIcon, save } = this._refs;
     freezeIcon.name.set(mode === 'frozen' ? INK_ICON.unfreeze : INK_ICON.freeze);
     freeze.variant.set(mode === 'frozen' ? 'primary' : 'ghost');
     freeze.disabled.set(mode === 'unavailable');
-    save.disabled.set(mode === 'unavailable');
+    save.disabled.set(mode === 'unavailable' || saveState === 'empty');
     this.nameFreeze();
   }
 

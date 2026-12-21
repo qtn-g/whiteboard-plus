@@ -61,7 +61,7 @@ export const importWorksheet = async ({
     document.close();
     return { error: added.error === 'tooLarge' ? 'tooLarge' : 'notKept', ok: false };
   }
-  return { ok: true, value: { document, worksheet } };
+  return { ok: true, value: { bytes: bytes.value, document, worksheet } };
 };
 
 /** Opens a worksheet kept on the Mac again: its record and its file, read together, then its PDF. */
@@ -85,5 +85,5 @@ export const openKeptWorksheet = async ({
   if (!opened.ok) {
     return { error: opened.error === 'notLoaded' ? 'notLoaded' : 'damaged', ok: false };
   }
-  return { ok: true, value: { document: opened.value, worksheet } };
+  return { ok: true, value: { bytes, document: opened.value, worksheet } };
 };

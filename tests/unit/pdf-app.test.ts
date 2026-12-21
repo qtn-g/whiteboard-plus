@@ -2,13 +2,16 @@ import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WbPdfApp } from '../../src/apps/pdf/pdf-app';
+import { i18n } from '../../src/i18n/i18n';
 import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { downloadCanvas } from '../../src/ink/ink-download';
 import { boards } from '../../src/services/boards/boards.service';
+import { downloadBlob } from '../../src/services/file-save/download';
 import { inkTargets } from '../../src/services/ink-target/ink-target.service';
 import { layout } from '../../src/services/layout/layout.service';
 import { notifier } from '../../src/services/notifier/notifier.service';
 import { openPdf } from '../../src/services/pdf/pdf.service';
+import { writeInkedPdf } from '../../src/services/pdf/pdf-writer';
 import { screenShare } from '../../src/services/screen-share/screen-share.service';
 import { WbDatabase } from '../../src/services/storage/database';
 import { WORKSHEET_MAX_BYTES } from '../../src/services/storage/storage.constants';
@@ -32,13 +35,21 @@ vi.mock('../../src/services/settings/settings.service', async (original) => ({
 
 vi.mock('../../src/ink/ink-download', async (original) => ({ ...(await original()), downloadCanvas: vi.fn() }));
 
-import type { JlButton } from '@syware/jlib';
+// The PDF with its ink is made by pdf-lib behind its module: the app is tested with bytes of its own making.
+vi.mock('../../src/services/pdf/pdf-writer', () => ({ preloadPdfWriter: vi.fn(), writeInkedPdf: vi.fn() }));
+
+// jsdom downloads nothing: what lands in the downloads is checked by this mock.
+vi.mock('../../src/services/file-save/download', () => ({ downloadBlob: vi.fn() }));
+
+import type { JlButton, JlDialog } from '@syware/jlib';
 import type { WbWorksheetLibrary } from '../../src/apps/pdf/worksheet-library';
 import type { WbInkSurface } from '../../src/ink/ink-surface';
 import type { PaneHeading } from '../../src/types/app.types';
 import type { InkTarget } from '../../src/types/ink-target.types';
 import type { PaneId } from '../../src/types/layout.types';
 import type { PdfDocument } from '../../src/types/pdf.types';
+import type { PdfWriteError } from '../../src/types/pdf-writer.types';
+import type { Result } from '../../src/types/result.types';
 import type { Settings, SettingsService } from '../../src/types/storage.types';
 import type { WorksheetStore } from '../../src/types/worksheets.types';
 
@@ -133,6 +144,85 @@ const keptPages = async (worksheets: WorksheetStore): Promise<number[][]> => {
   return listed.ok ? listed.value.map((worksheet) => worksheet.pages.map((page) => page.length)) : [];
 };
 
+/** The worksheet's PDF as the writer gives it, ink and all. */
+const INKED_PDF = new TextEncoder().encode('%PDF-1.7\n% the worksheet with its ink');
+
+/** A preparation of the PDF that waits until the test lets it finish. */
+const holdPreparation = () => {
+  let finish: (result: Result<Uint8Array, PdfWriteError>) => void = () => undefined;
+  vi.mocked(writeInkedPdf).mockReturnValueOnce(
+    new Promise((resolve) => {
+      finish = resolve;
+    }),
+  );
+  return { finish: (result: Result<Uint8Array, PdfWriteError> = { ok: true, value: INKED_PDF }) => finish(result) };
+};
+
+/** What the save window was asked for and given: the name, the types, and the bytes written. */
+interface PickedFile {
+  readonly options: { readonly suggestedName: string; readonly types: unknown };
+  readonly written: Blob[];
+}
+
+/** Chrome's save window: it gives the place picked, or fails as told. */
+const fakeSaveWindow = ({
+  refusal,
+  writeFailure,
+}: {
+  readonly refusal?: string;
+  readonly writeFailure?: boolean;
+} = {}): PickedFile[] => {
+  const picked: PickedFile[] = [];
+  const showSaveFilePicker = vi.fn((options: PickedFile['options']) => {
+    if (refusal) {
+      return Promise.reject(new DOMException('Refused', refusal));
+    }
+    const file: PickedFile = { options, written: [] };
+    picked.push(file);
+    return Promise.resolve({
+      createWritable: () =>
+        Promise.resolve({
+          close: () => Promise.resolve(),
+          write: (blob: Blob) => {
+            if (writeFailure) {
+              return Promise.reject(new DOMException('The USB key is gone', 'NotFoundError'));
+            }
+            file.written.push(blob);
+            return Promise.resolve();
+          },
+        }),
+      name: options.suggestedName,
+    });
+  });
+  Object.defineProperty(window, 'showSaveFilePicker', { configurable: true, value: showSaveFilePicker });
+  return picked;
+};
+
+/** The dialog "Enregistrer" opens on a worksheet, as the teacher sees and taps it. */
+const exportDialogOf = (root: ShadowRoot | null | undefined) => {
+  const element = root?.querySelector('wb-worksheet-export');
+  const shadow = element?.shadowRoot;
+  const dialog = shadow?.querySelector<JlDialog>('jl-dialog');
+  const page = shadow?.querySelector<HTMLButtonElement>('.choice.page');
+  const pdf = shadow?.querySelector<HTMLButtonElement>('.choice.document');
+  const close = shadow?.querySelector<JlButton>('.close');
+  if (!(dialog && page && pdf && close)) {
+    throw new Error('The dialog to save a worksheet is not drawn.');
+  }
+  const textOf = (choice: HTMLElement, part: 'name' | 'hint'): string =>
+    choice.querySelector(`.${part}`)?.textContent ?? '';
+  return {
+    close: () => close.events.emit('press'),
+    closeLabel: () => close.label.get(),
+    dialog,
+    isOpen: () => dialog.open.get(),
+    page,
+    pageText: () => [textOf(page, 'name'), textOf(page, 'hint')],
+    pdf,
+    pdfText: () => [textOf(pdf, 'name'), textOf(pdf, 'hint')],
+  };
+};
+
 describe('wb-pdf-app', () => {
   let attachment = new AbortController();
 
@@ -153,9 +243,13 @@ describe('wb-pdf-app', () => {
   beforeEach(() => {
     attachment = new AbortController();
     vi.mocked(openPdf).mockImplementation(() => Promise.resolve({ ok: true, value: fakeDocument() }));
+    vi.mocked(writeInkedPdf).mockImplementation(() => Promise.resolve({ ok: true, value: INKED_PDF }));
   });
 
   afterEach(async () => {
+    Reflect.deleteProperty(window, 'showSaveFilePicker');
+    vi.useRealTimers();
+    await i18n.setLocale('fr');
     attachment.abort();
     inkTargets.choose(DEFAULT_INK_SETTINGS);
     document.body.replaceChildren();
@@ -269,19 +363,229 @@ describe('wb-pdf-app', () => {
     expect(again.surface.strokes().map((stroke) => stroke.points[0])).toEqual([[50, 60]]);
   });
 
-  it('saves the page shown with its ink as a PNG named as the shared screen’s', async () => {
-    const { draw, offered, pick, showsPage } = await openApp({ worksheets: createMac() });
-    pick(pdfFile());
-    await showsPage(1);
-    attachOffered(offered);
-    await vi.waitFor(() => expect(inkTargets.current().target?.canSave).toBe(true));
-    draw([10, 10]);
+  /** A worksheet open on its first page, the dock driving it, ready to save. */
+  const openToSave = async (worksheets = createMac()) => {
+    const opened = await openApp({ worksheets });
+    opened.pick(pdfFile());
+    await opened.showsPage(1);
+    attachOffered(opened.offered);
+    await vi.waitFor(() => expect(inkTargets.current().target?.save).toBe('ready'));
+    return opened;
+  };
+
+  /** "Enregistrer", then the PDF prepared: "Toute la fiche en PDF" can be tapped. */
+  const openDialogReady = async (root: ShadowRoot | null | undefined) => {
+    inkTargets.run('save');
+    const saving = exportDialogOf(root);
+    await vi.waitFor(() => expect(saving.pdf.disabled).toBe(false));
+    return saving;
+  };
+
+  it('opens a dialog on "Enregistrer", named after the worksheet, with its two choices, and saves nothing by itself', async () => {
+    const { root } = await openToSave();
 
     inkTargets.run('save');
+
+    const saving = exportDialogOf(root);
+    expect(saving.isOpen()).toBe(true);
+    expect(saving.dialog.heading.get()).toBe('Enregistrer « Les fractions »');
+    expect(saving.pageText()).toEqual(['Cette page en image', 'La page 1 avec ce qui est écrit dessus, en PNG.']);
+    expect(saving.pdfText()[0]).toBe('Toute la fiche en PDF');
+    expect(saving.closeLabel()).toBe('Fermer');
+    expect(vi.mocked(downloadCanvas)).not.toHaveBeenCalled();
+    expect(vi.mocked(downloadBlob)).not.toHaveBeenCalled();
+  });
+
+  it('saves the page shown with its ink as a PNG named as the shared screen’s, within the tap, and closes', async () => {
+    const { draw, root } = await openToSave();
+    draw([10, 10]);
+    inkTargets.run('save');
+    const saving = exportDialogOf(root);
+
+    saving.page.click();
 
     expect(vi.mocked(downloadCanvas)).toHaveBeenCalledWith(
       expect.any(HTMLCanvasElement),
       expect.stringMatching(/^Whiteboard\+ \d{4}-\d\d-\d\d \d\d\.\d\d\.png$/u),
+    );
+    expect(saving.isOpen()).toBe(false);
+  });
+
+  it('greys the PDF while it is prepared, then offers it', async () => {
+    const preparation = holdPreparation();
+    const { root } = await openToSave();
+
+    inkTargets.run('save');
+
+    const saving = exportDialogOf(root);
+    expect(saving.pdf.disabled).toBe(true);
+    expect(saving.pdfText()[1]).toBe('Préparation du PDF…');
+    preparation.finish();
+    await vi.waitFor(() => expect(saving.pdf.disabled).toBe(false));
+    expect(saving.pdfText()[1]).toBe('Chaque page avec ce qui est écrit dessus, à imprimer ou à envoyer aux familles.');
+  });
+
+  it('writes the PDF where the teacher picks in the save window, then says so', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 21, 14, 30));
+    const picked = fakeSaveWindow();
+    const { root } = await openToSave();
+    const saving = await openDialogReady(root);
+
+    saving.pdf.click();
+
+    await vi.waitFor(() => expect(saving.isOpen()).toBe(false));
+    expect(picked.map(({ options }) => options)).toEqual([
+      {
+        suggestedName: 'Les fractions annotée 2026-12-21 14.30.pdf',
+        types: [{ accept: { 'application/pdf': ['.pdf'] }, description: 'Document PDF' }],
+      },
+    ]);
+    const [written] = picked[0]?.written ?? [];
+    expect((await written?.text())?.startsWith('%PDF-')).toBe(true);
+    expect(vi.mocked(notifier.notify)).toHaveBeenCalledWith({
+      heading: 'PDF enregistré',
+      text: '« Les fractions annotée 2026-12-21 14.30.pdf » est enregistré.',
+      tone: 'ok',
+    });
+    expect(vi.mocked(downloadBlob)).not.toHaveBeenCalled();
+  });
+
+  it('stays as it was, saying nothing, when the save window is cancelled', async () => {
+    fakeSaveWindow({ refusal: 'AbortError' });
+    const { root } = await openToSave();
+    const saving = await openDialogReady(root);
+
+    saving.pdf.click();
+
+    await vi.waitFor(() => expect(saving.pdf.disabled).toBe(false));
+    expect(saving.isOpen()).toBe(true);
+    expect(vi.mocked(notifier.notify)).not.toHaveBeenCalled();
+    expect(vi.mocked(downloadBlob)).not.toHaveBeenCalled();
+  });
+
+  it('warns when the PDF cannot be written where picked, and stays ready to try again', async () => {
+    fakeSaveWindow({ writeFailure: true });
+    const { root } = await openToSave();
+    const saving = await openDialogReady(root);
+
+    saving.pdf.click();
+
+    await vi.waitFor(() =>
+      expect(vi.mocked(notifier.notify)).toHaveBeenCalledWith({
+        heading: 'PDF non enregistré',
+        text: 'Il n’a pas pu être écrit à cet endroit. Réessayez, ou choisissez un autre endroit.',
+        tone: 'warn',
+      }),
+    );
+    expect(saving.isOpen()).toBe(true);
+    expect(saving.pdf.disabled).toBe(false);
+  });
+
+  it('downloads the PDF within the tap where the browser has no save window, as Safari', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 21, 14, 30));
+    const { root } = await openToSave();
+    const saving = await openDialogReady(root);
+
+    saving.pdf.click();
+
+    expect(vi.mocked(downloadBlob)).toHaveBeenCalledWith(
+      expect.any(Blob),
+      'Les fractions annotée 2026-12-21 14.30.pdf',
+    );
+    await vi.waitFor(() => expect(saving.isOpen()).toBe(false));
+    expect(vi.mocked(notifier.notify)).toHaveBeenCalledWith({
+      heading: 'PDF enregistré',
+      text: '« Les fractions annotée 2026-12-21 14.30.pdf » est dans les téléchargements.',
+      tone: 'ok',
+    });
+  });
+
+  it('downloads the PDF when the browser refuses to open its save window', async () => {
+    fakeSaveWindow({ refusal: 'SecurityError' });
+    const { root } = await openToSave();
+    const saving = await openDialogReady(root);
+
+    saving.pdf.click();
+
+    await vi.waitFor(() => expect(vi.mocked(downloadBlob)).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(saving.isOpen()).toBe(false));
+    expect(vi.mocked(notifier.notify)).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('est dans les téléchargements.') }),
+    );
+  });
+
+  it('puts in the PDF the ink as it shows, from the file in the pane, also when the Mac failed to keep it', async () => {
+    const worksheets = createMac();
+    const { draw, press, showsPage } = await openToSave(worksheets);
+    vi.spyOn(worksheets, 'save').mockResolvedValue({ error: 'failed', ok: false });
+    vi.spyOn(worksheets, 'file').mockResolvedValue({ error: 'unavailable', ok: false });
+    press('next');
+    await showsPage(2);
+    draw([40, 50]);
+
+    inkTargets.run('save');
+
+    expect(vi.mocked(writeInkedPdf)).toHaveBeenCalledTimes(1);
+    const [inked] = vi.mocked(writeInkedPdf).mock.calls[0] ?? [];
+    expect(inked?.pages.map((strokes) => strokes.length)).toEqual([0, 1, 0, 0]);
+    expect(inked && new TextDecoder().decode(inked.bytes)).toBe('%PDF-1.7\n% a worksheet');
+  });
+
+  it('says to reload when the PDF cannot be prepared, and still saves the page as a picture', async () => {
+    vi.mocked(writeInkedPdf).mockResolvedValueOnce({ error: 'notLoaded', ok: false });
+    const { root } = await openToSave();
+    inkTargets.run('save');
+    const saving = exportDialogOf(root);
+
+    await vi.waitFor(() =>
+      expect(saving.pdfText()[1]).toBe('Le PDF n’a pas pu être préparé. Rechargez la page (Cmd-R), puis réessayez.'),
+    );
+    expect(saving.pdf.disabled).toBe(true);
+    saving.page.click();
+    expect(vi.mocked(downloadCanvas)).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['"Fermer"', (saving: ReturnType<typeof exportDialogOf>) => saving.close()],
+    [
+      'Escape',
+      (saving: ReturnType<typeof exportDialogOf>) => saving.dialog.shadowRoot?.querySelector('dialog')?.close(),
+    ],
+  ])('closes on %s while the PDF is prepared, and saves nothing', async (_way, closeIt) => {
+    const picked = fakeSaveWindow();
+    const preparation = holdPreparation();
+    const { root } = await openToSave();
+    inkTargets.run('save');
+    const saving = exportDialogOf(root);
+
+    closeIt(saving);
+    await vi.waitFor(() => expect(saving.isOpen()).toBe(false));
+    preparation.finish();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(saving.pdf.disabled).toBe(true);
+    expect(picked).toEqual([]);
+    expect(vi.mocked(downloadBlob)).not.toHaveBeenCalled();
+    expect(vi.mocked(downloadCanvas)).not.toHaveBeenCalled();
+  });
+
+  it('speaks German', async () => {
+    const preparation = holdPreparation();
+    const { root } = await openToSave();
+    await i18n.setLocale('de');
+    inkTargets.run('save');
+    const saving = exportDialogOf(root);
+
+    expect(saving.dialog.heading.get()).toBe('„Les fractions“ speichern');
+    expect(saving.pageText()[0]).toBe('Diese Seite als Bild');
+    expect(saving.pdfText()).toEqual(['Ganzes Arbeitsblatt als PDF', 'PDF wird vorbereitet …']);
+    preparation.finish();
+    await vi.waitFor(() => expect(saving.pdf.disabled).toBe(false));
+    saving.pdf.click();
+    await vi.waitFor(() =>
+      expect(vi.mocked(notifier.notify)).toHaveBeenCalledWith(expect.objectContaining({ heading: 'PDF gespeichert' })),
     );
   });
 
