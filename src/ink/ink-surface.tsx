@@ -3,7 +3,15 @@ import { Jadis } from '@jadis/core';
 import { followGestures } from '../services/touch-gesture/touch-gesture.service';
 import { BLANK_PAPER, DEFAULT_INK_SETTINGS } from './ink.constants';
 import { composeViewports, fitContain, fitWidth, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
-import { extendGesture, finishGesture, startGesture, startRuledGesture, visibleStrokes } from './ink-gesture';
+import {
+  extendGesture,
+  finishGesture,
+  isErasing,
+  showsChange,
+  startGesture,
+  startRuledGesture,
+  visibleStrokes,
+} from './ink-gesture';
 import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
 import { paintLiveStroke, paintPaper, paintScene } from './ink-render';
 import styles from './ink-surface.css?inline';
@@ -302,10 +310,10 @@ export class WbInkSurface extends Jadis {
       return;
     }
     const next = extendGesture(gesture, { points: this.pointsOf(event), strokes: this.strokes() });
-    if (next === gesture) {
+    this._gesture = next;
+    if (!showsChange(gesture, next)) {
       return;
     }
-    this._gesture = next;
     this.paintGesture();
   }
 
@@ -319,8 +327,16 @@ export class WbInkSurface extends Jadis {
       return;
     }
     this.endGesture();
-    this._history.set(finishGesture(gesture, this._history.get()));
     this.paintLive();
+    this.commit(finishGesture(gesture, this._history.get()));
+  }
+
+  /** The ink after a gesture: an eraser that touched nothing changed nothing, and says no change. */
+  private commit(history: InkHistory): void {
+    if (history === this._history.get()) {
+      return;
+    }
+    this._history.set(history);
   }
 
   /**
@@ -360,7 +376,7 @@ export class WbInkSurface extends Jadis {
   }
 
   private paintGesture(): void {
-    if (this._gesture?.kind === 'erase') {
+    if (this._gesture && isErasing(this._gesture)) {
       this.paintFinished();
       return;
     }
@@ -417,7 +433,7 @@ export class WbInkSurface extends Jadis {
     }
     const scene = { background: undefined, pixelRatio: this._pixelRatio, strokes: [], viewport: this._viewport };
     const gesture = this._gesture;
-    if (!gesture || gesture.kind === 'erase') {
+    if (!gesture || isErasing(gesture)) {
       paintScene(context, scene);
       return;
     }

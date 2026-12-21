@@ -325,7 +325,7 @@ describe('wb-dock', () => {
 
     toggleNamed(dock, 'Rouge')?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'red', tool: 'pen', width: 'medium' });
+    expect(ink.chosen.at(-1)).toEqual({ color: 'red', eraser: 'part', tool: 'pen', width: 'medium' });
     expect(toggleNamed(dock, 'Rouge')?.getAttribute('aria-pressed')).toBe('true');
     expect(toggleNamed(dock, 'Noir')?.getAttribute('aria-pressed')).toBe('false');
   });
@@ -345,7 +345,7 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Vert')?.click();
     toggleNamed(dock, 'Épais')?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'green', tool: 'pen', width: 'thick' });
+    expect(ink.chosen.at(-1)).toEqual({ color: 'green', eraser: 'part', tool: 'pen', width: 'thick' });
     expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Vert');
     expect(find(dock, '.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
     expect([hideColors, hideWidths].map((hide) => hide.mock.calls.length)).toEqual([1, 1]);

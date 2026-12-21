@@ -1,13 +1,40 @@
 import { describe, expect, it } from 'vitest';
 
-import { DEFAULT_INK_SETTINGS, ERASER_RADIUS, INK_COLORS, INK_WIDTHS } from '../../src/ink/ink.constants';
+import {
+  DEFAULT_INK_SETTINGS,
+  ERASER_RADIUS,
+  INK_COLORS,
+  INK_ERASER_ORDER,
+  INK_WIDTHS,
+} from '../../src/ink/ink.constants';
 import { extendGesture, finishGesture, startGesture, visibleStrokes } from '../../src/ink/ink-gesture';
-import { canUndo, createHistory, undo } from '../../src/ink/ink-history';
+import { canUndo, createHistory, redo, undo } from '../../src/ink/ink-history';
 
-import type { InkSettings, Stroke } from '../../src/types/ink.types';
+import type { InkPoint, InkSettings, Stroke } from '../../src/types/ink.types';
 
 const PEN: InkSettings = { ...DEFAULT_INK_SETTINGS, color: 'red', width: 'thick' };
-const ERASER: InkSettings = { ...DEFAULT_INK_SETTINGS, tool: 'eraser' };
+/** "Trait entier": every stroke touched goes, whole. */
+const ERASER: InkSettings = { ...DEFAULT_INK_SETTINGS, eraser: 'stroke', tool: 'eraser' };
+/** "Par endroits": only the ink the eraser passes over goes. */
+const RUBBER: InkSettings = { ...DEFAULT_INK_SETTINGS, eraser: 'part', tool: 'eraser' };
+
+/** How far a cut may stray from the eraser's edge: half a CSS pixel. */
+const CUT_TOLERANCE = 0.5;
+
+/** How far a number worked out may stray from the exact one. */
+const ROUNDING = 1e-9;
+
+/** A straight stroke along y = 100, from x 0 to x 400, a point every 10 pixels. */
+const across = (stroke: Pick<Stroke, 'color' | 'size' | 'tool'>): Stroke => ({
+  ...stroke,
+  points: Array.from({ length: 41 }, (_, index): InkPoint => [index * 10, 100]),
+});
+
+/** A rub from the finger down to the finger up, through the points given, at 100 %. */
+const rub = (strokes: readonly Stroke[], [first, ...rest]: readonly InkPoint[]) => {
+  const start = startGesture({ point: first ?? [0, 0], scale: 1, settings: RUBBER, strokes });
+  return rest.reduce((gesture, point) => extendGesture(gesture, { points: [point], strokes }), start);
+};
 
 const line = (y: number): Stroke => ({
   color: '#000',
@@ -95,16 +122,20 @@ describe('ink gestures', () => {
     expect(undo(history).strokes).toEqual(strokes);
   });
 
-  it('erases with a radius set in CSS pixels: on a screen shown at half its size, it reaches twice as far', () => {
-    const stroke = line(0);
-    const reach = ERASER_RADIUS * 2 + stroke.size / 2;
+  it.each(INK_ERASER_ORDER)(
+    'erases with a radius set in CSS pixels, "%s": on a screen shown at half its size, it reaches twice as far',
+    (eraser) => {
+      const stroke = line(0);
+      const reach = ERASER_RADIUS * 2 + stroke.size / 2;
+      const settings: InkSettings = { ...ERASER, eraser };
 
-    const near = startGesture({ point: [10, reach - 1], scale: 0.5, settings: ERASER, strokes: [stroke] });
-    const far = startGesture({ point: [10, reach + 1], scale: 0.5, settings: ERASER, strokes: [stroke] });
+      const near = startGesture({ point: [50, reach - 1], scale: 0.5, settings, strokes: [stroke] });
+      const far = startGesture({ point: [50, reach + 1], scale: 0.5, settings, strokes: [stroke] });
 
-    expect(near.kind === 'erase' && near.erased.size).toBe(1);
-    expect(far.kind === 'erase' && far.erased.size).toBe(0);
-  });
+      expect(visibleStrokes(near, [stroke])).not.toEqual([stroke]);
+      expect(visibleStrokes(far, [stroke])).toEqual([stroke]);
+    },
+  );
 
   it('changes nothing when the eraser touches nothing', () => {
     const history = createHistory([line(0)]);
@@ -112,5 +143,162 @@ describe('ink gestures', () => {
 
     expect(finishGesture(gesture, history)).toBe(history);
     expect(canUndo(finishGesture(gesture, history))).toBe(false);
+  });
+
+  it('erases along its whole path with "Trait entier": from above a stroke to below it in one step', () => {
+    const stroke = line(0);
+    const start = startGesture({ point: [50, -100], scale: 1, settings: ERASER, strokes: [stroke] });
+
+    const gesture = extendGesture(start, { points: [[50, 100]], strokes: [stroke] });
+
+    expect(visibleStrokes(gesture, [stroke])).toEqual([]);
+  });
+
+  describe('"Par endroits"', () => {
+    it.each([
+      { color: INK_COLORS.blue, size: INK_WIDTHS.medium, tool: 'pen' },
+      { color: INK_COLORS.orange, size: INK_WIDTHS.thick * 4, tool: 'highlighter' },
+    ] as const)(
+      'rubs across the middle of a $tool stroke, leaving two strokes of its kind, away from the path',
+      (kind) => {
+        const stroke = across(kind);
+        const reach = ERASER_RADIUS + stroke.size / 2;
+        const isFar = ([x]: InkPoint): boolean => Math.abs(x - 200) > reach;
+
+        const history = finishGesture(
+          rub(
+            [stroke],
+            [
+              [200, 0],
+              [200, 200],
+            ],
+          ),
+          createHistory([stroke]),
+        );
+
+        expect(history.strokes.map(({ color, size, tool }) => ({ color, size, tool }))).toEqual([kind, kind]);
+        const points = history.strokes.flatMap((piece) => piece.points);
+        expect(points.every(([x]) => Math.abs(x - 200) >= reach - ROUNDING)).toBe(true);
+        expect(points.filter((point) => isFar(point) && stroke.points.includes(point))).toEqual(
+          stroke.points.filter(isFar),
+        );
+      },
+    );
+
+    it('cuts on the eraser’s edge, even between two points far apart', () => {
+      const stroke: Stroke = {
+        color: INK_COLORS.black,
+        points: [
+          [0, 0],
+          [400, 0],
+        ],
+        size: INK_WIDTHS.medium,
+        tool: 'pen',
+      };
+      const reach = ERASER_RADIUS + stroke.size / 2;
+
+      const [left, right] = visibleStrokes(rub([stroke], [[200, 0]]), [stroke]);
+
+      expect(Math.abs((left?.points.at(-1)?.[0] ?? 0) - (200 - reach))).toBeLessThanOrEqual(CUT_TOLERANCE);
+      expect(Math.abs((right?.points[0]?.[0] ?? 0) - (200 + reach))).toBeLessThanOrEqual(CUT_TOLERANCE);
+    });
+
+    it('rubs all along its path: from above a stroke to below it in one step, neither point within reach', () => {
+      const stroke = across({ color: INK_COLORS.black, size: INK_WIDTHS.medium, tool: 'pen' });
+
+      const gesture = rub(
+        [stroke],
+        [
+          [200, 0],
+          [200, 200],
+        ],
+      );
+
+      expect(visibleStrokes(gesture, [stroke])).toHaveLength(2);
+    });
+
+    it('shortens a stroke rubbed at its end, and removes one rubbed all over', () => {
+      const stroke = across({ color: INK_COLORS.black, size: INK_WIDTHS.medium, tool: 'pen' });
+
+      const [shorter, ...rest] = visibleStrokes(rub([stroke], [[400, 100]]), [stroke]);
+      const all = rub(
+        [stroke],
+        [
+          [0, 100],
+          [400, 100],
+        ],
+      );
+
+      expect(rest).toEqual([]);
+      expect(shorter?.points[0]).toEqual([0, 100]);
+      expect(shorter?.points.at(-1)?.[0]).toBeCloseTo(400 - ERASER_RADIUS - stroke.size / 2);
+      expect(visibleStrokes(all, [stroke])).toEqual([]);
+    });
+
+    it('takes a dot it touches whole, and keeps the strokes it does not touch, the same strokes', () => {
+      const dot: Stroke = { color: INK_COLORS.black, points: [[100, 0]], size: INK_WIDTHS.thick, tool: 'pen' };
+      const [top, bottom] = [line(0), line(300)];
+
+      const left = visibleStrokes(rub([top, dot, bottom], [[100, 10]]), [top, dot, bottom]);
+
+      expect(left).not.toContain(dot);
+      expect(left.at(-1)).toBe(bottom);
+    });
+
+    it('leaves no crumb: a piece with no length of its own beyond the eraser’s edge goes with the rest', () => {
+      const stroke: Stroke = {
+        color: INK_COLORS.black,
+        points: [
+          [0, 0],
+          [40, 0],
+        ],
+        size: INK_WIDTHS.medium,
+        tool: 'pen',
+      };
+      const reach = ERASER_RADIUS + stroke.size / 2;
+      // Down on its start, away and back down beside it: half a pixel is left between the two places rubbed.
+      const beside = 2 * reach + 0.5;
+
+      const gesture = rub(
+        [stroke],
+        [
+          [0, 0],
+          [0, -100],
+          [beside, -100],
+          [beside, 0],
+        ],
+      );
+
+      expect(visibleStrokes(gesture, [stroke])).toEqual([]);
+    });
+
+    it('shows the ink rubbed out at once, and makes it the ink as one step to undo, then to redo', () => {
+      const stroke = across({ color: INK_COLORS.red, size: INK_WIDTHS.medium, tool: 'pen' });
+      const before = createHistory([stroke]);
+
+      const gesture = rub(before.strokes, [
+        [200, 0],
+        [200, 200],
+      ]);
+      const shown = visibleStrokes(gesture, before.strokes);
+      const after = finishGesture(gesture, before);
+
+      expect(shown).toHaveLength(2);
+      expect(after.strokes).toEqual(shown);
+      expect(undo(after).strokes).toEqual([stroke]);
+      expect(redo(undo(after)).strokes).toEqual(shown);
+    });
+
+    it('changes nothing, and adds no step, when it rubs over no ink', () => {
+      const history = createHistory([line(0)]);
+
+      const gesture = rub(history.strokes, [
+        [10, 500],
+        [300, 500],
+      ]);
+
+      expect(visibleStrokes(gesture, history.strokes)).toBe(history.strokes);
+      expect(finishGesture(gesture, history)).toBe(history);
+    });
   });
 });

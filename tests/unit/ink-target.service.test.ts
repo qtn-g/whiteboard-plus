@@ -37,7 +37,7 @@ const createService = (kept?: InkSettings) => {
 
 describe('inkTargets', () => {
   it('starts on the settings of the last lesson, with no ink to drive', () => {
-    const kept: InkSettings = { color: 'blue', tool: 'highlighter', width: 'thick' };
+    const kept: InkSettings = { color: 'blue', eraser: 'stroke', tool: 'highlighter', width: 'thick' };
 
     expect(createService(kept).service.current()).toEqual({
       settings: kept,
@@ -89,6 +89,23 @@ describe('inkTargets', () => {
     expect(written).toEqual([red]);
     expect(first.chosen.at(-1)).toEqual(red);
     expect(second.chosen).toEqual([red]);
+  });
+
+  it("keeps the eraser's way with the tool, colour and width, and gives it to every ink driven", () => {
+    const { service, written } = createService({ ...DEFAULT_INK_SETTINGS, color: 'red', width: 'thick' });
+    const first = fakeInk();
+    service.attach(first.target, { signal: new AbortController().signal });
+
+    service.choose({ tool: 'eraser' });
+    service.choose({ eraser: 'stroke' });
+    const second = fakeInk();
+    service.attach(second.target, { signal: new AbortController().signal });
+
+    const chosen: InkSettings = { color: 'red', eraser: 'stroke', tool: 'eraser', width: 'thick' };
+    expect(written.at(-1)).toEqual(chosen);
+    expect(first.chosen.at(-1)).toEqual(chosen);
+    expect(second.chosen).toEqual([chosen]);
+    expect(createService(chosen).service.current().settings).toEqual(chosen);
   });
 
   it('lets go of the ink when its pane says so, not when an ink it replaced does', () => {

@@ -52,7 +52,7 @@ describe('wb-ink-surface', () => {
 
   it('draws with the settings it is given', async () => {
     const { canvas, surface } = await renderSurface();
-    surface.settings = { color: 'red', tool: 'highlighter', width: 'thick' };
+    surface.settings = { color: 'red', eraser: 'part', tool: 'highlighter', width: 'thick' };
 
     pointer(canvas).down([5, 5]);
     pointer(canvas).up([5, 5]);
@@ -130,6 +130,27 @@ describe('wb-ink-surface', () => {
       expect(surface.zoom()).toBe(1);
     });
 
+    it('rubs as far as 16 CSS pixels round the finger, zoomed in: half as far in the board’s units', async () => {
+      const { canvas, surface } = await zoomable();
+      const finger = pointer(canvas);
+      finger.down([0, 100]);
+      finger.move([200, 100], [400, 100]);
+      finger.up([400, 100]);
+      surface.zoomStep('in');
+      surface.zoomStep('in');
+      surface.settings = { ...surface.settings, eraser: 'part', tool: 'eraser' };
+      // At 200 %, the line shows at y 200, 12 CSS pixels wide: the eraser reaches it from 16 + 6 CSS pixels away.
+      const [stroke] = surface.strokes();
+
+      finger.down([400, 200 - 23]);
+      finger.up([400, 200 - 23]);
+      expect(surface.strokes()).toEqual([stroke]);
+      finger.down([400, 200 - 21]);
+      finger.up([400, 200 - 21]);
+
+      expect(surface.strokes()).toHaveLength(2);
+    });
+
     it('shows another board from its top left corner at its own size', async () => {
       const { surface } = await zoomable();
       surface.zoomStep('in');
@@ -149,7 +170,7 @@ describe('wb-ink-surface', () => {
     expect(surface.zoom()).toBe(1);
   });
 
-  it('erases the strokes the eraser crosses', async () => {
+  it('erases the strokes the eraser crosses, whole, with "Trait entier"', async () => {
     const { canvas, surface } = await renderSurface();
     const finger = pointer(canvas);
     finger.down([0, 50]);
@@ -158,13 +179,41 @@ describe('wb-ink-surface', () => {
     finger.down([0, 200]);
     finger.move([100, 200]);
     finger.up([100, 200]);
-    surface.settings = { ...surface.settings, tool: 'eraser' };
+    surface.settings = { ...surface.settings, eraser: 'stroke', tool: 'eraser' };
 
     finger.down([50, 30]);
     finger.move([50, 60]);
     finger.up([50, 60]);
 
     expect(surface.strokes().map((stroke) => stroke.points[0])).toEqual([[0, 200]]);
+  });
+
+  it('rubs out the ink the eraser passes over, as one step to undo and redo; over no ink, no step', async () => {
+    const { canvas, changes, surface } = await renderSurface();
+    const finger = pointer(canvas);
+    finger.down([0, 50]);
+    finger.move([100, 50], [200, 50]);
+    finger.up([200, 50]);
+    const [stroke] = surface.strokes();
+    surface.settings = { ...surface.settings, eraser: 'part', tool: 'eraser' };
+
+    finger.down([100, 0]);
+    finger.move([100, 100]);
+    finger.up([100, 100]);
+    finger.down([100, 300]);
+    finger.move([200, 300]);
+    finger.up([200, 300]);
+
+    expect(changes).toHaveLength(2);
+    const pieces = surface.strokes();
+    expect(pieces.map((piece) => [piece.points[0], piece.points.length > 1])).toEqual([
+      [[0, 50], true],
+      [expect.anything(), true],
+    ]);
+    surface.undo();
+    expect(surface.strokes()).toEqual([stroke]);
+    surface.redo();
+    expect(surface.strokes()).toEqual(pieces);
   });
 
   it('undoes, redoes and clears', async () => {
@@ -352,7 +401,7 @@ describe('wb-ink-surface', () => {
       const { canvas, surface } = await withSetSquare();
       pointer(canvas).down([100, 315]);
       pointer(canvas).up([100, 315]);
-      surface.settings = { color: 'black', tool: 'eraser', width: 'medium' };
+      surface.settings = { color: 'black', eraser: 'stroke', tool: 'eraser', width: 'medium' };
 
       pointer(canvas).down([100, 310]);
       pointer(canvas).up([100, 310]);

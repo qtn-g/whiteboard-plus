@@ -154,7 +154,24 @@ describe('settings repository', () => {
 
     const read = await createSettingsRepository(database).readAll();
 
-    expect(read.ok && read.value.ink).toEqual({ color: 'black', tool: 'highlighter', width: 'thick' });
+    expect(read.ok && read.value.ink).toEqual({ color: 'black', eraser: 'part', tool: 'highlighter', width: 'thick' });
+  });
+
+  it('gives ink settings kept with no eraser’s way, or one the app does not have, the eraser "Par endroits"', async () => {
+    const older = openDatabase();
+    await older.settings.put({ key: 'ink', value: { color: 'red', tool: 'eraser', width: 'thin' } });
+    const unknown = openDatabase();
+    await unknown.settings.put({ key: 'ink', value: { color: 'blue', eraser: 'sponge', tool: 'pen', width: 'thick' } });
+    const chosen = openDatabase();
+    await chosen.settings.put({ key: 'ink', value: { color: 'blue', eraser: 'stroke', tool: 'pen', width: 'thick' } });
+
+    const reads = await Promise.all([older, unknown, chosen].map((each) => createSettingsRepository(each).readAll()));
+
+    expect(reads.map((read) => read.ok && read.value.ink)).toEqual([
+      { color: 'red', eraser: 'part', tool: 'eraser', width: 'thin' },
+      { color: 'blue', eraser: 'part', tool: 'pen', width: 'thick' },
+      { color: 'blue', eraser: 'stroke', tool: 'pen', width: 'thick' },
+    ]);
   });
 });
 
@@ -173,8 +190,9 @@ describe('setting guards', () => {
   });
 
   it('accepts the tools, colours and widths the toolbox offers, and nothing else', () => {
-    expect(isInkSettings({ color: 'red', tool: 'highlighter', width: 'thick' })).toBe(true);
-    expect(isInkSettings({ color: 'red', tool: 'laser', width: 'thick' })).toBe(false);
+    expect(isInkSettings({ color: 'red', eraser: 'stroke', tool: 'highlighter', width: 'thick' })).toBe(true);
+    expect(isInkSettings({ color: 'red', eraser: 'part', tool: 'laser', width: 'thick' })).toBe(false);
+    expect(isInkSettings({ color: 'red', eraser: 'sponge', tool: 'pen', width: 'thick' })).toBe(false);
   });
 
   it('keeps the tool and width of a colour the dock no longer has, which gives way to black', () => {
@@ -188,7 +206,9 @@ describe('setting guards', () => {
       tool: 'pen',
       width: 'thin',
     });
-    expect(isInkSettings(withKnownInkColor({ color: 'white', tool: 'laser', width: 'thick' }))).toBe(false);
+    expect(isInkSettings(withKnownInkColor({ color: 'white', eraser: 'part', tool: 'laser', width: 'thick' }))).toBe(
+      false,
+    );
     expect(withKnownInkColor(undefined)).toBeUndefined();
   });
 });

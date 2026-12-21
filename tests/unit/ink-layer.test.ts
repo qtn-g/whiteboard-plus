@@ -1,6 +1,7 @@
 import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { fileStamp } from '../../src/ink/ink-download';
 import { WbInkLayer } from '../../src/ink/ink-layer';
 import { pointer } from './support/pointer';
@@ -180,6 +181,28 @@ describe('wb-ink-layer', () => {
     run('unfreeze');
 
     expect(modes).toEqual(['frozen', 'live']);
+  });
+
+  it('rubs out part of the ink over a frozen frame, and leaves the frame under it', async () => {
+    const { layer, run, surface } = await renderLayer(videoOf({ height: 900, width: 1600 }));
+    const canvas = surface?.shadowRoot?.querySelector('.live');
+    if (!canvas) {
+      throw new Error('No canvas to draw on.');
+    }
+    run('freeze');
+    const frame = surface?.background.get();
+    pointer(canvas).down([100, 50]);
+    pointer(canvas).move([300, 50]);
+    pointer(canvas).up([300, 50]);
+
+    layer.useInkSettings({ ...DEFAULT_INK_SETTINGS, eraser: 'part', tool: 'eraser' });
+    pointer(canvas).down([200, 0]);
+    pointer(canvas).move([200, 100]);
+    pointer(canvas).up([200, 100]);
+
+    expect(surface?.strokes()).toHaveLength(2);
+    expect(surface?.background.get()).toBe(frame);
+    expect(layer.inkState().frame).toBe('frozen');
   });
 
   it('holds ink once something is drawn, or a frame frozen', async () => {
