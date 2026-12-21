@@ -138,4 +138,9 @@ export type BackupDialogView =
   | { readonly kind: 'ready'; readonly prepared: PreparedBackup }
   | { readonly kind: 'readFailed' };
 
+/** The dialog's line for each view: a view added without its line does not compile. */
+export type BackupDialogLines = {
+  readonly [Kind in BackupDialogView['kind']]: (view: BackupDialogView & { readonly kind: Kind }) => string;
+};
+
 export type BackupRead = Result<Backup, BackupReadError>;

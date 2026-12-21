@@ -10,15 +10,17 @@ import { notifier } from '../../services/notifier/notifier.service';
 import styles from './backup-dialog.css?inline';
 import { readyLine, savedNotice } from './backup-texts';
 
-import type { BackupDialogView } from '../../types/backup.types';
+import type { BackupDialogLines, BackupDialogView } from '../../types/backup.types';
 
 /** The dialog's line under its heading: the file being made, what the file holds, or nothing beside a failure. */
-const dialogLine = (view: BackupDialogView): string => {
-  if (view.kind === 'ready') {
-    return readyLine(view.prepared);
-  }
-  return view.kind === 'preparing' ? i18n.t('apps.launcher.backup.preparing') : '';
+const DIALOG_LINE: BackupDialogLines = {
+  preparing: () => i18n.t('apps.launcher.backup.preparing'),
+  readFailed: () => '',
+  ready: (view) => readyLine(view.prepared),
 };
+
+const dialogLine = <Kind extends BackupDialogView['kind']>(view: BackupDialogView & { kind: Kind }): string =>
+  DIALOG_LINE[view.kind](view);
 
 /**
  * Backs up every board and worksheet: it makes the file as it opens, then saves it from one tap. Made first, so that

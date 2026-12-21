@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { BACKUP_NOTHING_SHOWN } from '../../src/services/backup/backup.constants';
 import { backupMegabytes, planRestore } from '../../src/services/backup/backup.rules';
 
-import type { Backup, KeptWork, ShownWork } from '../../src/types/backup.types';
+import type { Backup, KeptWork } from '../../src/types/backup.types';
 import type { Board, Worksheet } from '../../src/types/storage.types';
 
 const boardAt = (id: string, updatedAt: number): Board => ({ createdAt: 1, id, strokes: [], updatedAt });
@@ -32,14 +33,12 @@ const backupOf = ({
 
 const NOTHING_KEPT: KeptWork = { boards: [], worksheets: [] };
 
-const NOTHING_SHOWN: ShownWork = { boards: new Set(), worksheets: new Set() };
-
 describe('planRestore', () => {
   it('adds what this computer does not keep', () => {
     const plan = planRestore({
       backup: backupOf({ boards: [boardAt('b', 5)], worksheets: [worksheetAt('w', 5)] }),
       kept: NOTHING_KEPT,
-      shown: NOTHING_SHOWN,
+      shown: BACKUP_NOTHING_SHOWN,
     });
 
     expect(plan.boards.map(({ action, board }) => [board.id, action])).toEqual([['b', 'add']]);
@@ -64,7 +63,7 @@ describe('planRestore', () => {
           { id: 'newer-here', updatedAt: 9 },
         ],
       },
-      shown: NOTHING_SHOWN,
+      shown: BACKUP_NOTHING_SHOWN,
     });
 
     expect(plan.boards.map(({ action, board }) => [board.id, action])).toEqual([

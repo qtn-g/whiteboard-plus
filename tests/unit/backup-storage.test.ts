@@ -1,6 +1,7 @@
 import Dexie from 'dexie';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { BACKUP_NOTHING_SHOWN } from '../../src/services/backup/backup.constants';
 import { prepareBackup, restoreBackup } from '../../src/services/backup/backup.service';
 import { readBackupFile } from '../../src/services/backup/backup-file';
 import { createBackupRepository } from '../../src/services/storage/backup.repository';
@@ -8,7 +9,7 @@ import { createBoardRepository } from '../../src/services/storage/board.reposito
 import { WbDatabase } from '../../src/services/storage/database';
 import { createWorksheetRepository } from '../../src/services/storage/worksheet.repository';
 
-import type { Backup, BackupRepository, ShownWork } from '../../src/types/backup.types';
+import type { Backup, BackupRepository } from '../../src/types/backup.types';
 import type { Board, BoardRepository, Worksheet, WorksheetRepository } from '../../src/types/storage.types';
 
 const databases: WbDatabase[] = [];
@@ -29,8 +30,6 @@ const createComputer = (): {
     worksheets: createWorksheetRepository(database),
   };
 };
-
-const NOTHING_SHOWN: ShownWork = { boards: new Set(), worksheets: new Set() };
 
 const boardAt = (id: string, updatedAt: number): Board => ({
   background: 'lines',
@@ -108,7 +107,7 @@ describe('backup storage', () => {
   it('restores every board and worksheet onto a computer that keeps nothing, and the same file again changes nothing', async () => {
     const computer = createComputer();
 
-    const first = await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: NOTHING_SHOWN });
+    const first = await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: BACKUP_NOTHING_SHOWN });
 
     expect(first).toEqual({ ok: true, value: { added: 3, open: 0, unchanged: 0, updated: 0 } });
     expect(await computer.boards.get('b1')).toEqual({ ok: true, value: boardAt('b1', 5) });
@@ -117,7 +116,7 @@ describe('backup storage', () => {
     const file = await computer.worksheets.file('w1');
     expect(file.ok && textOf(file.value)).toBe('%PDF-1.7\nw1');
 
-    const second = await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: NOTHING_SHOWN });
+    const second = await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: BACKUP_NOTHING_SHOWN });
 
     expect(second).toEqual({ ok: true, value: { added: 0, open: 0, unchanged: 3, updated: 0 } });
     expect(await computer.backups.count()).toEqual({ ok: true, value: { boards: 2, worksheets: 1 } });
@@ -145,7 +144,7 @@ describe('backup storage', () => {
     const computer = createComputer();
     vi.spyOn(computer.database.worksheets, 'bulkPut').mockRejectedValue(new DOMException('full', 'QuotaExceededError'));
 
-    const restored = await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: NOTHING_SHOWN });
+    const restored = await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: BACKUP_NOTHING_SHOWN });
 
     expect(restored).toEqual({ error: 'failed', ok: false });
     vi.restoreAllMocks();
@@ -158,7 +157,7 @@ describe('backup storage', () => {
     const computer = createComputer();
     computer.database.close();
 
-    expect(await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: NOTHING_SHOWN })).toEqual({
+    expect(await restoreBackup({ backup: BACKUP, repository: computer.backups, shown: BACKUP_NOTHING_SHOWN })).toEqual({
       error: 'unavailable',
       ok: false,
     });

@@ -36,7 +36,7 @@ const actionOf = ({
   return work.updatedAt > keptAt ? 'replace' : 'keep';
 };
 
-const datesOf = (works: readonly DatedWork[]): ReadonlyMap<string, number> =>
+const updatedAtById = (works: readonly DatedWork[]): ReadonlyMap<string, number> =>
   new Map(works.map(({ id, updatedAt }) => [id, updatedAt]));
 
 const countActions = (actions: readonly RestoreAction[]): RestoreCounts => {
@@ -54,8 +54,8 @@ export const planRestore = ({
   readonly kept: KeptWork;
   readonly shown: ShownWork;
 }): RestorePlan => {
-  const keptBoards = datesOf(kept.boards);
-  const keptWorksheets = datesOf(kept.worksheets);
+  const keptBoards = updatedAtById(kept.boards);
+  const keptWorksheets = updatedAtById(kept.worksheets);
   const boards = backup.boards.map(
     (board): PlannedBoard => ({ action: actionOf({ kept: keptBoards, shown: shown.boards, work: board }), board }),
   );

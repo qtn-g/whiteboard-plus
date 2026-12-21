@@ -3,6 +3,7 @@ import { JlButton, JlCard, JlIcon, JlMenu } from '@syware/jlib';
 
 import { i18n } from '../../i18n/i18n';
 import { platformWords } from '../../i18n/platform-words';
+import { BACKUP_NOTHING_SHOWN } from '../../services/backup/backup.constants';
 import { settings } from '../../services/settings/settings.service';
 import { LAUNCHER_APP_ID } from '../../shared.constants';
 import { listApps } from '../registry';
@@ -101,7 +102,7 @@ export class LauncherApp extends Jadis {
     const context = this.appContext;
     return context
       ? { boards: context.boards.takenFrom(context.paneId), worksheets: context.worksheets.takenFrom(context.paneId) }
-      : { boards: new Set(), worksheets: new Set() };
+      : BACKUP_NOTHING_SHOWN;
   }
 
   /** The language for every text, now and at the next visit. */
