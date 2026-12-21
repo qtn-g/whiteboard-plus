@@ -9,7 +9,8 @@ Chrome offers to install it as an app (the icon in the address bar); in Safari, 
 works with no network.
 
 Boards and worksheets are kept in the browser of the computer they were made on (IndexedDB). Nothing is sent to a
-server, and nothing is shared between computers or people.
+server. A backup file ("Sauvegarder", on the apps) carries them to another computer; it is not encrypted, so keep it
+as you keep your paper copies.
 
 ## Develop
 

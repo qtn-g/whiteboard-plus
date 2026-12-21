@@ -10,7 +10,7 @@ import type { CountdownState, StopwatchState, TimerState } from '../../types/tim
 // What the database gives back is checked before the app uses it: an older version, or a broken write, may have left
 // something else.
 
-const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
+export const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isOneOf = (allowed: readonly string[], value: unknown): boolean => allowed.some((each) => each === value);
@@ -63,7 +63,7 @@ const isWorksheetOfPane = (value: unknown): value is Settings['worksheetOfPane']
 
 const isLocale = (value: unknown): value is string => typeof value === 'string';
 
-const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
+export const isTime = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
 const isWholeMinutes = (value: unknown): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= TIMER_MINUTES.min && value <= TIMER_MINUTES.max;
@@ -71,7 +71,7 @@ const isWholeMinutes = (value: unknown): value is number =>
 const isDuration = (value: unknown): value is number => isTime(value) && isWholeMinutes(value / MS_PER_MINUTE);
 
 /** Whether a value names one of a mapper's keys: a status, a mode. */
-const isKeyOf = <K extends string>(map: Readonly<Record<K, unknown>>, value: unknown): value is K =>
+export const isKeyOf = <K extends string>(map: Readonly<Record<K, unknown>>, value: unknown): value is K =>
   typeof value === 'string' && Object.hasOwn(map, value);
 
 const IS_COUNTDOWN_OF_STATUS: Readonly<

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { drawStroke, SAVED_TEXT, strokeCounts } from './support';
+import { controlBySw, drawStroke, SAVED_TEXT, strokeCounts } from './support';
 
 import type { Page } from '@playwright/test';
 
@@ -33,15 +33,6 @@ const pickWorksheet = async (page: Page, file = FIXTURE): Promise<void> => {
 /** The pane's header, once it shows the page: the worksheet's name and where it is in it. */
 const expectPage = async (page: Page, shown: number): Promise<void> => {
   await expect(page.locator('wb-pane .subject')).toHaveText(`worksheet · ${shown} / 4`);
-};
-
-/** The service worker controls the page: what it precached answers with no network. */
-const controlBySw = async (page: Page): Promise<void> => {
-  await page.evaluate(async () => {
-    await navigator.serviceWorker.ready;
-  });
-  await page.reload();
-  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
 };
 
 /** Whether the page shown is drawn: the canvas under the ink holds the page's dark text, not a blank. */
