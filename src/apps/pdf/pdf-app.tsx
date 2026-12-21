@@ -212,9 +212,10 @@ export class WbPdfApp extends Jadis implements InkHolder {
   private inkState(): InkTargetState {
     const { surface } = this._refs;
     return inkStateOf({
-      canSave: surface.background.get() !== undefined,
       frame: 'none',
       history: surface.history(),
+      // Saved once its page is drawn: before, "Save" does not show.
+      save: surface.background.get() === undefined ? undefined : 'ready',
       zoom: surface.zoom(),
     });
   }

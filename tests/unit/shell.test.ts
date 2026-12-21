@@ -383,6 +383,7 @@ describe('wb-shell', () => {
       frame: 'none',
       isEmpty: true,
       page: { background: 'dots', hasSetSquare: false },
+      save: 'empty',
       zoom: 1,
     });
 

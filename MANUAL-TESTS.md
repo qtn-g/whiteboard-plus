@@ -133,6 +133,13 @@ The set square, on the whiteboard only:
       eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
 - [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
       PNG; after a reload, it is gone.
+- [ ] Whiteboard: the dock shows "Enregistrer" after "Géométrie", greyed on an empty board. Draw across the whole board,
+      zoom in to 200 % and slide to a corner, then "Enregistrer": a PNG lands in Downloads at once, named
+      `Whiteboard+ <date> <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's
+      off-white paper and its background, sharp; no set square, even shown.
+- [ ] Print that PNG on the school's printer: the writing and the lines read as on the board.
+- [ ] At 1920 pixels, the dock with "Enregistrer" on the whiteboard stays on one row; on the MacBook's screen, it shows
+      its icon alone. The same in German ("Speichern").
 
 ## 5. Drawing over the shared screen
 

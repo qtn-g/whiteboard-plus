@@ -19,3 +19,9 @@ export const DEFAULT_BOARD_BACKGROUND: BoardBackground = 'dots';
  * it. The squares of 1 cm and the set square's centimetres are both this long.
  */
 export const BOARD_CENTIMETRE = 40;
+
+/**
+ * The most pixels a canvas holds: Safari draws no canvas past 16 777 216. A worksheet's page and the whiteboard's
+ * picture both keep to it.
+ */
+export const CANVAS_MAX_PIXELS = 16_000_000;

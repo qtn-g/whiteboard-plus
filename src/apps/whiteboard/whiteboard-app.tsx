@@ -2,6 +2,8 @@ import { Jadis } from '@jadis/core';
 
 import { i18n } from '../../i18n/i18n';
 import { platformWords } from '../../i18n/platform-words';
+import { downloadCanvas, fileStamp } from '../../ink/ink-download';
+import { renderBoardPicture } from '../../ink/ink-render';
 import { WbInkSurface } from '../../ink/ink-surface';
 import { inkStateOf } from '../../ink/ink-target';
 import { inkTargets } from '../../services/ink-target/ink-target.service';
@@ -47,12 +49,12 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   /** Whether the Mac cannot keep boards: the database did not answer, or a write failed. Leaving then loses ink. */
   private _isStorageBroken = false;
 
-  /** A board has no picture under its ink: nothing to freeze or save. */
+  /** A board has no picture under its ink: nothing to freeze. It saves as a picture of the whole board. */
   private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
     clear: () => this._refs.surface.clear(),
     freeze: () => undefined,
     redo: () => this._refs.surface.redo(),
-    save: () => undefined,
+    save: () => this.savePicture(),
     setSquare: () => this.toggleSetSquare(),
     undo: () => this._refs.surface.undo(),
     unfreeze: () => undefined,
@@ -116,13 +118,16 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   }
 
   inkState(): InkTargetState {
+    const history = this._refs.surface.history();
     return inkStateOf({
       frame: 'none',
-      history: this._refs.surface.history(),
+      history,
       page: {
-        background: this._board ? backgroundOf(this._board) : DEFAULT_BOARD_BACKGROUND,
+        background: this.background(),
         hasSetSquare: this._refs.surface.setSquare.get() !== undefined,
       },
+      // A picture of an empty page is nothing to take out.
+      save: history.strokes.length === 0 ? 'empty' : 'ready',
       zoom: this._refs.surface.zoom(),
     });
   }
@@ -148,6 +153,23 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
 
   runInk(command: InkCommand): void {
     this._commands[command]();
+  }
+
+  private background(): BoardBackground {
+    return this._board ? backgroundOf(this._board) : DEFAULT_BOARD_BACKGROUND;
+  }
+
+  /**
+   * "Save": the whole board as a PNG, on its paper and its background, from the ink in the pane, so it saves also when
+   * the Mac failed to keep the board. Synchronous: Safari downloads only within the tap.
+   */
+  private savePicture(): void {
+    const strokes = this._refs.surface.strokes();
+    if (strokes.length === 0) {
+      return;
+    }
+    const canvas = renderBoardPicture({ paper: BOARD_PAPER[this.background()], strokes });
+    downloadCanvas(canvas, `${i18n.t('ink.fileName', { stamp: fileStamp(new Date()) })}.png`);
   }
 
   /**

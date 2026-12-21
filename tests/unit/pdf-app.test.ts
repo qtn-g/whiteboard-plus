@@ -274,7 +274,7 @@ describe('wb-pdf-app', () => {
     pick(pdfFile());
     await showsPage(1);
     attachOffered(offered);
-    await vi.waitFor(() => expect(inkTargets.current().target?.canSave).toBe(true));
+    await vi.waitFor(() => expect(inkTargets.current().target?.save).toBe('ready'));
     draw([10, 10]);
 
     inkTargets.run('save');

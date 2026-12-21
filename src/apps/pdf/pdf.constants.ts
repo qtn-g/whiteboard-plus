@@ -1,3 +1,5 @@
+import { CANVAS_MAX_PIXELS } from '../../shared.constants';
+
 import type { InkPageMargin } from '../../types/ink.types';
 
 export const PDF_APP_ID = 'pdf';
@@ -37,11 +39,8 @@ export const PDF_PAGE_MARGIN: InkPageMargin = { side: 24, top: 96 };
 /** The list's picture of a worksheet, its first page this wide in pixels: sharp on a Retina tile. */
 export const PDF_PICTURE_WIDTH = 360;
 
-/**
- * The most pixels a page's canvas holds: Safari draws no canvas past 16 777 216. A zoomed page sharpens up to this,
- * then scales.
- */
-export const PDF_RENDER_MAX_PIXELS = 16_000_000;
+/** The most pixels a page's canvas holds: a zoomed page sharpens up to this, then scales. */
+export const PDF_RENDER_MAX_PIXELS = CANVAS_MAX_PIXELS;
 
 /** How much sharper than the page shown a new render must be to be worth drawing again. */
 export const PDF_RENDER_SCALE_TOLERANCE = 0.1;

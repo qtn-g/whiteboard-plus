@@ -501,9 +501,10 @@ jl-button:not([disabled])::part(base):active {
 
 /*
  * The dock in the room it has, measured with every name in French and German, split, the whiteboard focused: 2197
- * pixels for them all in German. Wider than 2200 pixels, it shows every name. On the board, at 1920 pixels, the
- * white zone's buttons, "Rideau", "Partager l'écran", "Diviser" and "Plein écran", show their icon alone, as the
- * layout's do drawing on the shared screen, and the ink zone keeps its names: where it draws, "Fond", "Géométrie".
+ * pixels for them all in German, before the whiteboard had "Enregistrer". Wider than 2200 pixels, it shows every
+ * name. On the board, at 1920 pixels, the white zone's buttons, "Rideau", "Partager l'écran", "Diviser" and "Plein
+ * écran", and the whiteboard's "Enregistrer" show their icon alone, as the layout's do drawing on the shared screen,
+ * the whiteboard's separators come closer, and the ink zone keeps its names: where it draws, "Fond", "Géométrie".
  * Narrower, every button with a name shows its icon alone, the name still read and shown as a tooltip, the zone's
  * chip still saying its app (1594 pixels in French); narrower, the chip shows its icons alone too; narrower still,
  * as on a MacBook's own screen, every button takes a finger's 48 pixels, the least the board's touch needs. Too
@@ -511,7 +512,8 @@ jl-button:not([disabled])::part(base):active {
  */
 @container (max-width: 2200px) {
   .layout .labelled .name,
-  .cover-group .labelled-toggle .name {
+  .cover-group .labelled-toggle .name,
+  .on-page .frame .labelled .name {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -519,7 +521,8 @@ jl-button:not([disabled])::part(base):active {
     clip-path: inset(50%);
   }
 
-  .layout .labelled::part(base) {
+  .layout .labelled::part(base),
+  .on-page .frame .labelled::part(base) {
     width: var(--jl-control-md);
     padding: 0;
   }
@@ -527,6 +530,10 @@ jl-button:not([disabled])::part(base):active {
   .cover-group .toggle.labelled-toggle {
     width: var(--jl-control-md);
     padding: 0;
+  }
+
+  .on-page .separator {
+    margin: 0 var(--jl-space-1);
   }
 }
 
@@ -589,7 +596,8 @@ jl-button:not([disabled])::part(base):active {
   .icon-button::part(base),
   .labelled::part(base),
   .layout .labelled::part(base),
-  .on-screen .layout .labelled::part(base) {
+  .on-screen .layout .labelled::part(base),
+  .on-page .frame .labelled::part(base) {
     width: var(--jl-control-sm);
   }
 
