@@ -244,14 +244,38 @@ and a photo.
 - [ ] "Deutsch": "PDF-Arbeitsblätter", "PDF-Arbeitsblatt öffnen", "Auf diesem Mac gespeichert", "Arbeitsblätter",
       and the refusals in German.
 
-## 9. Languages
+## 9. Back up and restore
+
+- [ ] On the apps, under the tiles: "Sauvegarde", "Sur ce Mac : N tableaux et M fiches.", "Sauvegarder" and
+      "Restaurer", readable from the back of the room; split, in a narrow pane, the band wraps and nothing is cut.
+- [ ] Chrome: "Sauvegarder", then "Enregistrer le fichier": the Mac's save window proposes `Whiteboard+ sauvegarde
+      <date> <time>.wbplus`. Save it on a USB key: "Sauvegarde enregistrée". Again, then "Annuler" in the save window:
+      the dialog stays, with no message.
+- [ ] Safari: "Sauvegarder", then "Enregistrer le fichier": the file lands in Downloads with that name, and the
+      message says so.
+- [ ] Another Mac, or another browser profile with nothing kept: plug in the USB key, "Restaurer", pick the file:
+      the question shows its date and counts. "Restaurer": the boards with their backgrounds and ink, the worksheets
+      with their pages' ink and the page shown last, all back. "Restaurer" the same file again: "Ajoutés : 0".
+- [ ] Draw on a restored board, back up on this Mac, restore that file on the first one: the board shows the new ink;
+      restore the older file afterwards: the new ink stays.
+- [ ] Split, a whiteboard beside the apps: restore a backup holding that board, newer: the board beside keeps its ink,
+      and the message says "Ouverts à côté, non modifiés : 1".
+- [ ] A backup with the scanned 10 MB worksheet and several others: it saves and restores within a few seconds each,
+      the scan as sharp as before.
+- [ ] Refused with a message, nothing added: a PDF, a photo, a backup cut short (a copy with its end removed).
+- [ ] Wi-Fi off: back up and restore as above.
+- [ ] Every step with one tap of a finger at the board, the system's save and open windows included.
+- [ ] "Deutsch": "Sicherung", "Sichern", "Wiederherstellen", the file `Whiteboard+ Sicherung <date> <time>.wbplus`,
+      the question and the messages in German.
+
+## 10. Languages
 
 - [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. "Deutsch", then "Français": French again.
 
-## 10. Without internet
+## 11. Without internet
 
 - [ ] Open Whiteboard+ once with internet, then turn Wi-Fi off and quit the browser.
 - [ ] Open it again: it starts, in both languages, and shares the screen, draws, runs the timer and opens a
@@ -259,6 +283,6 @@ and a photo.
 - [ ] Build a new version and serve it with internet back: "Nouvelle version disponible" shows and stays.
       Nothing reloads until "Mettre à jour" is tapped.
 
-## 11. A whole lesson
+## 12. A whole lesson
 
 - [ ] 45 minutes of use: switching apps, sharing, drawing, freezing, saving. Nothing slows down, nothing is lost.
