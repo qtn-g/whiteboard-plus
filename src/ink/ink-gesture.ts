@@ -1,6 +1,17 @@
 import { ERASER_RADIUS, INK_COLORS, INK_WIDTHS, MIN_POINT_DISTANCE, TOOL_WIDTH_FACTOR } from './ink.constants';
 import { cutStroke, distance, strokeHits } from './ink-geometry';
 import { commit } from './ink-history';
+import {
+  carrySelection,
+  clampOffset,
+  moveTransform,
+  resizeFactor,
+  resizeRange,
+  resizeTransform,
+  selectByLoop,
+  selectionFrame,
+  transformSelection,
+} from './ink-selection';
 import { alongEdge, ruledPoints } from './set-square';
 import { RULED_POINT_SPACING } from './set-square.constants';
 
@@ -12,12 +23,15 @@ import type {
   InkGesture,
   InkHistory,
   InkPoint,
+  InkTool,
   Stroke,
   StrokeTool,
 } from '../types/ink.types';
+import type { SelectionAfter, SelectionPart, SelectionStart } from '../types/ink-selection.types';
 import type { SetSquareEdge } from '../types/set-square.types';
 
-// Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, strokes erased, or ink rubbed out.
+// Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, strokes erased, ink rubbed out, or,
+// with "Sélection", a loop drawn round the ink, a selection moved or resized.
 
 type DrawGesture = Extract<InkGesture, { kind: 'draw' }>;
 
@@ -29,19 +43,63 @@ type RubGesture = Extract<InkGesture, { kind: 'rub' }>;
 
 type ErasingGesture = EraseGesture | RubGesture;
 
-const extendStroke = (gesture: DrawGesture, points: readonly InkPoint[]): DrawGesture => {
+type LoopGesture = Extract<InkGesture, { kind: 'loop' }>;
+
+type MoveGesture = Extract<InkGesture, { kind: 'move' }>;
+
+type ResizeGesture = Extract<InkGesture, { kind: 'resize' }>;
+
+/** A move or a resize of the selected strokes. */
+type SelectionGesture = MoveGesture | ResizeGesture;
+
+/** The points a line goes on through, past those closer than `minDistance` to the last: none when none is far enough. */
+const pointsAdded = (
+  line: readonly InkPoint[],
+  { minDistance, points }: { readonly points: readonly InkPoint[]; readonly minDistance: number },
+): InkPoint[] => {
   const added: InkPoint[] = [];
   points.forEach((point) => {
-    const last = added.at(-1) ?? gesture.stroke.points.at(-1);
-    if (last && distance(last, point) < gesture.minDistance) {
+    const last = added.at(-1) ?? line.at(-1);
+    if (last && distance(last, point) < minDistance) {
       return;
     }
     added.push(point);
   });
+  return added;
+};
+
+const extendStroke = (gesture: DrawGesture, points: readonly InkPoint[]): DrawGesture => {
+  const added = pointsAdded(gesture.stroke.points, { minDistance: gesture.minDistance, points });
   if (added.length === 0) {
     return gesture;
   }
   return { ...gesture, stroke: { ...gesture.stroke, points: [...gesture.stroke.points, ...added] } };
+};
+
+const extendLoop = (gesture: LoopGesture, points: readonly InkPoint[]): LoopGesture => {
+  const added = pointsAdded(gesture.points, { minDistance: gesture.minDistance, points });
+  return added.length === 0 ? gesture : { ...gesture, points: [...gesture.points, ...added] };
+};
+
+/** The selection follows the finger from where it went down, its frame stopped at the edges it may not pass. */
+const extendMove = (gesture: MoveGesture, points: readonly InkPoint[]): MoveGesture => {
+  const last = points.at(-1);
+  if (!last) {
+    return gesture;
+  }
+  const { frame, from, limits } = gesture;
+  const offset = clampOffset({ frame, limits, offset: [last[0] - from[0], last[1] - from[1]] });
+  return { ...gesture, transform: moveTransform(offset) };
+};
+
+/** The selection grows or shrinks with the finger's distance from its frame's top left corner. */
+const extendResize = (gesture: ResizeGesture, points: readonly InkPoint[]): ResizeGesture => {
+  const last = points.at(-1);
+  if (!last) {
+    return gesture;
+  }
+  const { origin, range, reach } = gesture;
+  return { ...gesture, transform: resizeTransform(origin, resizeFactor({ origin, point: last, reach }, range)) };
 };
 
 /** The way the eraser went since its last point, through the points the board reported, in order. */
@@ -132,13 +190,15 @@ const extendRule = (gesture: RuleGesture, points: readonly InkPoint[]): RuleGest
   };
 };
 
+const isStrokeTool = (tool: InkTool): tool is StrokeTool => Object.hasOwn(TOOL_WIDTH_FACTOR, tool);
+
 /**
  * A pen or highlighter down beside an edge of the set square: a straight line along that edge, a normal stroke once
- * done. The eraser erases as anywhere else.
+ * done. The eraser erases, and "Sélection" draws its loop, as anywhere else.
  */
 export const startRuledGesture = (start: GestureStart, edge: SetSquareEdge): InkGesture => {
   const { tool } = start.settings;
-  if (tool === 'eraser') {
+  if (!isStrokeTool(tool)) {
     return startGesture(start);
   }
   const { stroke } = startStroke(start, tool);
@@ -156,6 +216,9 @@ export const startRuledGesture = (start: GestureStart, edge: SetSquareEdge): Ink
 const GESTURE_STEPS: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, step: GestureStep) => InkGesture>> = {
   draw: (gesture, step) => (gesture.kind === 'draw' ? extendStroke(gesture, step.points) : gesture),
   erase: (gesture, step) => (gesture.kind === 'erase' ? eraseAlong(gesture, step) : gesture),
+  loop: (gesture, step) => (gesture.kind === 'loop' ? extendLoop(gesture, step.points) : gesture),
+  move: (gesture, step) => (gesture.kind === 'move' ? extendMove(gesture, step.points) : gesture),
+  resize: (gesture, step) => (gesture.kind === 'resize' ? extendResize(gesture, step.points) : gesture),
   rub: (gesture, step) => (gesture.kind === 'rub' ? rubAlong(gesture, step) : gesture),
   rule: (gesture, step) => (gesture.kind === 'rule' ? extendRule(gesture, step.points) : gesture),
 };
@@ -180,20 +243,61 @@ const ERASER_STARTS: Readonly<Record<InkEraser, (start: GestureStart) => InkGest
     ),
 };
 
-/** A finger down: a stroke's first point, or the eraser's first touch, in the way chosen for it. */
-export const startGesture = (start: GestureStart): InkGesture =>
-  start.settings.tool === 'eraser'
-    ? ERASER_STARTS[start.settings.eraser](start)
-    : startStroke(start, start.settings.tool);
+/** What a finger down starts with each tool. */
+const GESTURE_STARTS: Readonly<Record<InkTool, (start: GestureStart) => InkGesture>> = {
+  eraser: (start) => ERASER_STARTS[start.settings.eraser](start),
+  highlighter: (start) => startStroke(start, 'highlighter'),
+  pen: (start) => startStroke(start, 'pen'),
+  select: ({ point, scale }) => ({ kind: 'loop', minDistance: MIN_POINT_DISTANCE / scale, points: [point] }),
+};
+
+/**
+ * A finger down: a stroke's first point, the eraser's first touch, in the way chosen for it, or the first point of a
+ * loop drawn with "Sélection".
+ */
+export const startGesture = (start: GestureStart): InkGesture => GESTURE_STARTS[start.settings.tool](start);
+
+/** What a finger down on a selection starts: on its handle, a resize; inside its frame, a move. */
+const SELECTION_STARTS: Readonly<Record<SelectionPart, (start: SelectionStart) => SelectionGesture>> = {
+  frame: ({ limits, point, scale, selection }) => ({
+    frame: selectionFrame({ scale, selection }),
+    from: point,
+    kind: 'move',
+    limits,
+    selection,
+    transform: moveTransform([0, 0]),
+  }),
+  handle: ({ limits, point, scale, selection }) => {
+    const frame = selectionFrame({ scale, selection });
+    const origin: InkPoint = [frame.left, frame.top];
+    return {
+      kind: 'resize',
+      origin,
+      range: resizeRange({ limits, scale, selection }),
+      reach: distance(point, origin),
+      selection,
+      transform: resizeTransform(origin, 1),
+    };
+  },
+};
+
+/** A finger down on a selection with "Sélection": it moves the selected strokes, or resizes them by the handle. */
+export const startSelectionGesture = (start: SelectionStart): InkGesture => SELECTION_STARTS[start.part](start);
 
 /** The finger moves: the gesture as it goes on. `showsChange` says whether it needs drawing again. */
 export const extendGesture = (gesture: InkGesture, step: GestureStep): InkGesture =>
   GESTURE_STEPS[gesture.kind](gesture, step);
 
-/** What of a gesture shows: its stroke, the strokes it erased, or the pieces it left of the strokes it rubbed. */
+/**
+ * What of a gesture shows: its stroke, the strokes it erased, the pieces it left of the strokes it rubbed, its loop, or
+ * how far it moved or resized the selection.
+ */
 const SHOWN_OF: Readonly<Record<InkGesture['kind'], (gesture: InkGesture) => unknown>> = {
   draw: (gesture) => (gesture.kind === 'draw' ? gesture.stroke : undefined),
   erase: (gesture) => (gesture.kind === 'erase' ? gesture.erased : undefined),
+  loop: (gesture) => (gesture.kind === 'loop' ? gesture.points : undefined),
+  move: (gesture) => (gesture.kind === 'move' ? gesture.transform : undefined),
+  resize: (gesture) => (gesture.kind === 'resize' ? gesture.transform : undefined),
   rub: (gesture) => (gesture.kind === 'rub' ? gesture.cuts : undefined),
   rule: (gesture) => (gesture.kind === 'rule' ? gesture.stroke : undefined),
 };
@@ -206,6 +310,19 @@ export const showsChange = (before: InkGesture, after: InkGesture): boolean =>
 export const isErasing = (gesture: InkGesture): gesture is ErasingGesture =>
   gesture.kind === 'erase' || gesture.kind === 'rub';
 
+/** Whether a gesture moves or resizes the selected strokes. */
+export const isSelectionGesture = (gesture: InkGesture): gesture is SelectionGesture =>
+  gesture.kind === 'move' || gesture.kind === 'resize';
+
+/** The selection moved or resized as the gesture says, committed as one step: no step when it stayed where it was. */
+const finishSelection = (gesture: InkGesture, history: InkHistory): InkHistory => {
+  if (!isSelectionGesture(gesture)) {
+    return history;
+  }
+  const { strokes } = transformSelection({ selection: gesture.selection, strokes: history.strokes }, gesture.transform);
+  return commit(history, strokes);
+};
+
 const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, history: InkHistory) => InkHistory>> = {
   draw: (gesture, history) =>
     gesture.kind === 'draw' ? commit(history, [...history.strokes, gesture.stroke]) : history,
@@ -216,6 +333,10 @@ const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, histor
           history.strokes.filter((stroke) => !gesture.erased.has(stroke)),
         )
       : history,
+  // A loop only selects: the ink stays as it is.
+  loop: (_, history) => history,
+  move: finishSelection,
+  resize: finishSelection,
   rub: (gesture, history) => {
     const strokes = gesture.kind === 'rub' ? rubbedInk(gesture.cuts, history.strokes) : history.strokes;
     return strokes === history.strokes ? history : commit(history, strokes);
@@ -225,11 +346,21 @@ const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, histor
 };
 
 /**
- * The finger up: the stroke joins the ink, the erased strokes leave it, or the rubbed strokes give way to their pieces,
- * as one step to undo. An eraser that touched nothing changes nothing: no step.
+ * The finger up: the stroke joins the ink, the erased strokes leave it, the rubbed strokes give way to their pieces, or
+ * the selected ones to themselves moved or resized, as one step to undo. An eraser that touched nothing, a loop, and a
+ * selection that stayed where it was change nothing: no step.
  */
 export const finishGesture = (gesture: InkGesture, history: InkHistory): InkHistory =>
   FINISHES[gesture.kind](gesture, history);
+
+/** The ink without the strokes a move or a resize takes along. */
+const withoutSelected = (gesture: InkGesture, strokes: readonly Stroke[]): readonly Stroke[] => {
+  if (!isSelectionGesture(gesture)) {
+    return strokes;
+  }
+  const selected = new Set(gesture.selection);
+  return strokes.filter((stroke) => !selected.has(stroke));
+};
 
 const VISIBLE_OF: Readonly<
   Record<InkGesture['kind'], (gesture: InkGesture, strokes: readonly Stroke[]) => readonly Stroke[]>
@@ -239,10 +370,39 @@ const VISIBLE_OF: Readonly<
     gesture.kind === 'erase' && gesture.erased.size > 0
       ? strokes.filter((stroke) => !gesture.erased.has(stroke))
       : strokes,
+  loop: (_, strokes) => strokes,
+  move: (gesture, strokes) => withoutSelected(gesture, strokes),
+  resize: (gesture, strokes) => withoutSelected(gesture, strokes),
   rub: (gesture, strokes) => (gesture.kind === 'rub' ? rubbedInk(gesture.cuts, strokes) : strokes),
   rule: (_, strokes) => strokes,
 };
 
-/** The strokes to show while a gesture is under way: what the eraser took is gone at once. */
+/**
+ * The strokes to show while a gesture is under way: what the eraser took is gone at once; the selection moved or
+ * resized is drawn apart, over the rest.
+ */
 export const visibleStrokes = (gesture: InkGesture | undefined, strokes: readonly Stroke[]): readonly Stroke[] =>
   gesture ? VISIBLE_OF[gesture.kind](gesture, strokes) : strokes;
+
+/** What each gesture leaves selected once the finger is up. */
+const SELECTED_AFTER: Readonly<
+  Record<InkGesture['kind'], (gesture: InkGesture, after: SelectionAfter) => readonly Stroke[]>
+> = {
+  draw: (_, { selection }) => selection,
+  erase: (_, { selection }) => selection,
+  loop: (gesture, { history, scale, selection }) =>
+    gesture.kind === 'loop' ? selectByLoop(history.strokes, { points: gesture.points, scale }) : selection,
+  move: (_, after) =>
+    carrySelection({ after: after.history.strokes, before: after.before, selection: after.selection }),
+  resize: (_, after) =>
+    carrySelection({ after: after.history.strokes, before: after.before, selection: after.selection }),
+  rub: (_, { selection }) => selection,
+  rule: (_, { selection }) => selection,
+};
+
+/**
+ * What is selected once a gesture is finished: what a loop or a tap took; the selected strokes where a move or a
+ * resize left them; what was selected before, for any other gesture.
+ */
+export const selectedAfter = (gesture: InkGesture, after: SelectionAfter): readonly Stroke[] =>
+  SELECTED_AFTER[gesture.kind](gesture, after);

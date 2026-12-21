@@ -230,7 +230,8 @@ const boundsOf = (points: readonly InkPoint[]): InkBounds =>
 // A finished stroke never changes: its box is measured once.
 const strokeBoxes = new WeakMap<Stroke, InkBounds>();
 
-const strokeBounds = (stroke: Stroke): InkBounds => {
+/** The box round a stroke's points, its width left out. */
+export const strokeBounds = (stroke: Stroke): InkBounds => {
   const cached = strokeBoxes.get(stroke);
   if (cached) {
     return cached;
@@ -320,6 +321,77 @@ export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] =
       pointAlong(points, to),
     ].filter((point) => point !== undefined),
   }));
+};
+
+/** A loop's edges, closed from its end straight back to its start, as the finger lifted closes it. */
+const loopEdges = (loop: readonly InkPoint[]): InkSegment[] =>
+  loop.map((point, index): InkSegment => [point, loop[(index + 1) % loop.length] ?? point]);
+
+/** The smallest number of points a loop needs to enclose anything. */
+const LOOP_MIN_POINTS = 3;
+
+/** Whether a ray from the point to the right crosses an edge: once per edge, its lower end included, its upper not. */
+const rayCrosses = ([x, y]: InkPoint, [[x1, y1], [x2, y2]]: InkSegment): boolean =>
+  y1 > y !== y2 > y && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
+
+/**
+ * Whether a point lies inside a loop drawn round it, closed from its end back to its start: a ray from it crosses the
+ * loop's edges an odd number of times. A loop of fewer than three points encloses nothing.
+ */
+export const isInsideLoop = (point: InkPoint, loop: readonly InkPoint[]): boolean =>
+  loop.length >= LOOP_MIN_POINTS && isInsideEdges(point, loopEdges(loop));
+
+/** Whether a point lies inside a closed loop given by its edges. */
+const isInsideEdges = (point: InkPoint, edges: readonly InkSegment[]): boolean =>
+  edges.filter((edge) => rayCrosses(point, edge)).length % 2 === 1;
+
+const crossOf = (a: InkPoint, b: InkPoint): number => a[0] * b[1] - a[1] * b[0];
+
+/** Where a segment crosses another, as a fraction of the way along the first: none when they do not cross. */
+const crossingAlong = ([start, end]: InkSegment, [from, to]: InkSegment): number | undefined => {
+  const along = minus(end, start);
+  const edge = minus(to, from);
+  const denominator = crossOf(along, edge);
+  if (denominator === 0) {
+    return undefined;
+  }
+  const offset = minus(from, start);
+  const t = crossOf(offset, edge) / denominator;
+  const u = crossOf(offset, along) / denominator;
+  return t > 0 && t < 1 && u >= 0 && u <= 1 ? t : undefined;
+};
+
+/** How long the part of a segment inside a loop is: cut where it crosses the loop, each piece in or out whole. */
+const lengthInsideLoop = (segment: InkSegment, edges: readonly InkSegment[]): number => {
+  const [start, end] = segment;
+  const cuts = [0, ...edges.map((edge) => crossingAlong(segment, edge)).filter((t) => t !== undefined), 1].toSorted(
+    (a, b) => a - b,
+  );
+  const length = distance(start, end);
+  return cuts.slice(1).reduce((inside, to, index) => {
+    const from = cuts[index] ?? to;
+    const middle = (from + to) / 2;
+    const point: InkPoint = [start[0] + middle * (end[0] - start[0]), start[1] + middle * (end[1] - start[1])];
+    return isInsideEdges(point, edges) ? inside + (to - from) * length : inside;
+  }, 0);
+};
+
+/**
+ * The share of a line's length that lies inside a loop, from 0 to 1. A dot, or a line of no length, is all inside or
+ * all outside, as its point is.
+ */
+export const shareInsideLoop = (points: readonly InkPoint[], loop: readonly InkPoint[]): number => {
+  const [first] = points;
+  if (!first || loop.length < LOOP_MIN_POINTS || !boundsMeet([boundsOf(points), boundsOf(loop)], 0)) {
+    return 0;
+  }
+  const segments = segmentsOf(points);
+  const length = segments.reduce((total, [start, end]) => total + distance(start, end), 0);
+  if (length === 0) {
+    return isInsideLoop(first, loop) ? 1 : 0;
+  }
+  const edges = loopEdges(loop);
+  return segments.reduce((inside, segment) => inside + lengthInsideLoop(segment, edges), 0) / length;
 };
 
 /** The polygon around a stroke. A stroke still being drawn keeps its end open to more points. */

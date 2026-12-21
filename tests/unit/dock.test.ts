@@ -20,7 +20,7 @@ import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from 
 
 import type { JlButton } from '@syware/jlib';
 import type { BoardBackground } from '../../src/shared.constants';
-import type { InkSettings } from '../../src/types/ink.types';
+import type { InkColor, InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const WHITEBOARD = 'whiteboard';
@@ -54,13 +54,16 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
   const backgrounds: BoardBackground[] = [];
+  const recolored: InkColor[] = [];
   const target: InkTarget = {
     inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, zoom: undefined, ...state }),
+    recolorInk: (color) => recolored.push(color),
+    releaseInk: () => undefined,
     runInk: (command) => commands.push(command),
     useBackground: (background) => backgrounds.push(background),
     useInkSettings: (each) => chosen.push(each),
   };
-  return { backgrounds, chosen, commands, target };
+  return { backgrounds, chosen, commands, recolored, target };
 };
 
 // The dock follows the app's one layout service and its one ink target: each test starts from one pane, no ink.
@@ -318,6 +321,23 @@ describe('wb-dock', () => {
     expect(find(dock, '.swatch')?.parentElement?.getAttribute('aria-label')).toBe('Couleur');
   });
 
+  it('offers four tools in order, the last "Sélection", each named, pressed once chosen, the black under it', async () => {
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    const dock = await renderDock();
+    const tools = (): HTMLButtonElement[] => [...(dock.shadowRoot?.querySelectorAll<HTMLButtonElement>('.tool') ?? [])];
+    expect(tools().map((tool) => tool.getAttribute('aria-label'))).toEqual([
+      'Stylo',
+      'Surligneur',
+      'Gomme',
+      'Sélection',
+    ]);
+
+    toggleNamed(dock, 'Sélection')?.click();
+
+    expect(tools().map((tool) => tool.getAttribute('aria-pressed'))).toEqual(['false', 'false', 'false', 'true']);
+    expect(find<HTMLElement>(dock, '.tools')?.style.getPropertyValue('--tool-index')).toBe('3');
+  });
+
   it('chooses a colour with one tap, for the ink of the focused pane', async () => {
     const ink = fakeInk();
     inkTargets.attach(ink.target, { signal: attachment.signal });
@@ -396,6 +416,45 @@ describe('wb-dock', () => {
     expect(trigger('.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
   });
 
+  it('keeps the colour on with "Sélection", and greys the width in its place: nothing in the dock moves', async () => {
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    const dock = await renderDock();
+    const shown = (): unknown[] =>
+      ['.colors', '.width-picker', '.eraser-picker'].map((selector) => find<HTMLElement>(dock, selector)?.hidden);
+    const trigger = (selector: string): HTMLButtonElement | null | undefined => find<HTMLButtonElement>(dock, selector);
+
+    toggleNamed(dock, 'Sélection')?.click();
+
+    expect(shown()).toEqual([false, false, true]);
+    expect(trigger('.color-trigger')?.disabled).toBe(false);
+    expect(trigger('.width-trigger')?.disabled).toBe(true);
+    toggleNamed(dock, 'Stylo')?.click();
+    expect(trigger('.width-trigger')?.disabled).toBe(false);
+  });
+
+  it('recolours what the ink selected with each colour tapped, the one chosen already included', async () => {
+    const ink = fakeInk();
+    inkTargets.attach(ink.target, { signal: attachment.signal });
+    const dock = await renderDock();
+    toggleNamed(dock, 'Sélection')?.click();
+
+    toggleNamed(dock, 'Noir')?.click();
+    toggleNamed(dock, 'Rouge')?.click();
+
+    expect(ink.recolored).toEqual(['black', 'red']);
+    expect(ink.chosen.at(-1)).toEqual({ color: 'red', eraser: 'part', tool: 'select', width: 'medium' });
+    expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Rouge');
+  });
+
+  it('names "Sélection" in German', async () => {
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    const dock = await renderDock();
+
+    await i18n.setLocale('de');
+
+    expect(dock.shadowRoot?.querySelectorAll('.tool')[3]?.getAttribute('aria-label')).toBe('Auswahl');
+  });
+
   it('offers the eraser\'s two ways in its menu, headed "Gomme", and chooses one with one tap', async () => {
     const ink = fakeInk();
     inkTargets.attach(ink.target, { signal: attachment.signal });
@@ -455,8 +514,10 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Gomme')?.click();
     toggleNamed(dock, 'Gomme')?.focus();
 
-    // The eraser greys the colour and shows its own menu in the width's place; nothing is drawn, so undo, redo and
-    // clear can do nothing.
+    // "Sélection" comes after the eraser. The eraser greys the colour and shows its own menu in the width's place;
+    // nothing is drawn, so undo, redo and clear can do nothing.
+    key('ArrowRight');
+    expect(focused()).toBe(toggleNamed(dock, 'Sélection'));
     key('ArrowRight');
     expect(focused()).toBe(find(dock, '.eraser-trigger'));
     key('ArrowRight');
@@ -466,11 +527,31 @@ describe('wb-dock', () => {
     key('ArrowLeft');
     key('ArrowLeft');
     key('ArrowLeft');
+    key('ArrowLeft');
     expect(focused()).toBe(toggleNamed(dock, 'Gomme'));
     key('End');
     expect(focused()).toBe(buttonOf(dock, '.home'));
     key('ArrowRight');
     expect(focused()).toBe(toggleNamed(dock, 'Stylo'));
+  });
+
+  it('moves the focus to "Sélection" and the colour with the arrows, past the width it greys', async () => {
+    layout.openApp(WHITEBOARD);
+    inkTargets.attach(fakeInk().target, { signal: attachment.signal });
+    const dock = await renderDock();
+    const focused = (): Element | null | undefined => dock.shadowRoot?.activeElement;
+    const key = (name: string): void => {
+      focused()?.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, composed: true, key: name }));
+    };
+    toggleNamed(dock, 'Gomme')?.focus();
+
+    key('ArrowRight');
+    expect(focused()).toBe(toggleNamed(dock, 'Sélection'));
+    toggleNamed(dock, 'Sélection')?.click();
+    key('ArrowRight');
+    expect(focused()).toBe(find(dock, '.color-trigger'));
+    key('ArrowRight');
+    expect(focused()).toBe(find(dock, '.cover'));
   });
 
   it('undoes, redoes and clears the focused ink, as far as its history allows', async () => {

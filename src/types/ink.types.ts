@@ -1,10 +1,12 @@
+import type { FactorRange, SelectionTransform } from './ink-selection.types';
 import type { Question } from './notifier.types';
 import type { SetSquareEdge } from './set-square.types';
 
-export type InkTool = 'pen' | 'highlighter' | 'eraser';
+/** The tools, the last one, "Sélection", taking ink to move, resize, recolour, copy or remove it. */
+export type InkTool = 'pen' | 'highlighter' | 'eraser' | 'select';
 
 /** The tools that leave a stroke. */
-export type StrokeTool = Exclude<InkTool, 'eraser'>;
+export type StrokeTool = Exclude<InkTool, 'eraser' | 'select'>;
 
 export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple';
 
@@ -105,7 +107,10 @@ export interface InkBounds {
  * has left so far of each stroke it crossed ("Par endroits"), each piece at least `minLength` long, none for a stroke
  * rubbed out: they take its place in the ink as it is then, so a change made to the ink during the rub is kept. Both
  * erasers keep the last point the eraser went through, `radius` its reach, in the ink's own units: the next step rubs
- * along the way from it.
+ * along the way from it. With "Sélection": a loop drawn round the ink, which leaves nothing; the selected strokes
+ * moved from where the finger went down, their frame kept within its limits; or resized about their frame's top left
+ * corner, `reach` the handle's distance from it when the finger went down, the factor within its range. A move and a
+ * resize say how far they went as a transform of the selection.
  */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }
@@ -128,6 +133,23 @@ export type InkGesture =
       readonly radius: number;
       readonly last: InkPoint;
       readonly minLength: number;
+    }
+  | { readonly kind: 'loop'; readonly points: readonly InkPoint[]; readonly minDistance: number }
+  | {
+      readonly kind: 'move';
+      readonly selection: readonly Stroke[];
+      readonly from: InkPoint;
+      readonly frame: InkBounds;
+      readonly limits: InkBounds;
+      readonly transform: SelectionTransform;
+    }
+  | {
+      readonly kind: 'resize';
+      readonly selection: readonly Stroke[];
+      readonly origin: InkPoint;
+      readonly reach: number;
+      readonly range: FactorRange;
+      readonly transform: SelectionTransform;
     };
 
 export interface GestureStart {

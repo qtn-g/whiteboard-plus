@@ -26,7 +26,7 @@ export const INK_COLORS: Record<InkColor, string> = {
 
 export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
 
-export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser'];
+export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser', 'select'];
 
 export const INK_WIDTH_ORDER: readonly InkWidth[] = ['thin', 'medium', 'thick'];
 
@@ -88,6 +88,8 @@ export const DEFAULT_INK_SETTINGS: InkSettings = {
 export const INK_ICON = {
   background: 'rows-3',
   clear: 'trash-2',
+  // The selection's bar: a copy of what is selected, and taking it away.
+  copy: 'copy-plus',
   eraser: 'eraser',
   freeze: 'snowflake',
   highlighter: 'highlighter',
@@ -95,7 +97,9 @@ export const INK_ICON = {
   openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
+  remove: 'trash-2',
   save: 'download',
+  select: 'lasso-select',
   setSquare: 'triangle-right',
   undo: 'undo-2',
   unfreeze: 'play',

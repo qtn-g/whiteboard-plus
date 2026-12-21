@@ -5,17 +5,19 @@ import {
   cutStroke,
   fitContain,
   IDENTITY_VIEWPORT,
+  isInsideLoop,
   moveView,
   outlinePath,
   rescaleFactor,
   scaleStroke,
+  shareInsideLoop,
   strokeHits,
   strokeOutline,
   toInk,
   zoomStep,
 } from '../../src/ink/ink-geometry';
 
-import type { Stroke } from '../../src/types/ink.types';
+import type { InkPoint, Stroke } from '../../src/types/ink.types';
 
 const line: Stroke = {
   color: '#000',
@@ -292,5 +294,83 @@ describe('zoomStep', () => {
 
   it('takes a zoom near a step for the step, and stays at either end', () => {
     expect([zoomStep(0.99, 'in'), zoomStep(4, 'in'), zoomStep(0.25, 'out')]).toEqual([1.5, 4, 0.25]);
+  });
+});
+
+/** A square loop from 0, 0 to 100, 100, drawn round as a finger would, its end left open. */
+const SQUARE_LOOP: readonly InkPoint[] = [
+  [0, 0],
+  [100, 0],
+  [100, 100],
+  [0, 100],
+];
+
+describe('isInsideLoop', () => {
+  it('finds a point inside the loop closed from its end back to its start, and none outside', () => {
+    expect(isInsideLoop([50, 50], SQUARE_LOOP)).toBe(true);
+    expect(isInsideLoop([150, 50], SQUARE_LOOP)).toBe(false);
+    expect(isInsideLoop([50, -10], SQUARE_LOOP)).toBe(false);
+  });
+
+  it('finds the inside of a loop with a dent, and nothing inside a loop of fewer than three points', () => {
+    const dented: readonly InkPoint[] = [
+      [0, 0],
+      [100, 0],
+      [100, 100],
+      [50, 20],
+      [0, 100],
+    ];
+
+    expect(isInsideLoop([50, 10], dented)).toBe(true);
+    expect(isInsideLoop([50, 60], dented)).toBe(false);
+    expect(
+      isInsideLoop(
+        [50, 0],
+        [
+          [0, 0],
+          [100, 0],
+        ],
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('shareInsideLoop', () => {
+  it('measures the share of a line’s length inside the loop', () => {
+    const across = (from: number, to: number): readonly InkPoint[] => [
+      [from, 50],
+      [(from + to) / 2, 50],
+      [to, 50],
+    ];
+
+    expect(shareInsideLoop(across(10, 90), SQUARE_LOOP)).toBeCloseTo(1);
+    expect(shareInsideLoop(across(40, 140), SQUARE_LOOP)).toBeCloseTo(0.6);
+    expect(shareInsideLoop(across(-200, 200), SQUARE_LOOP)).toBeCloseTo(0.25);
+    expect(shareInsideLoop(across(200, 300), SQUARE_LOOP)).toBe(0);
+  });
+
+  it('counts a line that leaves the loop and comes back in only where it is inside', () => {
+    const inAndOut: readonly InkPoint[] = [
+      [50, 50],
+      [150, 50],
+      [150, 70],
+      [50, 70],
+    ];
+
+    expect(shareInsideLoop(inAndOut, SQUARE_LOOP)).toBeCloseTo(100 / 220);
+  });
+
+  it('takes a dot, or a line of no length, whole when its point is inside', () => {
+    expect(shareInsideLoop([[50, 50]], SQUARE_LOOP)).toBe(1);
+    expect(
+      shareInsideLoop(
+        [
+          [50, 50],
+          [50, 50],
+        ],
+        SQUARE_LOOP,
+      ),
+    ).toBe(1);
+    expect(shareInsideLoop([[150, 50]], SQUARE_LOOP)).toBe(0);
   });
 });

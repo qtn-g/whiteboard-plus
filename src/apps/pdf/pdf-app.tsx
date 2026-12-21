@@ -121,6 +121,8 @@ export class WbPdfApp extends Jadis implements InkHolder {
   /** The ink offered to the dock while a worksheet shows: none while the list shows. */
   private readonly _ink: InkTarget = {
     inkState: () => this.inkState(),
+    recolorInk: (color) => this._refs.surface.recolor(color),
+    releaseInk: () => this._refs.surface.deselect(),
     runInk: (command) => this._commands[command](),
     useInkSettings: (settings) => {
       this._refs.surface.settings = settings;

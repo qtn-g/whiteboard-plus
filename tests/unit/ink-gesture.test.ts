@@ -7,8 +7,15 @@ import {
   INK_ERASER_ORDER,
   INK_WIDTHS,
 } from '../../src/ink/ink.constants';
-import { extendGesture, finishGesture, startGesture, visibleStrokes } from '../../src/ink/ink-gesture';
+import {
+  extendGesture,
+  finishGesture,
+  startGesture,
+  startSelectionGesture,
+  visibleStrokes,
+} from '../../src/ink/ink-gesture';
 import { canUndo, createHistory, redo, undo } from '../../src/ink/ink-history';
+import { selectionLimits } from '../../src/ink/ink-selection';
 
 import type { InkPoint, InkSettings, Stroke } from '../../src/types/ink.types';
 
@@ -344,5 +351,99 @@ describe('ink gestures', () => {
       expect(after.strokes.slice(1)).toHaveLength(2);
       expect(after.strokes.slice(1).every(({ color }) => color === INK_COLORS.red)).toBe(true);
     });
+  });
+});
+
+describe('selection gestures', () => {
+  const SELECT: InkSettings = { ...DEFAULT_INK_SETTINGS, tool: 'select' };
+  const first = line(50);
+  const second = line(200);
+  const strokes = [first, second];
+
+  it('draws a loop that leaves nothing: no stroke, no step', () => {
+    const start = startGesture({ point: [0, 0], scale: 1, settings: SELECT, strokes });
+    const loop = extendGesture(start, {
+      points: [
+        [100, 0],
+        [100, 100],
+        [0, 100],
+      ],
+      strokes,
+    });
+    const history = createHistory(strokes);
+
+    expect(loop).toMatchObject({
+      kind: 'loop',
+      points: [
+        [0, 0],
+        [100, 0],
+        [100, 100],
+        [0, 100],
+      ],
+    });
+    expect(visibleStrokes(loop, strokes)).toBe(strokes);
+    expect(finishGesture(loop, history)).toBe(history);
+  });
+
+  it('moves the selection with the finger, hidden from the ink while it moves, as one step to undo', () => {
+    const history = createHistory(strokes);
+    const start = startSelectionGesture({
+      limits: selectionLimits(undefined),
+      part: 'frame',
+      point: [50, 50],
+      scale: 1,
+      selection: [first],
+    });
+    const moved = extendGesture(start, { points: [[250, 60]], strokes });
+
+    expect(visibleStrokes(moved, strokes)).toEqual([second]);
+    const after = finishGesture(moved, history);
+    expect(after.strokes.map((stroke) => stroke.points)).toEqual([
+      [
+        [200, 60],
+        [300, 60],
+      ],
+      second.points,
+    ]);
+    expect(undo(after).strokes).toBe(strokes);
+  });
+
+  it('adds no step for a finger that did not move, and stops the frame at the board’s top', () => {
+    const history = createHistory(strokes);
+    const start = startSelectionGesture({
+      limits: selectionLimits(undefined),
+      part: 'frame',
+      point: [50, 50],
+      scale: 1,
+      selection: [first],
+    });
+
+    expect(finishGesture(start, history)).toBe(history);
+    // The frame's top, at 50 − 3 − 8, stops at 0.
+    const up = finishGesture(extendGesture(start, { points: [[50, -100]], strokes }), history);
+    expect(up.strokes[0]?.points[0]).toEqual([0, 11]);
+  });
+
+  it('resizes the selection about its frame’s top left corner, as one step to undo', () => {
+    const history = createHistory(strokes);
+    // The frame round the first line goes from −11, 39 to 111, 61: its handle at 111, 61.
+    const start = startSelectionGesture({
+      limits: selectionLimits(undefined),
+      part: 'handle',
+      point: [111, 61],
+      scale: 1,
+      selection: [first],
+    });
+    const resized = extendGesture(start, { points: [[233, 83]], strokes });
+
+    const after = finishGesture(resized, history);
+    expect(after.strokes[0]).toMatchObject({
+      points: [
+        [-11 + 11 * 2, 39 + 11 * 2],
+        [-11 + 111 * 2, 39 + 11 * 2],
+      ],
+      size: 12,
+    });
+    expect(after.strokes[1]).toBe(second);
   });
 });

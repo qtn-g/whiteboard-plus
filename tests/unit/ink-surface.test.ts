@@ -1,10 +1,13 @@
 import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { i18n } from '../../src/i18n/i18n';
+import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { WbInkSurface } from '../../src/ink/ink-surface';
 import { pointer } from './support/pointer';
 
-import type { InkHistory } from '../../src/types/ink.types';
+import type { JlButton } from '@syware/jlib';
+import type { InkHistory, InkPoint, InkViewport } from '../../src/types/ink.types';
 
 const renderSurface = async (): Promise<{
   surface: WbInkSurface;
@@ -28,8 +31,9 @@ describe('wb-ink-surface', () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     document.body.replaceChildren();
+    await i18n.setLocale('fr');
   });
 
   it('draws a stroke from a finger down, along, and up, as one change', async () => {
@@ -422,6 +426,430 @@ describe('wb-ink-surface', () => {
 
       expect(surface.zoom()).toBe(2);
       expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [300, 300] });
+    });
+  });
+  describe('with "Sélection"', () => {
+    /** Two lines drawn with the pen, 6 CSS pixels wide: one along y 100 from x 100 to 200, one along y 300. */
+    const withTwoLines = async () => {
+      const rendered = await renderSurface();
+      const { canvas, surface } = rendered;
+      Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 800 });
+      Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 600 });
+      const finger = pointer(canvas);
+      finger.down([100, 100]);
+      finger.move([150, 100], [200, 100]);
+      finger.up([200, 100]);
+      finger.down([100, 300]);
+      finger.move([150, 300], [200, 300]);
+      finger.up([200, 300]);
+      surface.settings = { ...DEFAULT_INK_SETTINGS, tool: 'select' };
+      rendered.changes.length = 0;
+      return { ...rendered, finger };
+    };
+
+    /** A loop round a box, from its top left corner, round, and up. */
+    const loopRound = (finger: ReturnType<typeof pointer>, [left, top, right, bottom]: readonly number[]): void => {
+      finger.down([left ?? 0, top ?? 0]);
+      finger.move([right ?? 0, top ?? 0], [right ?? 0, bottom ?? 0], [left ?? 0, bottom ?? 0]);
+      finger.up([left ?? 0, bottom ?? 0]);
+    };
+
+    const part = <T extends Element>(surface: WbInkSurface, selector: string): T => {
+      const element = surface.shadowRoot?.querySelector<T>(selector);
+      if (!element) {
+        throw new Error(`The surface has no ${selector}.`);
+      }
+      return element;
+    };
+
+    /** Where an element of the selection is placed, in CSS pixels, as its inline style says. */
+    const placeOf = (element: HTMLElement): readonly number[] =>
+      [element.style.left, element.style.top, element.style.width, element.style.height]
+        .filter((value) => value !== '')
+        .map((value) => Number.parseFloat(value));
+
+    const pointsOf = (surface: WbInkSurface): readonly (readonly InkPoint[])[] =>
+      surface.strokes().map((stroke) => stroke.points);
+
+    it('selects with a loop the strokes it takes, and leaves the ink and its history as they were', async () => {
+      const { changes, finger, surface } = await withTwoLines();
+      const history = surface.history();
+
+      loopRound(finger, [80, 80, 220, 120]);
+
+      expect(surface.selectedStrokes()).toEqual([surface.strokes()[0]]);
+      expect(surface.history()).toBe(history);
+      expect(changes).toEqual([]);
+    });
+
+    it('selects with a tap the stroke under the finger; a tap on no ink lets go of the selection', async () => {
+      const { finger, surface } = await withTwoLines();
+
+      finger.down([150, 310]);
+      finger.move([155, 312]);
+      finger.up([155, 312]);
+      expect(surface.selectedStrokes()).toEqual([surface.strokes()[1]]);
+
+      finger.down([500, 500]);
+      finger.up([500, 500]);
+      expect(surface.selectedStrokes()).toEqual([]);
+    });
+
+    it('measures a tap in CSS pixels at any zoom', async () => {
+      const { finger, surface } = await withTwoLines();
+      surface.zoomable = true;
+      surface.zoomStep('in');
+      surface.zoomStep('in');
+
+      // At 200 %, around the middle of the pane, the first line shows at y 100 × 2 − 300 = −100: the second at 300.
+      finger.down([0, 314]);
+      finger.up([0, 314]);
+
+      expect(surface.selectedStrokes()).toEqual([surface.strokes()[1]]);
+    });
+
+    it('lets go of a selection as soon as a finger lands outside its frame, and a loop round no ink selects nothing', async () => {
+      const { finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+
+      finger.down([400, 400]);
+      expect(surface.selectedStrokes()).toEqual([]);
+      finger.move([500, 400], [500, 500], [400, 500]);
+      finger.up([400, 500]);
+
+      expect(surface.selectedStrokes()).toEqual([]);
+    });
+
+    it('frames the selection 8 CSS pixels round its strokes, its handle and bar named, the same size at any zoom', async () => {
+      const { finger, surface } = await withTwoLines();
+      surface.zoomable = true;
+      const views: InkViewport[] = [];
+      surface.events.register('view', (view) => views.push(view));
+      // A third line, from 300 to 400 along y 250: on the pane at 50 %, 100 % and 200 % around its middle.
+      surface.settings = DEFAULT_INK_SETTINGS;
+      finger.down([300, 250]);
+      finger.move([400, 250]);
+      finger.up([400, 250]);
+      surface.settings = { ...DEFAULT_INK_SETTINGS, tool: 'select' };
+      finger.down([350, 250]);
+      finger.up([350, 250]);
+      const frame = part<HTMLElement>(surface, '.selection-frame');
+      const handle = part<HTMLElement>(surface, '.selection-handle');
+      const bar = part<HTMLElement>(surface, '[role="toolbar"]');
+      expect(handle.getAttribute('aria-label')).toBe('Agrandir ou réduire');
+      expect(handle.title).toBe('Agrandir ou réduire');
+      expect(bar.getAttribute('aria-label')).toBe('Sélection');
+      expect([...bar.querySelectorAll('.name')].map((name) => name.textContent)).toEqual(['Dupliquer', 'Supprimer']);
+
+      const zooms: (() => void)[] = [
+        () => undefined,
+        () => {
+          surface.zoomStep('out');
+          surface.zoomStep('out');
+        },
+        () => {
+          surface.resetView();
+          surface.zoomStep('in');
+          surface.zoomStep('in');
+        },
+      ];
+      const places = zooms.map((zoom) => {
+        zoom();
+        const { left, scale, top } = views.at(-1) ?? { left: 0, scale: 1, top: 0 };
+        // The line's box, its width included: 297, 247 to 403, 253 in the ink's units.
+        const box = {
+          bottom: 253 * scale + top,
+          left: 297 * scale + left,
+          right: 403 * scale + left,
+          top: 247 * scale + top,
+        };
+        return {
+          bar: placeOf(bar),
+          expected: {
+            bar: [(box.left + box.right) / 2, box.top - 8 - 12],
+            frame: [box.left - 8, box.top - 8, box.right - box.left + 16, box.bottom - box.top + 16],
+            handle: [box.right + 8, box.bottom + 8],
+          },
+          frame: placeOf(frame),
+          handle: placeOf(handle),
+          scale,
+        };
+      });
+
+      expect(places.map(({ scale }) => scale)).toEqual([1, 0.5, 2]);
+      places.forEach((place) => {
+        expect(place.frame).toEqual(place.expected.frame);
+        expect(place.handle).toEqual(place.expected.handle);
+        expect(place.bar).toEqual(place.expected.bar);
+      });
+    });
+
+    it('puts the bar under the frame where there is no room above it', async () => {
+      const { finger, surface } = await withTwoLines();
+      surface.settings = DEFAULT_INK_SETTINGS;
+      finger.down([300, 10]);
+      finger.move([400, 10]);
+      finger.up([400, 10]);
+      surface.settings = { ...DEFAULT_INK_SETTINGS, tool: 'select' };
+
+      finger.down([350, 12]);
+      finger.up([350, 12]);
+
+      // The line's frame goes from y 7 − 8 to 13 + 8: the bar under it, clear of the handle.
+      expect(placeOf(part(surface, '[role="toolbar"]'))).toEqual([350, 21 + 12 + 14]);
+    });
+
+    it('moves the selection with the finger dragged from inside its frame, as one step to undo and redo', async () => {
+      const { changes, finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+      const bar = part<HTMLElement>(surface, '[role="toolbar"]');
+      const [, second] = surface.strokes();
+
+      finger.down([150, 100]);
+      finger.move([250, 120]);
+      expect(bar.hidden).toBe(true);
+      finger.move([350, 140]);
+      finger.up([350, 140]);
+
+      expect(bar.hidden).toBe(false);
+      expect(changes).toHaveLength(1);
+      expect(pointsOf(surface)[0]).toEqual([
+        [300, 140],
+        [350, 140],
+        [400, 140],
+      ]);
+      expect(surface.strokes()[1]).toBe(second);
+      expect(surface.selectedStrokes()).toEqual([surface.strokes()[0]]);
+      surface.undo();
+      expect(pointsOf(surface)[0]?.[0]).toEqual([100, 100]);
+      surface.redo();
+      expect(pointsOf(surface)[0]?.[0]).toEqual([300, 140]);
+    });
+
+    it("moves by the finger's move in the ink's units: half as far zoomed in to 200 %", async () => {
+      const { finger, surface } = await withTwoLines();
+      surface.zoomable = true;
+      surface.zoomStep('in');
+      surface.zoomStep('in');
+      // At 200 %, the second line shows from x 200 − 400 = −200 to 0 … its middle at x −100: the view slid left.
+      finger.down([-100, 300]);
+      finger.up([-100, 300]);
+      expect(surface.selectedStrokes()).toEqual([surface.strokes()[1]]);
+
+      finger.down([-100, 300]);
+      finger.move([100, 300]);
+      finger.up([100, 300]);
+
+      expect(pointsOf(surface)[1]?.[0]).toEqual([200, 300]);
+    });
+
+    it('changes nothing for a tap inside the frame, and keeps the selection', async () => {
+      const { changes, finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+      const selected = surface.selectedStrokes();
+
+      finger.down([150, 100]);
+      finger.up([150, 100]);
+
+      expect(changes).toEqual([]);
+      expect(surface.selectedStrokes()).toEqual(selected);
+    });
+
+    it('stops the frame at the board’s top and left edges while the finger goes on', async () => {
+      const { finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+
+      finger.down([150, 100]);
+      finger.move([-500, -500]);
+      finger.up([-500, -500]);
+
+      // The frame's left and top, 8 pixels off the line's box, at 0.
+      expect(pointsOf(surface)[0]?.[0]).toEqual([11, 11]);
+    });
+
+    it('resizes the selection by its handle about its frame’s top left corner, as one step to undo', async () => {
+      const { changes, finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+      // The frame from 89, 89 to 211, 111: its handle at 211, 111.
+
+      finger.down([211, 111]);
+      finger.move([333, 133]);
+      finger.up([333, 133]);
+
+      expect(changes).toHaveLength(1);
+      const [stroke] = surface.strokes();
+      expect(stroke?.size).toBeCloseTo(12);
+      expect(stroke?.points[0]?.[0]).toBeCloseTo(89 + 11 * 2);
+      expect(stroke?.points.at(-1)?.[0]).toBeCloseTo(89 + 111 * 2);
+      surface.undo();
+      expect(surface.strokes()[0]?.size).toBe(6);
+    });
+
+    it('stops shrinking at a frame of 32 CSS pixels on its longer side', async () => {
+      const { finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+
+      finger.down([211, 111]);
+      finger.move([90, 90]);
+      finger.up([90, 90]);
+
+      const [stroke] = surface.strokes();
+      // The line's box, 106 wide with its width, shrunk to 16: with the frame's margins, 32.
+      expect((stroke?.size ?? 0) * (106 / 6)).toBeCloseTo(16);
+    });
+
+    it('takes the handle and the frame over the set square, and moves the set square elsewhere on it', async () => {
+      const { finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+      // Level, its long edge's middle at 150, 140: its body covers the first line's frame.
+      surface.setSquare.set({ angle: 0, origin: [150, 140] });
+
+      finger.down([150, 100]);
+      finger.move([150, 150]);
+      finger.up([150, 150]);
+      expect(pointsOf(surface)[0]?.[0]).toEqual([100, 150]);
+      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [150, 140] });
+
+      finger.down([150, 60]);
+      finger.move([160, 60]);
+      finger.up([160, 60]);
+      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [160, 140] });
+    });
+
+    describe('cancelled, by the system or a second finger', () => {
+      it('selects nothing with a loop under way', async () => {
+        const { finger, surface } = await withTwoLines();
+
+        finger.down([80, 80]);
+        finger.move([220, 80], [220, 120]);
+        finger.cancel([220, 120]);
+
+        expect(surface.selectedStrokes()).toEqual([]);
+      });
+
+      it('puts a move back where it was, the selection kept, and adds no step', async () => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+        const before = surface.strokes();
+
+        finger.down([150, 100]);
+        finger.move([350, 140]);
+        finger.cancel([350, 140]);
+
+        expect(surface.strokes()).toBe(before);
+        expect(surface.selectedStrokes()).toEqual([before[0]]);
+        expect(part<HTMLElement>(surface, '[role="toolbar"]').hidden).toBe(false);
+        expect(changes).toEqual([]);
+      });
+
+      it('puts a resize back as it was when a second finger comes', async () => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+        const before = surface.strokes();
+        const second = pointer(part(surface, '.live'), { id: 2, primary: false });
+
+        finger.down([211, 111]);
+        finger.move([333, 133]);
+        second.down([500, 500]);
+        second.up([500, 500]);
+        finger.up([333, 133]);
+
+        expect(surface.strokes()).toBe(before);
+        expect(surface.selectedStrokes()).toEqual([before[0]]);
+        expect(changes).toEqual([]);
+      });
+    });
+
+    describe("the bar's buttons", () => {
+      const press = (surface: WbInkSurface, selector: string): void => {
+        part<JlButton>(surface, selector).events.emit('press');
+      };
+
+      it('"Dupliquer" adds a copy 32 CSS pixels lower and to the right, as one step, and selects the copy', async () => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+
+        press(surface, '.copy');
+
+        expect(changes).toHaveLength(1);
+        expect(pointsOf(surface)).toHaveLength(3);
+        expect(pointsOf(surface)[2]?.[0]).toEqual([132, 132]);
+        expect(surface.selectedStrokes()).toEqual([surface.strokes()[2]]);
+        surface.undo();
+        expect(surface.strokes()).toHaveLength(2);
+      });
+
+      it('"Supprimer" removes the selected strokes as one step, and lets go of the selection', async () => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+        const [, second] = surface.strokes();
+
+        press(surface, '.remove');
+
+        expect(changes).toHaveLength(1);
+        expect(surface.strokes()).toEqual([second]);
+        expect(surface.selectedStrokes()).toEqual([]);
+        expect(part<HTMLElement>(surface, '.selection-frame').hidden).toBe(true);
+        surface.undo();
+        expect(surface.strokes()).toHaveLength(2);
+      });
+    });
+
+    it('recolours the selected strokes as one step, and adds none when they have that colour already', async () => {
+      const { changes, finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+
+      surface.recolor('black');
+      expect(changes).toEqual([]);
+      surface.recolor('red');
+
+      expect(changes).toHaveLength(1);
+      expect(surface.strokes().map((stroke) => stroke.color)).toEqual(['#dc2626', '#1f2328']);
+      expect(surface.selectedStrokes()).toEqual([surface.strokes()[0]]);
+    });
+
+    it('lets go of the selection when another tool is chosen, on undo, redo, clear, other ink, and a rescale', async () => {
+      const { finger, surface } = await withTwoLines();
+      const select = (): void => loopRound(finger, [80, 80, 220, 120]);
+      const lettingGo: (() => void)[] = [
+        () => {
+          surface.settings = DEFAULT_INK_SETTINGS;
+          surface.settings = { ...DEFAULT_INK_SETTINGS, tool: 'select' };
+        },
+        () => surface.undo(),
+        () => surface.redo(),
+        () => surface.clear(),
+        () => {
+          surface.undo();
+          select();
+          surface.load(surface.strokes());
+        },
+        () => surface.deselect(),
+        () => surface.rescale(2),
+      ];
+
+      const kept = lettingGo.map((letGo) => {
+        select();
+        letGo();
+        return surface.selectedStrokes().length;
+      });
+
+      expect(kept).toEqual([0, 0, 0, 0, 0, 0, 0]);
+      expect(part<HTMLElement>(surface, '.selection-frame').hidden).toBe(true);
+    });
+
+    it('names its bar and its handle in German', async () => {
+      const { finger, surface } = await withTwoLines();
+      loopRound(finger, [80, 80, 220, 120]);
+
+      await i18n.setLocale('de');
+
+      expect(part(surface, '[role="toolbar"]').getAttribute('aria-label')).toBe('Auswahl');
+      expect(part(surface, '.selection-handle').getAttribute('aria-label')).toBe('Vergrössern oder verkleinern');
+      expect([...part(surface, '[role="toolbar"]').querySelectorAll('.name')].map((name) => name.textContent)).toEqual([
+        'Duplizieren',
+        'Löschen',
+      ]);
     });
   });
 });

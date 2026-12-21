@@ -296,11 +296,17 @@ export default defineTranslations(fr, {
     freeze: 'Einfrieren',
     redo: 'Wiederholen',
     save: 'Speichern',
+    selection: {
+      copy: 'Duplizieren',
+      remove: 'Löschen',
+      resize: 'Vergrössern oder verkleinern',
+    },
     tools: {
       eraser: 'Radierer',
       highlighter: 'Leuchtstift',
       label: 'Werkzeug',
       pen: 'Stift',
+      select: 'Auswahl',
     },
     undo: 'Rückgängig',
     unfreeze: 'Fortsetzen',
