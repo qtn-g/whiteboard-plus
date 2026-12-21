@@ -55,7 +55,15 @@ export const backupFileName = (date: Date): string =>
   `${i18n.t('apps.launcher.backup.fileName', { stamp: fileStamp(date) })}${BACKUP_EXTENSION}`;
 
 /** A part of the file: one the browser can no longer read, as a USB key pulled out, is damaged. */
-const readPart = async (blob: Blob, start: number, end: number): Promise<Result<ArrayBuffer, 'damaged'>> => {
+const readPart = async ({
+  blob,
+  end,
+  start,
+}: {
+  readonly blob: Blob;
+  readonly start: number;
+  readonly end: number;
+}): Promise<Result<ArrayBuffer, 'damaged'>> => {
   try {
     return { ok: true, value: await blob.slice(start, end).arrayBuffer() };
   } catch {
@@ -67,7 +75,7 @@ const hasMark = (bytes: ArrayBuffer): boolean =>
   new TextDecoder('latin1').decode(bytes.slice(0, BACKUP_FILE_MARK.length)) === BACKUP_FILE_MARK;
 
 const readHeader = async (blob: Blob): Promise<Result<BackupHeader, BackupReadError>> => {
-  const read = await readPart(blob, 0, BACKUP_HEADER_BYTES);
+  const read = await readPart({ blob, end: BACKUP_HEADER_BYTES, start: 0 });
   if (!read.ok) {
     return read;
   }
@@ -98,7 +106,7 @@ const readManifest = async (blob: Blob, manifestLength: number): Promise<Result<
   if (end > blob.size) {
     return DAMAGED;
   }
-  const read = await readPart(blob, BACKUP_HEADER_BYTES, end);
+  const read = await readPart({ blob, end, start: BACKUP_HEADER_BYTES });
   if (!read.ok) {
     return read;
   }
@@ -126,7 +134,7 @@ const readWorksheet = async ({
   readonly entry: BackupManifest['worksheets'][number];
   readonly start: number;
 }): Promise<Result<BackupWorksheet, 'damaged'>> => {
-  const read = await readPart(blob, start, start + entry.fileSize);
+  const read = await readPart({ blob, end: start + entry.fileSize, start });
   if (!(read.ok && hasPdfSignature(read.value))) {
     return DAMAGED;
   }
