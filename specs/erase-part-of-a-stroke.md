@@ -186,11 +186,11 @@ What is kept:
 The menu's heading and its group's name reuse `ink.tools.eraser` ("Gomme", "Radierer"). The new texts belong to the
 ink, under `ink.erasers`:
 
-| Key       | French           | German             |
-| --------- | ---------------- | ------------------ |
-| `current` | Gomme : {name}   | Radierer: {name}   |
-| `part`    | Par endroits     | Stellenweise       |
-| `stroke`  | Trait entier     | Ganzer Strich      |
+| Key       | French         | German           |
+| --------- | -------------- | ---------------- |
+| `current` | Gomme : {name} | Radierer: {name} |
+| `part`    | Par endroits   | Stellenweise     |
+| `stroke`  | Trait entier   | Ganzer Strich    |
 
 `{name}` is the name of the way chosen. French puts a space before the colon, as "Épaisseur : {name}" does; German
 none, as "Strichstärke: {name}". German is Swiss Standard German, as the rest of `src/i18n/de.ts`.
