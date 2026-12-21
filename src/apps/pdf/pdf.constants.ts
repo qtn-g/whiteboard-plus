@@ -13,6 +13,8 @@ export const PDF_CONTROL_ICON = {
   open: 'file-up',
   previous: 'chevron-left',
   remove: 'trash-2',
+  saveDocument: 'file-down',
+  savePage: 'image',
 } as const;
 
 /** What the file picker offers: PDFs only. */
@@ -21,6 +23,11 @@ export const PDF_ACCEPT = 'application/pdf,.pdf';
 export const PDF_MIME_TYPE = 'application/pdf';
 
 export const PDF_EXTENSION = '.pdf';
+
+/** The characters a file name cannot hold on the Mac, Windows or a USB key, each made a "-" in a saved file's name. */
+export const FILE_NAME_FORBIDDEN = /[/\\:*?"<>|]/gu;
+
+export const FILE_NAME_REPLACEMENT = '-';
 
 /** What a PDF file starts with, within its first kilobyte: some carry a few bytes before it. */
 export const PDF_SIGNATURE = '%PDF-';
@@ -50,6 +57,9 @@ export const PDF_SHARPEN_DELAY_MS = 250;
 
 /** The previous and next buttons' icons, in CSS pixels: big enough for a finger at the board. */
 export const PDF_NAV_ICON_SIZE = 36;
+
+/** The icons of the two choices of "Enregistrer", as big as their names read from the back of the room. */
+export const PDF_EXPORT_ICON_SIZE = 36;
 
 /** The bin beside a worksheet's name. */
 export const PDF_REMOVE_ICON_SIZE = 22;

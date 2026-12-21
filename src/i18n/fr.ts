@@ -9,6 +9,23 @@ export default defineTranslations({
     pdf: {
       description: 'Ouvrir une fiche et écrire dessus, page par page.',
       drop: 'Déposez le PDF pour l’ouvrir',
+      export: {
+        close: 'Fermer',
+        document: 'Toute la fiche en PDF',
+        documentHint: 'Chaque page avec ce qui est écrit dessus, à imprimer ou à envoyer aux familles.',
+        downloadedText: '« {file} » est dans les téléchargements.',
+        fileName: '{name} annotée {stamp}',
+        fileType: 'Document PDF',
+        heading: 'Enregistrer « {name} »',
+        page: 'Cette page en image',
+        pageHint: 'La page {page} avec ce qui est écrit dessus, en PNG.',
+        prepareFailed: 'Le PDF n’a pas pu être préparé. Rechargez la page ({reload}), puis réessayez.',
+        preparing: 'Préparation du PDF…',
+        savedHeading: 'PDF enregistré',
+        savedText: '« {file} » est enregistré.',
+        writeFailedHeading: 'PDF non enregistré',
+        writeFailedText: 'Il n’a pas pu être écrit à cet endroit. Réessayez, ou choisissez un autre endroit.',
+      },
       heading: '{name} · {page} / {count}',
       list: {
         action: 'Fiches',

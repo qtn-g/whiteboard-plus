@@ -1,5 +1,8 @@
+import { i18n } from '../../i18n/i18n';
 import { WORKSHEET_MAX_BYTES } from '../../services/storage/storage.constants';
 import {
+  FILE_NAME_FORBIDDEN,
+  FILE_NAME_REPLACEMENT,
   PDF_EXTENSION,
   PDF_MIME_TYPE,
   PDF_RENDER_MAX_PIXELS,
@@ -33,6 +36,16 @@ export const hasPdfSignature = (bytes: ArrayBuffer): boolean =>
 
 /** A worksheet's name as the header shows it: its file's name, without ".pdf". */
 export const worksheetTitle = (name: string): string => (isPdfName(name) ? name.slice(0, -PDF_EXTENSION.length) : name);
+
+/**
+ * The worksheet's PDF with its ink, named as the teacher reads it: the worksheet's name as its header shows it, each
+ * character a file name cannot hold made a "-", then "annotée" and the date and time, as every saved file has them.
+ */
+export const annotatedFileName = ({ name, stamp }: { readonly name: string; readonly stamp: string }): string =>
+  `${i18n.t('apps.pdf.export.fileName', {
+    name: worksheetTitle(name).replace(FILE_NAME_FORBIDDEN, FILE_NAME_REPLACEMENT),
+    stamp,
+  })}${PDF_EXTENSION}`;
 
 /** A page within the worksheet: a page shown last that is gone shows the nearest one. */
 export const clampPage = (page: number, pageCount: number): number =>

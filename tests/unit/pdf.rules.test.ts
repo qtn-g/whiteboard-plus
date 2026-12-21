@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { PDF_PAGE_MARGIN, PDF_RENDER_MAX_PIXELS } from '../../src/apps/pdf/pdf.constants';
 import {
+  annotatedFileName,
   checkWorksheetFile,
   clampPage,
   createWorksheet,
@@ -13,6 +14,7 @@ import {
   withPageShown,
   worksheetTitle,
 } from '../../src/apps/pdf/pdf.rules';
+import { i18n } from '../../src/i18n/i18n';
 import { composeViewports, fitWidth, toInk } from '../../src/ink/ink-geometry';
 import { WORKSHEET_MAX_BYTES } from '../../src/services/storage/storage.constants';
 
@@ -60,6 +62,35 @@ describe('worksheetTitle', () => {
     expect(worksheetTitle('Les fractions.pdf')).toBe('Les fractions');
     expect(worksheetTitle('Scan.PDF')).toBe('Scan');
     expect(worksheetTitle('notes.pdf.txt')).toBe('notes.pdf.txt');
+  });
+});
+
+describe('annotatedFileName', () => {
+  afterEach(async () => {
+    await i18n.setLocale('fr');
+  });
+
+  it('names the PDF after the worksheet as its header shows it, "annotée", the date and time', () => {
+    expect(annotatedFileName({ name: 'Fiche maths CE1.pdf', stamp: '2026-12-21 14.30' })).toBe(
+      'Fiche maths CE1 annotée 2026-12-21 14.30.pdf',
+    );
+  });
+
+  it('puts "-" for each character a file name cannot hold', () => {
+    expect(annotatedFileName({ name: 'Maths: 3/4.pdf', stamp: '2026-12-21 14.30' })).toBe(
+      'Maths- 3-4 annotée 2026-12-21 14.30.pdf',
+    );
+    expect(annotatedFileName({ name: 'a\\b*c?d"e<f>g|h', stamp: '2026-12-21 14.30' })).toBe(
+      'a-b-c-d-e-f-g-h annotée 2026-12-21 14.30.pdf',
+    );
+  });
+
+  it('says "mit Notizen" in German', async () => {
+    await i18n.setLocale('de');
+
+    expect(annotatedFileName({ name: 'Maths: 3/4.pdf', stamp: '2026-12-21 14.30' })).toBe(
+      'Maths- 3-4 mit Notizen 2026-12-21 14.30.pdf',
+    );
   });
 });
 

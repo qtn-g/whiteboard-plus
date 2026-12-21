@@ -12,6 +12,25 @@ export default defineTranslations(fr, {
     pdf: {
       description: 'Ein Arbeitsblatt öffnen und darauf schreiben, Seite für Seite.',
       drop: 'PDF loslassen, um es zu öffnen',
+      export: {
+        close: 'Schliessen',
+        document: 'Ganzes Arbeitsblatt als PDF',
+        documentHint: 'Jede Seite mit allem, was darauf geschrieben ist, zum Drucken oder für die Eltern.',
+        downloadedText: '„{file}“ ist im Ordner „Downloads“.',
+        fileName: '{name} mit Notizen {stamp}',
+        fileType: 'PDF-Dokument',
+        heading: '„{name}“ speichern',
+        page: 'Diese Seite als Bild',
+        pageHint: 'Seite {page} mit allem, was darauf geschrieben ist, als PNG.',
+        prepareFailed:
+          'Das PDF konnte nicht vorbereitet werden. Laden Sie die Seite neu ({reload}) und versuchen Sie es noch einmal.',
+        preparing: 'PDF wird vorbereitet …',
+        savedHeading: 'PDF gespeichert',
+        savedText: '„{file}“ ist gespeichert.',
+        writeFailedHeading: 'PDF nicht gespeichert',
+        writeFailedText:
+          'Es konnte dort nicht geschrieben werden. Versuchen Sie es noch einmal oder wählen Sie einen anderen Ort.',
+      },
       heading: '{name} · {page} / {count}',
       list: {
         action: 'Arbeitsblätter',

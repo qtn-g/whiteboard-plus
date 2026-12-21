@@ -21,3 +21,12 @@ export const PDF_ASSETS_PATH = 'pdfjs/';
  * without carrying them.
  */
 export const PDF_ASSET_FOLDER = { icc: 'iccs', standardFonts: 'standard_fonts', wasm: 'wasm' } as const;
+
+/** How far a page's turn goes at a time, in degrees: a PDF turns its pages by quarter turns only. */
+export const PDF_QUARTER_TURN = 90;
+
+/** The largest value of a colour's channel in `#rrggbb`. */
+export const PDF_RGB_MAX = 255;
+
+/** The colour of a stroke whose own colour cannot be read: black. */
+export const PDF_INK_DEFAULT_COLOR = [0, 0, 0] as const;
