@@ -98,10 +98,6 @@ export const nearestEdge = (
   return near[0]?.edge;
 };
 
-/** The edge of the set square a stroke started here is ruled along: the nearest within reach; none otherwise. */
-export const setSquareEdgeNear = ({ square, ...touch }: SetSquareTouch): GuideEdge | undefined =>
-  nearestEdge(setSquareEdges(square), touch);
-
 /**
  * The points of a stroke ruled along an edge, from where it started to where the finger is now, both brought onto the
  * edge and kept within its ends: evenly spaced, so the pen draws an even line, and set off the edge by half the

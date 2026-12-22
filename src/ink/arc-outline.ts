@@ -1,3 +1,4 @@
+import { ARC_OUTLINE_CAP_STEPS, ARC_OUTLINE_TOLERANCE } from './arc-outline.constants';
 import { COMPASS_ARC, COMPASS_OPENING } from './compass.constants';
 
 import type { ArcCircle } from '../types/arc-outline.types';
@@ -7,18 +8,12 @@ import type { InkPoint, Stroke } from '../types/ink.types';
 // where it closes. A felt pen's line, which thins with speed and starts thin, would. A stroke keeps only its points:
 // they tell an arc, or what the eraser left of one, from a hand's line.
 
-/** How far off their circle an arc's points may be, in the ink's own units: no hand keeps so close to one. */
-const ARC_TOLERANCE = 0.001;
-
-/** The steps round each of its two ends, half a circle each. */
-const CAP_STEPS = 12;
-
 const minus = (a: InkPoint, b: InkPoint): InkPoint => [a[0] - b[0], a[1] - b[1]];
 
 const cross = (a: InkPoint, b: InkPoint): number => a[0] * b[1] - a[1] * b[0];
 
 /** The circle through three points: one with no radius, or no end to it, when they are in line. */
-const circleThrough = (a: InkPoint, b: InkPoint, c: InkPoint): ArcCircle => {
+const circleThrough = ([a, b, c]: readonly [InkPoint, InkPoint, InkPoint]): ArcCircle => {
   const [u, v] = [minus(b, a), minus(c, a)];
   const twice = 2 * cross(u, v);
   const [uu, vv] = [u[0] * u[0] + u[1] * u[1], v[0] * v[0] + v[1] * v[1]];
@@ -39,18 +34,18 @@ export const arcCircle = (points: readonly InkPoint[]): ArcCircle | undefined =>
   if (!(a && b && c)) {
     return undefined;
   }
-  const circle = circleThrough(a, b, c);
+  const circle = circleThrough([a, b, c]);
   const { center, radius } = circle;
-  const isOpening = radius <= COMPASS_OPENING.max + ARC_TOLERANCE;
+  const isOpening = radius <= COMPASS_OPENING.max + ARC_OUTLINE_TOLERANCE;
   const follows = ([x, y]: InkPoint): boolean =>
-    Math.abs(Math.hypot(x - center[0], y - center[1]) - radius) <= ARC_TOLERANCE;
+    Math.abs(Math.hypot(x - center[0], y - center[1]) - radius) <= ARC_OUTLINE_TOLERANCE;
   return isOpening && inner.every(follows) ? circle : undefined;
 };
 
 /** Half a circle round an arc's end, from one of its sides to the other, by way of `ahead`. */
 const capOf = (end: InkPoint, { ahead, side }: { readonly side: InkPoint; readonly ahead: InkPoint }): InkPoint[] =>
-  Array.from({ length: CAP_STEPS - 1 }, (_, index) => {
-    const angle = ((index + 1) * Math.PI) / CAP_STEPS;
+  Array.from({ length: ARC_OUTLINE_CAP_STEPS - 1 }, (_, index) => {
+    const angle = ((index + 1) * Math.PI) / ARC_OUTLINE_CAP_STEPS;
     const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
     return [end[0] + side[0] * cos + ahead[0] * sin, end[1] + side[1] * cos + ahead[1] * sin];
   });

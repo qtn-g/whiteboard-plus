@@ -1,10 +1,11 @@
-import { CANVAS_ICON_BOX, COMPASS_GRIP_ICON } from '../icons/canvas-icons';
+import { COMPASS_GRIP_ICON } from '../icons/canvas-icons';
+import { CANVAS_ICON_BOX } from '../icons/canvas-icons.constants';
 import { gripOffsets } from './compass';
 import { COMPASS_STYLE } from './compass.constants';
 import { enterInstrument, radiansOf } from './instrument-parts-render';
 
-import type { Compass, CompassGrip } from '../types/compass.types';
-import type { InstrumentView } from '../types/instruments.types';
+import type { CompassGrip } from '../types/compass.types';
+import type { InstrumentDrawing } from '../types/instruments.types';
 
 // Draws the compass over the ink, seen from above: never part of a board, its picture or a PNG. Its opening grows with
 // the zoom; its arm, its marks and its grips are as big on the screen at any zoom, drawn here in CSS pixels.
@@ -82,7 +83,10 @@ const drawGrip = (
 };
 
 /** Draws the compass where it lies, its opening as big as the zoom makes it. */
-export const drawCompass = (context: CanvasRenderingContext2D, compass: Compass, view: InstrumentView): void => {
+export const drawCompass = (
+  context: CanvasRenderingContext2D,
+  { place: compass, view }: InstrumentDrawing<'compass'>,
+): void => {
   const { scale } = view.viewport;
   const { draw, move, open } = gripOffsets(compass, scale);
   const opening = compass.opening * scale;

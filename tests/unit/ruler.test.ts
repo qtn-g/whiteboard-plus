@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
-import { moveRuler, placeRuler, rulerEdgeNear, rulerPartAt, startRulerGesture } from '../../src/ink/ruler';
+import { instrumentEdgeNear } from '../../src/ink/instruments';
+import { moveRuler, placeRuler, rulerPartAt, startRulerGesture } from '../../src/ink/ruler';
 import { ruledPoints } from '../../src/ink/set-square';
 
 import type { InkPoint } from '../../src/types/ink.types';
+import type { Instrument } from '../../src/types/instruments.types';
 import type { Ruler } from '../../src/types/ruler.types';
 
 /** A ruler level, its 0 at 0, 0: its body from -20 to 860 across, and from 0, its graduated edge, to 100 down. */
 const LEVEL: Ruler = { angle: 0, origin: [0, 0] };
+
+const ON_BOARD: readonly Instrument[] = [{ name: 'ruler', place: LEVEL }];
 
 /** A finger at an angle from the 0, as far from it as the handle's middle. */
 const HANDLE: InkPoint = [860, 50];
@@ -48,34 +52,34 @@ describe('rulerPartAt', () => {
   });
 });
 
-describe('rulerEdgeNear', () => {
+describe('instrumentEdgeNear, with a ruler', () => {
   it('rules along either long edge a stroke started within 24 pixels of it, its ink outside the ruler', () => {
-    expect(rulerEdgeNear({ point: [400, -20], ruler: LEVEL, scale: 1 })).toMatchObject({
+    expect(instrumentEdgeNear(ON_BOARD, { point: [400, -20], scale: 1 })).toMatchObject({
       end: [860, 0],
       outward: [0, -1],
       start: [-20, 0],
     });
-    expect(rulerEdgeNear({ point: [400, 120], ruler: LEVEL, scale: 1 })).toMatchObject({
+    expect(instrumentEdgeNear(ON_BOARD, { point: [400, 120], scale: 1 })).toMatchObject({
       end: [860, 100],
       outward: [0, 1],
       start: [-20, 100],
     });
-    expect(rulerEdgeNear({ point: [400, -25], ruler: LEVEL, scale: 1 })).toBeUndefined();
-    expect(rulerEdgeNear({ point: [400, 125], ruler: LEVEL, scale: 1 })).toBeUndefined();
+    expect(instrumentEdgeNear(ON_BOARD, { point: [400, -25], scale: 1 })).toBeUndefined();
+    expect(instrumentEdgeNear(ON_BOARD, { point: [400, 125], scale: 1 })).toBeUndefined();
   });
 
   it('reaches half as far in the board’s units at 200 %', () => {
-    expect(rulerEdgeNear({ point: [400, -11], ruler: LEVEL, scale: 2 })).toBeDefined();
-    expect(rulerEdgeNear({ point: [400, -13], ruler: LEVEL, scale: 2 })).toBeUndefined();
+    expect(instrumentEdgeNear(ON_BOARD, { point: [400, -11], scale: 2 })).toBeDefined();
+    expect(instrumentEdgeNear(ON_BOARD, { point: [400, -13], scale: 2 })).toBeUndefined();
   });
 
   it('rules nothing beside a short end, even zoomed out, where a finger there reaches the long edges', () => {
-    expect(rulerEdgeNear({ point: [-25, 50], ruler: LEVEL, scale: 1 })).toBeUndefined();
-    expect(rulerEdgeNear({ point: [-25, 50], ruler: LEVEL, scale: 0.25 })).toBeUndefined();
+    expect(instrumentEdgeNear(ON_BOARD, { point: [-25, 50], scale: 1 })).toBeUndefined();
+    expect(instrumentEdgeNear(ON_BOARD, { point: [-25, 50], scale: 0.25 })).toBeUndefined();
   });
 
   it('rules against the edge, half the stroke’s width off it, never past its ends', () => {
-    const edge = rulerEdgeNear({ point: [400, -20], ruler: LEVEL, scale: 1 });
+    const edge = instrumentEdgeNear(ON_BOARD, { point: [400, -20], scale: 1 });
     if (!edge) {
       throw new Error('No edge.');
     }

@@ -4,8 +4,7 @@ import { RULER_HANDLE } from './ruler';
 import { RULER_SIZE } from './ruler.constants';
 import { SET_SQUARE_STYLE } from './set-square.constants';
 
-import type { InstrumentView } from '../types/instruments.types';
-import type { Ruler } from '../types/ruler.types';
+import type { InstrumentDrawing } from '../types/instruments.types';
 
 // Draws the ruler over the ink, in the set square's look: never part of a board, its picture or a PNG.
 
@@ -61,7 +60,10 @@ const drawPivot = (context: CanvasRenderingContext2D, scale: number): void => {
 };
 
 /** Draws the ruler where it lies, as big as the zoom makes it. */
-export const drawRuler = (context: CanvasRenderingContext2D, ruler: Ruler, view: InstrumentView): void => {
+export const drawRuler = (
+  context: CanvasRenderingContext2D,
+  { place: ruler, view }: InstrumentDrawing<'ruler'>,
+): void => {
   const { scale } = view.viewport;
   enterInstrument(context, { place: ruler, view });
   drawBody(context, scale);

@@ -3,17 +3,13 @@ import { drawReading } from './instrument-parts-render';
 import { drawRuler } from './ruler-render';
 import { drawSetSquare } from './set-square-render';
 
-import type { Instrument, InstrumentPlaces, InstrumentsScene, InstrumentView } from '../types/instruments.types';
+import type { Instrument, InstrumentDrawing, InstrumentsScene, InstrumentView } from '../types/instruments.types';
 import type { InstrumentName } from './instruments.constants';
 
 // Draws the instruments over the ink: never part of a board, its picture or a PNG.
 
 const DRAWINGS: {
-  readonly [Name in InstrumentName]: (
-    context: CanvasRenderingContext2D,
-    place: InstrumentPlaces[Name],
-    view: InstrumentView,
-  ) => void;
+  readonly [Name in InstrumentName]: (context: CanvasRenderingContext2D, drawing: InstrumentDrawing<Name>) => void;
 } = {
   compass: drawCompass,
   ruler: drawRuler,
@@ -22,9 +18,8 @@ const DRAWINGS: {
 
 const drawInstrument = <Name extends InstrumentName>(
   context: CanvasRenderingContext2D,
-  { name, place }: Instrument<Name>,
-  view: InstrumentView,
-): void => DRAWINGS[name](context, place, view);
+  { instrument, view }: { readonly instrument: Instrument<Name>; readonly view: InstrumentView },
+): void => DRAWINGS[instrument.name](context, { place: instrument.place, view });
 
 /** Clears the canvas and draws each instrument where it lies, the last on top, then what the one held reads. */
 export const paintInstruments = (
@@ -34,9 +29,10 @@ export const paintInstruments = (
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.clearRect(0, 0, context.canvas.width, context.canvas.height);
   instruments.forEach((instrument) => {
-    drawInstrument(context, instrument, view);
+    drawInstrument(context, { instrument, view });
   });
-  if (reading) {
-    drawReading(context, reading, view);
+  if (!reading) {
+    return;
   }
+  drawReading(context, { reading, view });
 };

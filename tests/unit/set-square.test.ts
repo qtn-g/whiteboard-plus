@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   moveSetSquare,
+  nearestEdge,
   placeSetSquare,
   ruledPoints,
   setSquareCorners,
-  setSquareEdgeNear,
   setSquareEdges,
   setSquarePartAt,
   snapAngle,
@@ -55,24 +55,24 @@ describe('setSquarePartAt', () => {
   });
 });
 
-describe('setSquareEdgeNear', () => {
+describe('nearestEdge, of a set square', () => {
   it('rules along the long edge a stroke started within 24 pixels of it', () => {
     const [long] = setSquareEdges(LEVEL);
 
-    expect(setSquareEdgeNear({ point: [0, 20], scale: 1, square: LEVEL })).toEqual(long);
-    expect(setSquareEdgeNear({ point: [0, 30], scale: 1, square: LEVEL })).toBeUndefined();
+    expect(nearestEdge(setSquareEdges(LEVEL), { point: [0, 20], scale: 1 })).toEqual(long);
+    expect(nearestEdge(setSquareEdges(LEVEL), { point: [0, 30], scale: 1 })).toBeUndefined();
   });
 
   it('measures the reach on the screen: zoomed in, the reach is fewer of the ink’s units', () => {
-    expect(setSquareEdgeNear({ point: [0, 20], scale: 2, square: LEVEL })).toBeUndefined();
-    expect(setSquareEdgeNear({ point: [0, 10], scale: 2, square: LEVEL })).toBeDefined();
+    expect(nearestEdge(setSquareEdges(LEVEL), { point: [0, 20], scale: 2 })).toBeUndefined();
+    expect(nearestEdge(setSquareEdges(LEVEL), { point: [0, 10], scale: 2 })).toBeDefined();
   });
 
   it('rules along a leg too, the nearest edge first', () => {
     const [, right, left] = setSquareEdges(LEVEL);
 
-    expect(setSquareEdgeNear({ point: [150, -150], scale: 1, square: LEVEL })).toEqual(right);
-    expect(setSquareEdgeNear({ point: [-150, -150], scale: 1, square: LEVEL })).toEqual(left);
+    expect(nearestEdge(setSquareEdges(LEVEL), { point: [150, -150], scale: 1 })).toEqual(right);
+    expect(nearestEdge(setSquareEdges(LEVEL), { point: [-150, -150], scale: 1 })).toEqual(left);
   });
 
   it('points each edge’s outward side away from the triangle', () => {

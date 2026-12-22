@@ -1,6 +1,6 @@
 import { distance } from './ink-geometry';
 import { RULER_SIZE } from './ruler.constants';
-import { moveSetSquare, nearestEdge, offBoard, onBoard, startSetSquareGesture } from './set-square';
+import { moveSetSquare, offBoard, onBoard, startSetSquareGesture } from './set-square';
 import { SET_SQUARE_TOUCH } from './set-square.constants';
 
 import type { InkPoint } from '../types/ink.types';
@@ -55,9 +55,6 @@ export const rulerEdgesBeside = ({ point, ruler }: Omit<RulerTouch, 'scale'>): r
   });
   return [edgeAt(0, -1), edgeAt(BODY.bottom, 1)];
 };
-
-/** The long edge a stroke started here is ruled along: the nearest within reach; none otherwise. */
-export const rulerEdgeNear = (touch: RulerTouch): GuideEdge | undefined => nearestEdge(rulerEdgesBeside(touch), touch);
 
 /** A finger down on the ruler: on its handle it turns it, on its body it slides it. */
 export const startRulerGesture = ({

@@ -60,6 +60,12 @@ export const STROKE_SHAPE: Record<StrokeTool, StrokeShape> = {
   pen: { simulatePressure: true, smoothing: 0.5, streamline: 0.5, thinning: 0.5 },
 };
 
+/**
+ * The decimals a path is written with. Each of its curves bends from the last one's, mirrored: what rounding takes adds
+ * up from one to the next, and two decimals bent a long circle by a quarter of a unit.
+ */
+export const PATH_DECIMALS = 6;
+
 /** How far the eraser reaches, in CSS pixels: a finger's width. */
 export const ERASER_RADIUS = 16;
 

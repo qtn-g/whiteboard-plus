@@ -65,8 +65,10 @@ export const drawTurnHandle = (
 /** What the instrument held reads, in a black pill over its place, level whatever the turn, in CSS pixels. */
 export const drawReading = (
   context: CanvasRenderingContext2D,
-  { at, text }: InstrumentReading,
-  { pixelRatio, viewport }: InstrumentView,
+  {
+    reading: { at, text },
+    view: { pixelRatio, viewport },
+  }: { readonly reading: InstrumentReading; readonly view: InstrumentView },
 ): void => {
   const x = viewport.left + at[0] * viewport.scale;
   const y = viewport.top + at[1] * viewport.scale;

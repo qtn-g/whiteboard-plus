@@ -51,8 +51,9 @@ import type { InstrumentName } from './instruments.constants';
  * drawn again only when the view moves; the finished strokes, drawn again only when they change; the instruments over
  * them, those that show; and the stroke under way on top, drawn again at each point. A finger that lands on an
  * instrument slides, turns or opens it and draws nothing, but on the compass's pencil, which draws an arc as it turns; a
- * pen or highlighter stroke started beside an instrument's edge is ruled along it. A zoomable surface, as the whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the
- * strokes keep their own units, and one drawn zoomed in is finer, as the pen's width is a width on the screen.
+ * pen or highlighter stroke started beside an instrument's edge is ruled along it. A zoomable surface, as the
+ * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the strokes keep their own units, and
+ * one drawn zoomed in is finer, as the pen's width is a width on the screen.
  */
 export class WbInkSurface extends Jadis {
   static readonly selector = 'wb-ink-surface';

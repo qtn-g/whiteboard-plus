@@ -1,7 +1,14 @@
 import { getStroke } from 'perfect-freehand';
 
 import { arcCircle, arcOutline } from './arc-outline';
-import { INK_ZOOM, INK_ZOOM_STEP_TOLERANCE, INK_ZOOM_STEPS, SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
+import {
+  INK_ZOOM,
+  INK_ZOOM_STEP_TOLERANCE,
+  INK_ZOOM_STEPS,
+  PATH_DECIMALS,
+  SAME_SHAPE_TOLERANCE,
+  STROKE_SHAPE,
+} from './ink.constants';
 
 import type {
   EraserPath,
@@ -337,12 +344,6 @@ export const strokeOutline = (stroke: Stroke, isComplete: boolean): (readonly nu
     { ...STROKE_SHAPE[stroke.tool], last: isComplete, size: stroke.size },
   );
 };
-
-/**
- * The decimals a path is written with. Each of its curves bends from the last one's, mirrored: what rounding takes adds
- * up from one to the next, and two decimals bent a long circle by a quarter of a unit.
- */
-const PATH_DECIMALS = 6;
 
 const pathPair = (x: number, y: number): string => `${x.toFixed(PATH_DECIMALS)},${y.toFixed(PATH_DECIMALS)}`;
 

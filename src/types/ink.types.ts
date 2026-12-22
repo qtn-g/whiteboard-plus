@@ -101,12 +101,12 @@ export interface InkBounds {
 }
 
 /**
- * A stroke being drawn, a stroke ruled along an instrument's edge (from where it started along that edge, its
- * points `spacing` apart), an arc drawn by the compass as it turns, the strokes an eraser has touched so far, whole ("Trait entier"), or the pieces an eraser
- * has left so far of each stroke it crossed ("Par endroits"), each piece at least `minLength` long, none for a stroke
- * rubbed out: they take its place in the ink as it is then, so a change made to the ink during the rub is kept. Both
- * erasers keep the last point the eraser went through, `radius` its reach, in the ink's own units: the next step rubs
- * along the way from it.
+ * A stroke being drawn, a stroke ruled along an instrument's edge (from where it started along that edge, its points
+ * `spacing` apart), an arc drawn by the compass as it turns, the strokes an eraser has touched so far, whole ("Trait
+ * entier"), or the pieces an eraser has left so far of each stroke it crossed ("Par endroits"), each piece at least
+ * `minLength` long, none for a stroke rubbed out: they take its place in the ink as it is then, so a change made to the
+ * ink during the rub is kept. Both erasers keep the last point the eraser went through, `radius` its reach, in the
+ * ink's own units: the next step rubs along the way from it.
  */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }

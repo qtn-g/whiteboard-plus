@@ -46,6 +46,12 @@ export interface InstrumentView {
   readonly viewport: InkViewport;
 }
 
+/** One instrument to draw: how it lies, and the view it is seen through. */
+export interface InstrumentDrawing<Name extends InstrumentName> {
+  readonly place: InstrumentPlaces[Name];
+  readonly view: InstrumentView;
+}
+
 /** What draws the instruments: how they lie, the last on top, and what the one held reads. */
 export interface InstrumentsScene extends InstrumentView {
   readonly instruments: readonly Instrument[];

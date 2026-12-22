@@ -5,9 +5,6 @@ import type { CompassGrip } from '../types/compass.types';
 
 // The pictures drawn on a canvas, where no jl-icon can be: from the same icons as the rest of the app.
 
-/** The box lucide draws every icon in. */
-export const CANVAS_ICON_BOX = 24;
-
 /** An icon's lines, each a path of its own: for icons drawn with paths alone. */
 const pathsOf = (icon: IconNode): readonly string[] => icon.map(([, { d }]) => String(d));
 

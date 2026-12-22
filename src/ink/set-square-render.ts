@@ -3,8 +3,7 @@ import { drawTurnHandle, enterInstrument, fontOf, radiansOf } from './instrument
 import { HALF_TURN, SET_SQUARE_SIZE, SET_SQUARE_STYLE } from './set-square.constants';
 
 import type { InkPoint } from '../types/ink.types';
-import type { InstrumentView } from '../types/instruments.types';
-import type { SetSquare } from '../types/set-square.types';
+import type { InstrumentDrawing } from '../types/instruments.types';
 
 // Draws the set square over the ink: never part of a board, its picture or a PNG.
 
@@ -99,7 +98,10 @@ const drawProtractor = (context: CanvasRenderingContext2D, scale: number): void 
 };
 
 /** Draws the set square where it lies, as big as the zoom makes it. */
-export const drawSetSquare = (context: CanvasRenderingContext2D, square: SetSquare, view: InstrumentView): void => {
+export const drawSetSquare = (
+  context: CanvasRenderingContext2D,
+  { place: square, view }: InstrumentDrawing<'setSquare'>,
+): void => {
   const { scale } = view.viewport;
   enterInstrument(context, { place: square, view });
   drawBody(context, scale);
