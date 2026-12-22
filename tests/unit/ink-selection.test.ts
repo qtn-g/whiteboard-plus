@@ -311,27 +311,38 @@ describe('carrySelection', () => {
 });
 
 describe('barPlace', () => {
-  const box = { height: 600, width: 800 };
+  /** A pane 800 by 600, its header over the top 80 pixels, the dock over the bottom 100. */
+  const room = { bottom: 500, left: 0, right: 800, top: 80 };
   const bar = { height: 60, width: 300 };
 
   it('centres the bar above the frame', () => {
-    expect(barPlace({ bar, box, frame: { bottom: 300, left: 200, right: 400, top: 200 } })).toEqual({
+    expect(barPlace({ bar, frame: { bottom: 300, left: 200, right: 400, top: 200 }, room })).toEqual({
       left: 150,
       top: 200 - 12 - 60,
     });
   });
 
   it('puts it under the frame, clear of the handle, where there is no room above', () => {
-    expect(barPlace({ bar, box, frame: { bottom: 100, left: 200, right: 400, top: 30 } })).toEqual({
+    // 140 pixels above it, 80 of them under the header: too few for the bar and its gap.
+    expect(barPlace({ bar, frame: { bottom: 200, left: 200, right: 400, top: 140 }, room })).toEqual({
       left: 150,
-      top: 100 + 12 + 14,
+      top: 200 + 12 + 14,
     });
   });
 
+  it('keeps it clear of the header for a line written beside it', () => {
+    expect(barPlace({ bar, frame: { bottom: 50, left: 200, right: 400, top: 30 }, room }).top).toBe(80);
+  });
+
+  it('puts it inside the frame, at its top, where there is no room above nor under it', () => {
+    expect(barPlace({ bar, frame: { bottom: 430, left: 200, right: 400, top: 120 }, room }).top).toBe(120 + 12);
+    expect(barPlace({ bar, frame: { bottom: 560, left: 200, right: 400, top: 20 }, room }).top).toBe(80);
+  });
+
   it('keeps it within what shows of the pane', () => {
-    expect(barPlace({ bar, box, frame: { bottom: 300, left: -100, right: 0, top: 200 } }).left).toBe(0);
-    expect(barPlace({ bar, box, frame: { bottom: 300, left: 700, right: 900, top: 200 } }).left).toBe(500);
-    expect(barPlace({ bar, box, frame: { bottom: 700, left: 200, right: 400, top: -40 } }).top).toBe(540);
+    expect(barPlace({ bar, frame: { bottom: 300, left: -100, right: 0, top: 200 }, room }).left).toBe(0);
+    expect(barPlace({ bar, frame: { bottom: 300, left: 700, right: 900, top: 200 }, room }).left).toBe(500);
+    expect(barPlace({ bar, frame: { bottom: 700, left: 200, right: 400, top: 600 }, room }).top).toBe(440);
   });
 });
 

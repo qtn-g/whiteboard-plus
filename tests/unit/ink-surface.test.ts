@@ -7,7 +7,7 @@ import { WbInkSurface } from '../../src/ink/ink-surface';
 import { pointer } from './support/pointer';
 
 import type { JlButton } from '@syware/jlib';
-import type { InkHistory, InkPoint, InkViewport } from '../../src/types/ink.types';
+import type { InkHistory, InkPoint, InkSize, InkViewport } from '../../src/types/ink.types';
 
 const renderSurface = async (): Promise<{
   surface: WbInkSurface;
@@ -429,12 +429,22 @@ describe('wb-ink-surface', () => {
     });
   });
   describe('with "Sélection"', () => {
+    /** What the pane's header and the dock leave free of the surface, which jsdom lays out as nothing. */
+    const setRoom = (surface: WbInkSurface, { height, top, width }: InkSize & { readonly top: number }): void => {
+      Object.entries({ offsetHeight: height, offsetLeft: 0, offsetTop: top, offsetWidth: width }).forEach(
+        ([name, value]) => {
+          Object.defineProperty(part(surface, '.selection-room'), name, { configurable: true, value });
+        },
+      );
+    };
+
     /** Two lines drawn with the pen, 6 CSS pixels wide: one along y 100 from x 100 to 200, one along y 300. */
     const withTwoLines = async () => {
       const rendered = await renderSurface();
       const { canvas, surface } = rendered;
       Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 800 });
       Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 600 });
+      setRoom(surface, { height: 600, top: 0, width: 800 });
       const finger = pointer(canvas);
       finger.down([100, 100]);
       finger.move([150, 100], [200, 100]);
@@ -597,6 +607,22 @@ describe('wb-ink-surface', () => {
 
       // The line's frame goes from y 7 − 8 to 13 + 8: the bar under it, clear of the handle.
       expect(placeOf(part(surface, '[role="toolbar"]'))).toEqual([350, 21 + 12 + 14]);
+    });
+
+    it('keeps the bar clear of the header and the dock: under the frame, or inside it where neither is free', async () => {
+      const { finger, surface } = await withTwoLines();
+      const bar = part<HTMLElement>(surface, '[role="toolbar"]');
+      Object.defineProperty(bar, 'offsetHeight', { configurable: true, value: 60 });
+      setRoom(surface, { height: 400, top: 80, width: 800 });
+
+      // The first line's frame goes from y 89 to 111: above it, the bar would be under the header.
+      loopRound(finger, [80, 80, 220, 120]);
+      expect(placeOf(bar)).toEqual([150, 111 + 12 + 14]);
+
+      // Both lines' frame goes from y 89 to 311, and the dock starts at y 380.
+      setRoom(surface, { height: 300, top: 80, width: 800 });
+      loopRound(finger, [60, 60, 240, 340]);
+      expect(placeOf(bar)).toEqual([150, 89 + 12]);
     });
 
     it('moves the selection with the finger dragged from inside its frame, as one step to undo and redo', async () => {

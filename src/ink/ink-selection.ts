@@ -257,20 +257,24 @@ export const carrySelection = ({
   });
 };
 
-/** A place kept within a length, from 0: at 0 when what is placed is longer. */
-const keepWithin = (place: number, { length, size }: { readonly size: number; readonly length: number }): number =>
-  Math.max(0, Math.min(place, length - size));
+/** A place kept between two edges: at the first one when what is placed is longer than the room between them. */
+const keepBetween = (
+  place: number,
+  { from, size, to }: { readonly from: number; readonly to: number; readonly size: number },
+): number => Math.max(from, Math.min(place, to - size));
 
 /**
- * Where the selection's bar goes, in CSS pixels: centred above its frame, or under it, clear of the handle, where
- * there is no room above; never out of what shows of the pane.
+ * Where the selection's bar goes, in CSS pixels: centred above its frame; under it, clear of the handle, where there
+ * is no room above; inside it, at its top, where there is none under it either. Never out of the room it has.
  */
-export const barPlace = ({ bar, box, frame }: BarPlacing): ScreenPlace => {
+export const barPlace = ({ bar, frame, room }: BarPlacing): ScreenPlace => {
   const above = frame.top - INK_SELECTION.barGap - bar.height;
   const below = frame.bottom + INK_SELECTION.barGap + INK_SELECTION.handleSize / 2;
+  const inside = frame.top + INK_SELECTION.barGap;
+  const free = [above, below].find((top) => top >= room.top && top + bar.height <= room.bottom);
   return {
-    left: keepWithin((frame.left + frame.right - bar.width) / 2, { length: box.width, size: bar.width }),
-    top: keepWithin(above >= 0 ? above : below, { length: box.height, size: bar.height }),
+    left: keepBetween((frame.left + frame.right - bar.width) / 2, { from: room.left, size: bar.width, to: room.right }),
+    top: keepBetween(free ?? inside, { from: room.top, size: bar.height, to: room.bottom }),
   };
 };
 

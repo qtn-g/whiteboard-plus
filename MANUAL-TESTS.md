@@ -120,6 +120,9 @@ Selecting the ink:
       selected and turned green stays see-through.
 - [ ] "Dupliquer": a second "chat" lands just below and to the right, framed; drag it away. "Supprimer": it goes.
 - [ ] Tap on "chien" with "Sélection": the stroke tapped is framed alone. Tap on the empty board: the frame goes.
+- [ ] Write the date at the very top, beside the pane's name, and select it; then select writing from the top of the board
+      down to the dock: each time the bar shows whole, clear of the pane's name and of the dock, and both buttons take
+      the finger.
 - [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere

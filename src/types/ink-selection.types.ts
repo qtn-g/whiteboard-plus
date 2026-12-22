@@ -44,11 +44,14 @@ export interface SelectionTouch {
   readonly scale: number;
 }
 
-/** Where the selection's bar goes, in CSS pixels: the frame on the screen, the bar's size, and what shows of the pane. */
+/**
+ * Where the selection's bar goes, in CSS pixels: the frame on the screen, the bar's size, and the room it has, what the
+ * pane's header and the dock leave free of the surface.
+ */
 export interface BarPlacing {
   readonly frame: InkBounds;
   readonly bar: InkSize;
-  readonly box: InkSize;
+  readonly room: InkBounds;
 }
 
 /** A place on the screen, in CSS pixels from the surface's top left corner. */

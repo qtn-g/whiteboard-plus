@@ -46,7 +46,9 @@ A child at the board sees four tools; what the finger does on the board is alway
    that takes a finger 48 CSS pixels wide, named "Agrandir ou réduire" (read aloud, shown as a tooltip).
 3. Above the frame, centred on it, a **bar** on the dock's paper, with its shadow: "Dupliquer" (icon `copy-plus`) and
    "Supprimer" (icon `trash-2`), each with its icon and its name shown, as tall as the dock's buttons. Where there is no
-   room above the frame, the bar is under it; it never leaves what shows of the pane. The bar is named "Sélection".
+   room above the frame, the bar is under it; where there is none under it either, it is inside the frame, at its top.
+   It never leaves what shows of the pane: the pane's header, the dock and a worksheet's page buttons, which float over
+   the ink, are no room for it. The bar is named "Sélection".
 4. Frame, handle and bar keep their size on the screen at any zoom, and follow the ink as two fingers or the trackpad
    move and zoom the view. They lie over the set square: on them, the finger acts on the selection; elsewhere on the
    set square, it moves the set square, as with any tool.
@@ -159,9 +161,12 @@ Selecting:
   with and without a selection), and the `MANUAL-TESTS.md` line on the PNG and the board's picture.
 - **AC4** — With strokes selected, the surface shows a frame 8 CSS pixels round their bounds (their width included), a
   handle named "Agrandir ou réduire" at its bottom right corner, and a bar named "Sélection" holding "Dupliquer" and
-  "Supprimer", above the frame or, with no room above, under it, inside the surface; their sizes on the screen are the
-  same at 50 % and 200 %. Checked by unit tests in `tests/unit/ink-surface.test.ts` (the bar's and the handle's names
-  and places, with the view at 1, 0.5 and 2).
+  "Supprimer", above the frame or, with no room above, under it, or, with none under it, inside it at its top, clear of
+  the pane's header, the dock and a worksheet's page buttons; their sizes on the screen are the same at 50 % and 200 %.
+  Checked by unit tests in `tests/unit/ink-selection.test.ts` (the bar's place) and `tests/unit/ink-surface.test.ts`
+  (the bar's and the handle's names and places, with the view at 1, 0.5 and 2), and end to end in
+  `tests/e2e/smoke.spec.ts` and `tests/e2e/pdf.spec.ts` (both buttons within reach beside the header, down to the dock,
+  and beside a page button).
 
 Moving and resizing:
 
@@ -289,6 +294,9 @@ Selecting the ink:
       selected and turned green stays see-through.
 - [ ] "Dupliquer": a second "chat" lands just below and to the right, framed; drag it away. "Supprimer": it goes.
 - [ ] Tap on "chien" with "Sélection": the stroke tapped is framed alone. Tap on the empty board: the frame goes.
+- [ ] Write the date at the very top, beside the pane's name, and select it; then select writing from the top of the board
+      down to the dock: each time the bar shows whole, clear of the pane's name and of the dock, and both buttons take
+      the finger.
 - [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere

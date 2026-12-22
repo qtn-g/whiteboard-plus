@@ -3,6 +3,12 @@
   height: 100%;
 }
 
+/* The board goes under the pane's header and the dock: a selection's bar keeps clear of them, a space beside them. */
+.surface {
+  --wb-covered-top: calc(var(--wb-header-bottom, 0px) + var(--jl-space-2));
+  --wb-covered-bottom: calc(var(--wb-dock-height, 0px) + var(--wb-dock-gap) + var(--jl-space-2));
+}
+
 /* Until its board is read: a stroke drawn now would be replaced by the board. */
 :host(:not(.ready)) .surface {
   pointer-events: none;

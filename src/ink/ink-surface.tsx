@@ -148,6 +148,7 @@ export class WbInkSurface extends Jadis {
     live: ref<HTMLCanvasElement>('.live'),
     paper: ref<HTMLCanvasElement>('.paper'),
     remove: ref<JlButton>('.remove'),
+    room: ref<HTMLDivElement>('.selection-room'),
   }));
 
   constructor() {
@@ -180,6 +181,8 @@ export class WbInkSurface extends Jadis {
           <div class="selection-frame" hidden={true} />
           <div class="selection-handle" role="img" hidden={true} />
         </div>
+        {/* Never seen: where the bar may go, clear of the pane's header and of the dock. */}
+        <div class="selection-room" />
         {/* Beside the board, not in it: a tap on its buttons draws nothing. */}
         <div class="selection-bar" role="toolbar" hidden={true}>
           <JlButton class="copy" variant="ghost" onPress={() => this.copySelection()}>
@@ -218,7 +221,13 @@ export class WbInkSurface extends Jadis {
     }
     const observer = new ResizeObserver(() => this.resize());
     observer.observe(this);
-    this.killSignal.addEventListener('abort', () => observer.disconnect());
+    // The header or the dock on more rows, or fewer: the bar keeps clear of them.
+    const roomObserver = new ResizeObserver(() => this.drawSelection());
+    roomObserver.observe(this._refs.room);
+    this.killSignal.addEventListener('abort', () => {
+      observer.disconnect();
+      roomObserver.disconnect();
+    });
   }
 
   strokes(): readonly Stroke[] {
@@ -719,10 +728,16 @@ export class WbInkSurface extends Jadis {
       bar,
       barPlace({
         bar: { height: bar.offsetHeight, width: bar.offsetWidth },
-        box: { height: this.clientHeight, width: this.clientWidth },
         frame: onScreen,
+        room: this.barRoom(),
       }),
     );
+  }
+
+  /** What the pane's header and the dock leave free of the surface, in CSS pixels from its top left corner. */
+  private barRoom(): InkBounds {
+    const { offsetHeight, offsetLeft, offsetTop, offsetWidth } = this._refs.room;
+    return { bottom: offsetTop + offsetHeight, left: offsetLeft, right: offsetLeft + offsetWidth, top: offsetTop };
   }
 
   private writeTexts(): void {

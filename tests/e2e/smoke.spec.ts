@@ -386,6 +386,62 @@ test('selects a stroke with a loop, moves it, and removes another, kept across a
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
 });
 
+for (const { height, name, stroke, width } of [
+  {
+    height: 1080,
+    name: 'a line written beside the header',
+    stroke: [
+      [100, 135],
+      [380, 145],
+    ],
+    width: 1920,
+  },
+  {
+    height: 1080,
+    name: 'a line written from the top of the board to the dock',
+    stroke: [
+      [900, 40],
+      [960, 910],
+    ],
+    width: 1920,
+  },
+  {
+    height: 700,
+    name: 'a line down to the dock on two rows',
+    stroke: [
+      [380, 110],
+      [420, 480],
+    ],
+    width: 800,
+  },
+] as const) {
+  test(`keeps the selection's buttons within reach round ${name}`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+    await drawStroke(page, stroke);
+    await expect.poll(() => strokeCounts(page)).toEqual([1]);
+    await page
+      .getByRole('toolbar', { name: 'Actions' })
+      .getByRole('button', { exact: true, name: 'Sélection' })
+      .click();
+    const bar = page.getByRole('toolbar', { name: 'Sélection' });
+
+    // A tap on the line, half way along it. A click waits for its button to be the one a finger there would touch.
+    const [[left, top], [right, bottom]] = stroke;
+    const middle = [(left + right) / 2, (top + bottom) / 2] as const;
+    await drawStroke(page, [middle, middle]);
+    await bar.getByRole('button', { name: 'Dupliquer' }).click();
+    await expect.poll(() => strokeCounts(page)).toEqual([2]);
+    await bar.getByRole('button', { name: 'Supprimer' }).click();
+    await expect.poll(() => strokeCounts(page)).toEqual([1]);
+    await drawStroke(page, [middle, middle]);
+    await bar.getByRole('button', { name: 'Supprimer' }).click();
+
+    await expect.poll(() => strokeCounts(page)).toEqual([0]);
+  });
+}
+
 test('gives the board a background, kept across a reload, a set square, and a cover', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);

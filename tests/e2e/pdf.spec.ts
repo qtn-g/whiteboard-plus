@@ -198,6 +198,33 @@ test('turns a stroke on a worksheet red, selected with a loop, and finds it red 
   await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
 });
 
+test("keeps the selection's buttons clear of the page's turn, beside a note in the margin", async ({ page }) => {
+  await openPdfApp(page);
+  await pickWorksheet(page);
+  await expectPage(page, 1);
+  await expect.poll(() => pageIsDrawn(page)).toBe(true);
+  const turn = await page.getByRole('button', { name: 'Page précédente' }).boundingBox();
+  if (!turn) {
+    throw new Error('No button to turn the page.');
+  }
+  // Under the button, near enough that the bar above the note's frame lies at its height.
+  const noteTop = turn.y + turn.height + 20;
+  await drawStroke(page, [
+    [40, noteTop],
+    [100, noteTop + 10],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await drawStroke(page, [
+    [70, noteTop + 5],
+    [70, noteTop + 5],
+  ]);
+
+  const bar = await page.getByRole('toolbar', { name: 'Sélection' }).boundingBox();
+
+  expect(bar && bar.y < turn.y + turn.height && bar.x >= turn.x + turn.width).toBe(true);
+});
+
 test.describe('from the Finder', () => {
   // The service worker would answer the fixture's address with the app: the test serves it itself.
   test.use({ serviceWorkers: 'block' });

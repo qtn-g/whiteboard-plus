@@ -64,6 +64,17 @@ canvas {
   box-shadow: var(--jl-shadow-lg);
 }
 
+/*
+ * Where the bar may go: the whole surface, but for what the app says is covered at its top, its bottom and its sides.
+ * Laid out for its measures only.
+ */
+.selection-room {
+  position: absolute;
+  inset: var(--wb-covered-top, 0px) var(--wb-covered-sides, 0px) var(--wb-covered-bottom, 0px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* The bar above the frame floats on the dock's paper, with its shadow; its buttons as tall as the dock's. */
 .selection-bar {
   position: absolute;
