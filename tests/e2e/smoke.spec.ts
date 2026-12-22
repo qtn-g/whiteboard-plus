@@ -2,8 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import {
+  dragDivider,
   drawStroke,
   expectBarInNarrowPane,
+  expectBarWithinReach,
   fakeScreenCapture,
   keptBoardCount,
   keptEraser,
@@ -510,7 +512,7 @@ for (const { height, width } of [
     await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
     await splitAt(page, NARROWEST_PANE);
 
-    await expectBarInNarrowPane(page);
+    await expectBarInNarrowPane(page, 'wb-whiteboard-app');
   });
 }
 
@@ -576,6 +578,43 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
 
   // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
   expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/);
+});
+
+/** The shared window beside the whiteboard, ready to draw over. */
+const drawOverSharedWindow = async (page: Page): Promise<void> => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await page.getByRole('button', { name: 'Partager l’écran' }).click();
+  await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
+  await expect(page.locator('wb-screen-app video')).toHaveJSProperty('videoWidth', 1600);
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+};
+
+test("keeps the selection's buttons clear of the dock on two rows, over a shared window", async ({ page }) => {
+  const missing = await screenCaptureMissing(page);
+  test.skip(missing !== undefined, missing);
+  await page.setViewportSize({ height: 768, width: 1024 });
+  await drawOverSharedWindow(page);
+
+  await expectBarWithinReach(page, {
+    app: 'wb-screen-app',
+    stroke: [
+      [200, 40],
+      [220, 430],
+    ],
+  });
+});
+
+test("keeps the selection's buttons whole over a shared window in the narrowest pane, 1024 pixels wide", async ({
+  page,
+}) => {
+  const missing = await screenCaptureMissing(page);
+  test.skip(missing !== undefined, missing);
+  await page.setViewportSize({ height: 768, width: 1024 });
+  await drawOverSharedWindow(page);
+  await dragDivider(page, NARROWEST_PANE);
+
+  await expectBarInNarrowPane(page, 'wb-screen-app');
 });
 
 test('shares another window without stopping, then stops from the bar once the drawing may go', async ({ page }) => {

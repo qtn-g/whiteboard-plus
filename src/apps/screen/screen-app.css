@@ -50,9 +50,26 @@
   padding-bottom: var(--wb-dock-clearance);
 }
 
-/* A share, or one just stopped: a window framed in black, its bar on top, its bottom clear of the dock. */
+/*
+ * The window leaves room for a dock on one row: on two, it goes over the window. A selection's bar keeps clear of what
+ * it covers there, a space over it.
+ */
+.layer {
+  --wb-covered-bottom: max(
+    0px,
+    var(--wb-dock-height, 0px) +
+    var(--wb-dock-gap) +
+    var(--jl-space-2) -
+    var(--wb-dock-clearance)
+  );
+}
+
+/*
+ * A share, or one just stopped: a window framed in black, its bar on top, its bottom clear of the dock. In a narrow
+ * pane, its sides go nearer the edges: a selection's bar fits between them.
+ */
 .screen:not([data-view="idle"]) .window {
-  inset: var(--jl-space-4) var(--jl-space-4) var(--wb-dock-clearance);
+  inset: var(--jl-space-4) min(var(--jl-space-4), 3%) var(--wb-dock-clearance);
   overflow: hidden;
   border: 2px solid var(--jl-accent);
   border-radius: var(--wb-radius-rail);

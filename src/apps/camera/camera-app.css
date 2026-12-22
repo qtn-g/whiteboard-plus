@@ -17,9 +17,25 @@
   background: var(--jl-surface-3);
 }
 
+/* In a narrow pane, its sides go nearer the edges: a selection's bar fits between them. */
 .stage {
   position: absolute;
-  inset: var(--header-clearance) var(--jl-space-4) var(--wb-dock-clearance);
+  inset: var(--header-clearance) min(var(--jl-space-4), 3%) var(--wb-dock-clearance);
+}
+
+/*
+ * The picture leaves room for a header and a dock on one row: on two, they go over it. A selection's bar keeps clear
+ * of what they cover there, a space beside them.
+ */
+.layer {
+  --wb-covered-top: max(0px, var(--wb-header-bottom, 0px) + var(--jl-space-2) - var(--header-clearance));
+  --wb-covered-bottom: max(
+    0px,
+    var(--wb-dock-height, 0px) +
+    var(--wb-dock-gap) +
+    var(--jl-space-2) -
+    var(--wb-dock-clearance)
+  );
 }
 
 /* The whole sheet shows, in its proportions, and as the camera sees it: never mirrored. */

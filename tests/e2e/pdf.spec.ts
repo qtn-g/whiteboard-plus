@@ -246,7 +246,7 @@ for (const { name, share } of [
     await splitAt(page, share);
     await expect.poll(() => pageIsDrawn(page)).toBe(true);
 
-    await expectBarInNarrowPane(page);
+    await expectBarInNarrowPane(page, 'wb-pdf-app');
   });
 }
 
