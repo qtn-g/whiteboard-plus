@@ -16,6 +16,8 @@ export interface GestureHandlers {
   readonly strokeStart: (event: PointerEvent) => void;
   readonly strokeMove: (event: PointerEvent) => void;
   readonly strokeEnd: (event: PointerEvent) => void;
+  /** The pointer went elsewhere without coming up here, such as to another app: what was drawn may stay or go. */
+  readonly strokeLost: () => void;
   /** The stroke leaves nothing: the system took the pointer back, or a second finger came to move the view. */
   readonly strokeCancel: () => void;
   readonly view: (change: ViewChange) => void;

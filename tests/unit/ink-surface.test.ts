@@ -760,6 +760,53 @@ describe('wb-ink-surface', () => {
       });
     });
 
+    describe('its pointer lost to another app, with no finger lifted', () => {
+      const losses: readonly (readonly [string, (finger: ReturnType<typeof pointer>, at: InkPoint) => void])[] = [
+        ['the capture taken away', (finger, at) => finger.lose(at)],
+        ['a move with no button pressed', (finger, at) => finger.hover(at)],
+      ];
+
+      it.each(losses)('selects nothing with a loop under way: %s', async (_way, lose) => {
+        const { changes, finger, surface } = await withTwoLines();
+
+        finger.down([80, 80]);
+        finger.move([220, 80], [220, 120], [80, 120]);
+        lose(finger, [80, 120]);
+
+        expect(surface.selectedStrokes()).toEqual([]);
+        expect(changes).toEqual([]);
+      });
+
+      it.each(losses)('puts a move back where it was, still selected, with no step: %s', async (_way, lose) => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+        const before = surface.strokes();
+
+        finger.down([150, 100]);
+        finger.move([350, 140]);
+        lose(finger, [350, 140]);
+
+        expect(surface.strokes()).toBe(before);
+        expect(surface.selectedStrokes()).toEqual([before[0]]);
+        expect(part<HTMLElement>(surface, '[role="toolbar"]').hidden).toBe(false);
+        expect(changes).toEqual([]);
+      });
+
+      it.each(losses)('puts a resize back as it was, still selected, with no step: %s', async (_way, lose) => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+        const before = surface.strokes();
+
+        finger.down([211, 111]);
+        finger.move([333, 133]);
+        lose(finger, [333, 133]);
+
+        expect(surface.strokes()).toBe(before);
+        expect(surface.selectedStrokes()).toEqual([before[0]]);
+        expect(changes).toEqual([]);
+      });
+    });
+
     describe("the bar's buttons", () => {
       const press = (surface: WbInkSurface, selector: string): void => {
         part<JlButton>(surface, selector).events.emit('press');

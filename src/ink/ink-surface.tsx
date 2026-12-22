@@ -204,6 +204,7 @@ export class WbInkSurface extends Jadis {
       handlers: {
         strokeCancel: () => this.cancel(),
         strokeEnd: () => this.up(),
+        strokeLost: () => this.lose(),
         strokeMove: (event) => this.move(event),
         strokeStart: (event) => this.down(event),
         view: (change) => this.changeView(change),
@@ -503,6 +504,18 @@ export class WbInkSurface extends Jadis {
     this.paintLive();
     this.commit(history);
     this.drawSelection();
+  }
+
+  /**
+   * The pointer went to another app with no finger lifted, as with Cmd-Tab: a loop, a move or a resize is cancelled,
+   * as the teacher never let go of it; what a pen, a highlighter or an eraser did so far stays.
+   */
+  private lose(): void {
+    if (this.isSelecting()) {
+      this.cancel();
+      return;
+    }
+    this.up();
   }
 
   /**

@@ -176,9 +176,10 @@ Moving and resizing:
   from it over the handle's, their points and their sizes alike, proportions kept, as one step to undo; shrinking stops
   at a frame of 32 CSS pixels on its longer side at the current zoom, enlarging at the edges of AC6. Checked by unit
   tests in `tests/unit/ink-selection.test.ts` and `tests/unit/ink-surface.test.ts`.
-- **AC8** — A second finger, or the pointer cancelled, during a loop, a move or a resize: no stroke changes, no step is
-  added; after a move or a resize, the selection is kept where it was. Checked by unit tests in
-  `tests/unit/ink-surface.test.ts`, beside "leaves nothing when the system cancels the gesture".
+- **AC8** — A second finger, or the pointer cancelled or lost to another app with no finger lifted, during a loop, a
+  move or a resize: no stroke changes, no step is added; after a move or a resize, the selection is kept where it was.
+  Checked by unit tests in `tests/unit/ink-surface.test.ts`, beside "leaves nothing when the system cancels the
+  gesture".
 
 Colour, copy, delete:
 
