@@ -74,7 +74,7 @@ const recordRequests = (page: Page): string[] => {
 
 /** The dock whole on the screen, on one row: narrower than the board, its buttons show their icon alone. */
 const expectDockOnScreen = async (page: Page): Promise<void> => {
-  const box = await page.getByRole('toolbar', { name: 'Actions' }).boundingBox();
+  const box = await page.locator('wb-dock .dock').boundingBox();
   const button = await page.locator('wb-dock .undo').boundingBox();
   const width = page.viewportSize()?.width ?? 0;
   expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
@@ -307,6 +307,32 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
 });
+
+for (const { background, language, select, split, whiteboard } of [
+  { background: 'Fond', language: 'Français', select: 'Sélection', split: 'Diviser', whiteboard: 'Tableau blanc' },
+  { background: 'Hintergrund', language: 'Deutsch', select: 'Auswahl', split: 'Teilen', whiteboard: 'Wandtafel' },
+]) {
+  test(`keeps the dock with four tools on one row at 1920 pixels, split, "${background}" still named`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 1080, width: 1920 });
+    await page.getByRole('button', { name: 'Français' }).click();
+    await page.getByRole('menuitem', { name: language }).click();
+    const dock = page.locator('wb-dock');
+    await dock.getByRole('button', { name: split }).click();
+    await page.locator('wb-pane').first().locator('jl-card').filter({ hasText: whiteboard }).click();
+    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+    await expect(dock.getByRole('button', { exact: true, name: select })).toBeVisible();
+
+    // The board's width, and the narrowest window that still shows the names.
+    for (const width of [1920, 1905]) {
+      await page.setViewportSize({ height: 1080, width });
+      await expectDockOnScreen(page);
+      const name = await page.locator('wb-dock .background-trigger .name').boundingBox();
+      expect(name && name.width > 1).toBe(true);
+    }
+  });
+}
 
 test('selects a stroke with a loop, moves it, and removes another, kept across a reload, with no request', async ({
   page,

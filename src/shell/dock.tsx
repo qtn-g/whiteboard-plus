@@ -517,7 +517,7 @@ export class WbDock extends Jadis {
     this.drawContext();
     const isSplit = state.mode === 'split';
     const { dock, home, split, swap, unsplit: toSingle } = this._refs;
-    // Split, the dock needs more room: its styles leave out a name or two where it has less.
+    // Split, the dock needs more room: its styles bring its separators and its names closer where it has less.
     dock.classList.toggle('two-panes', isSplit);
     split.hidden = isSplit;
     swap.hidden = !isSplit;
