@@ -12,6 +12,7 @@ import {
   Columns2,
   CopyPlus,
   Download,
+  DraftingCompass,
   Eraser,
   FileDown,
   Files,
@@ -33,12 +34,14 @@ import {
   Pause,
   Pen,
   Pencil,
+  PencilRuler,
   Play,
   Plus,
   Redo2,
   RefreshCw,
   RotateCcw,
   Rows3,
+  Ruler,
   ScreenShare,
   Snowflake,
   Square,
@@ -62,7 +65,7 @@ import { INK_ICON } from '../ink/ink.constants';
 import { PANE_COVER_ICON } from '../shell/pane-cover.constants';
 import { DOCK_SIDE_ICON, SHELL_ICON } from '../shell/shell.constants';
 
-// The one module that knows where the icons come from: the rest of the app writes their names only. One group per
+// This folder alone knows where the icons come from: the rest of the app writes their names only. One group per
 // owner, as two owners may give one name to the same picture.
 const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
   {
@@ -129,13 +132,16 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [INK_ICON.background]: Rows3,
     // "Tout effacer" and the selection's "Supprimer" share the bin: one name, registered once.
     [INK_ICON.clear]: Trash2,
+    [INK_ICON.compass]: DraftingCompass,
     [INK_ICON.copy]: CopyPlus,
     [INK_ICON.eraser]: Eraser,
     [INK_ICON.freeze]: Snowflake,
+    [INK_ICON.geometry]: PencilRuler,
     [INK_ICON.highlighter]: Highlighter,
     [INK_ICON.openPicker]: ChevronUp,
     [INK_ICON.pen]: Pen,
     [INK_ICON.redo]: Redo2,
+    [INK_ICON.ruler]: Ruler,
     [INK_ICON.save]: Download,
     [INK_ICON.select]: LassoSelect,
     [INK_ICON.setSquare]: TriangleRight,

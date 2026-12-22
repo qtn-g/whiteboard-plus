@@ -1,11 +1,13 @@
 import { getStroke } from 'perfect-freehand';
 
+import { arcCircle, arcOutline } from './arc-outline';
 import {
   EMPTY_BOUNDS,
   INK_ZOOM,
   INK_ZOOM_STEP_TOLERANCE,
   INK_ZOOM_STEPS,
   LOOP_MIN_POINTS,
+  PATH_DECIMALS,
   SAME_SHAPE_TOLERANCE,
   STROKE_SHAPE,
 } from './ink.constants';
@@ -307,13 +309,37 @@ const pointAlong = (points: readonly InkPoint[], place: number): InkPoint | unde
   return start && end && [start[0] + t * (end[0] - start[0]), start[1] + t * (end[1] - start[1])];
 };
 
+/** The points of a stretch of a line: its two ends, wherever they fall, and every point between them. */
+const pointsAlong = (points: readonly InkPoint[], { from, to }: LineSpan): readonly InkPoint[] =>
+  [pointAlong(points, from), ...points.filter((_, index) => index > from && index < to), pointAlong(points, to)].filter(
+    (point) => point !== undefined,
+  );
+
+/**
+ * What is left of a line that closes on its first point, as a circle the compass drew: its first piece and its last,
+ * which meet where it closes, made one that runs through it. As they are when the line is open, or cut there.
+ */
+const joinWhereClosed = (
+  pieces: readonly (readonly InkPoint[])[],
+  points: readonly InkPoint[],
+): readonly (readonly InkPoint[])[] => {
+  const [first, ...others] = pieces;
+  const last = others.at(-1);
+  const [start, end] = [points[0], points.at(-1)];
+  if (!(first && last && start && end) || distance(start, end) > 0) {
+    return pieces;
+  }
+  const meets = first[0] === start && last.at(-1) === end;
+  return meets ? [...others.slice(0, -1), [...last, ...first.slice(1)]] : pieces;
+};
+
 /** Whether the eraser touches a stroke anywhere along its path: its line, widened by half its size. */
 export const strokeHits = (stroke: Stroke, path: EraserPath): boolean => erasedSpans(stroke, path).length > 0;
 
 /**
  * The pieces of a stroke the eraser's path leaves, each with the stroke's tool, colour and size, cut where its round
- * end stays outside the eraser's reach, its points from its first cut to its last. The stroke itself when the eraser
- * does not touch it; nothing of a dot it touches.
+ * end stays outside the eraser's reach, its points from its first cut to its last. A circle cut once stays one piece.
+ * The stroke itself when the eraser does not touch it; nothing of a dot it touches.
  */
 export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] => {
   const erased = erasedSpans(stroke, path);
@@ -321,14 +347,8 @@ export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] =
     return [stroke];
   }
   const { points } = stroke;
-  return spansLeft(erased, points.length - 1).map(({ from, to }) => ({
-    ...stroke,
-    points: [
-      pointAlong(points, from),
-      ...points.filter((_, index) => index > from && index < to),
-      pointAlong(points, to),
-    ].filter((point) => point !== undefined),
-  }));
+  const pieces = spansLeft(erased, points.length - 1).map((span) => pointsAlong(points, span));
+  return joinWhereClosed(pieces, points).map((piece) => ({ ...stroke, points: piece }));
 };
 
 /** A loop's edges, closed from its end straight back to its start, as the finger lifted closes it. */
@@ -407,17 +427,27 @@ export const shareInsideLoop = (points: readonly InkPoint[], loop: readonly InkP
   return segments.reduce((inside, segment) => inside + lengthInsideLoop(segment, edges), 0) / length;
 };
 
-/** The polygon around a stroke. A stroke still being drawn keeps its end open to more points. */
-export const strokeOutline = (stroke: Stroke, isComplete: boolean): number[][] =>
-  getStroke(
+/**
+ * The polygon around a stroke: an arc the compass drew, even all along; any other as its tool shapes it. A stroke still
+ * being drawn keeps its end open to more points.
+ */
+export const strokeOutline = (stroke: Stroke, isComplete: boolean): (readonly number[])[] => {
+  const circle = arcCircle(stroke.points);
+  if (circle) {
+    return arcOutline(stroke, circle);
+  }
+  return getStroke(
     stroke.points.map(([x, y]) => [x, y]),
     { ...STROKE_SHAPE[stroke.tool], last: isComplete, size: stroke.size },
   );
+};
+
+const pathPair = (x: number, y: number): string => `${x.toFixed(PATH_DECIMALS)},${y.toFixed(PATH_DECIMALS)}`;
 
 const midpoint = (a: readonly number[], b: readonly number[]): string =>
-  `${(((a[0] ?? 0) + (b[0] ?? 0)) / 2).toFixed(2)},${(((a[1] ?? 0) + (b[1] ?? 0)) / 2).toFixed(2)}`;
+  pathPair(((a[0] ?? 0) + (b[0] ?? 0)) / 2, ((a[1] ?? 0) + (b[1] ?? 0)) / 2);
 
-const pointText = (point: readonly number[]): string => `${(point[0] ?? 0).toFixed(2)},${(point[1] ?? 0).toFixed(2)}`;
+const pointText = (point: readonly number[]): string => pathPair(point[0] ?? 0, point[1] ?? 0);
 
 /** The outline as SVG path data, its corners smoothed with quadratic curves (perfect-freehand's own recipe). */
 export const outlinePath = (outline: readonly (readonly number[])[]): string => {

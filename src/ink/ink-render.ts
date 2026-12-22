@@ -234,7 +234,7 @@ export const paintThumbnail = (
 
 /**
  * The whiteboard as a picture to save: the whole board from its top left corner, on the board's paper colour, never
- * transparent, its pattern over all of it as at 100 %, then its ink. The set square lies over the ink, never in it.
+ * transparent, its pattern over all of it as at 100 %, then its ink. The instruments lie over the ink, never in it.
  */
 export const renderBoardPicture = ({
   paper,

@@ -295,7 +295,7 @@ describe('wb-whiteboard-app boards', () => {
     first.app.remove();
     const again = await openWhiteboard({ boards, paneId: 'pane-1' });
 
-    expect(again.app.inkState().page).toEqual({ background: 'writing', hasSetSquare: false });
+    expect(again.app.inkState().page).toEqual({ background: 'writing', instruments: [] });
     expect(again.surface.paper.get()).toMatchObject({ kind: 'ruled' });
   });
 
@@ -307,7 +307,7 @@ describe('wb-whiteboard-app boards', () => {
     const { app, surface } = await openWhiteboard({ boards, paneId: 'pane-1' });
     await vi.waitFor(() => expect(surface.strokes()).toHaveLength(1));
 
-    expect(app.inkState().page).toEqual({ background: 'dots', hasSetSquare: false });
+    expect(app.inkState().page).toEqual({ background: 'dots', instruments: [] });
     expect(surface.paper.get()).toEqual({ kind: 'dots', step: 32 });
   });
 
@@ -332,19 +332,21 @@ describe('wb-whiteboard-app boards', () => {
     draw([10, 10]);
     app.runInk('clear');
 
-    expect(app.inkState().page).toEqual({ background: 'staff', hasSetSquare: false });
+    expect(app.inkState().page).toEqual({ background: 'staff', instruments: [] });
     await vi.waitFor(async () => expect(await keptBackgrounds(boards)).toEqual(['staff']));
   });
 
-  it('lays the set square over the board, never in it, and keeps it there as another board opens', async () => {
+  it('lays the instruments over the board, never in it, and keeps them there as another board opens', async () => {
     const boards = createMac();
     const { app, draw, surface } = await openWhiteboard({ boards, paneId: 'pane-1' });
 
     app.runInk('setSquare');
-    // Far from the set square, laid in the middle of a pane jsdom gives no size.
+    app.runInk('ruler');
+    app.runInk('compass');
+    // Far from the instruments, laid in the middle of a pane jsdom gives no size.
     draw([10, 400]);
-    const square = surface.setSquare.get();
-    expect(app.inkState().page?.hasSetSquare).toBe(true);
+    const instruments = surface.instruments.get();
+    expect(app.inkState().page?.instruments).toEqual(['setSquare', 'ruler', 'compass']);
     await vi.waitFor(async () => expect(await keptStrokeCounts(boards)).toEqual([1]));
     const listed = await boards.list();
     expect(listed.ok && Object.keys(listed.value[0] ?? {}).sort()).toEqual([
@@ -358,9 +360,9 @@ describe('wb-whiteboard-app boards', () => {
     app.shadowRoot?.querySelector<WbBoardList>('wb-board-list')?.events.emit('create');
 
     expect(surface.strokes()).toEqual([]);
-    expect(surface.setSquare.get()).toBe(square);
+    expect(surface.instruments.get()).toBe(instruments);
     app.runInk('setSquare');
-    expect(app.inkState().page?.hasSetSquare).toBe(false);
+    expect(app.inkState().page?.instruments).toEqual(['ruler', 'compass']);
   });
 });
 

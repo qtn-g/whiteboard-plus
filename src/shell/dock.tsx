@@ -16,6 +16,7 @@ import {
   INK_ZOOM,
 } from '../ink/ink.constants';
 import { paintPaper } from '../ink/ink-render';
+import { INSTRUMENT_NAMES } from '../ink/instruments.constants';
 import { covers } from '../services/cover/cover.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
@@ -33,12 +34,14 @@ import {
   DOCK_CHEVRON_SIZE,
   DOCK_CONTEXT_ICON_SIZE,
   DOCK_ICON_SIZE,
+  DOCK_INSTRUMENT_ICON_SIZE,
   DOCK_LABELLED_ICON_SIZE,
   DOCK_SIDE_ICON,
   DOCK_WIDTH_LINE,
   SHELL_ICON,
 } from './shell.constants';
 
+import type { InstrumentName } from '../ink/instruments.constants';
 import type { BoardBackground } from '../shared.constants';
 import type { DockButtonOptions, DockContextText, DockPicker } from '../types/dock.types';
 import type { InkColor, InkEraser, InkSettings, InkTool, InkWidth } from '../types/ink.types';
@@ -49,7 +52,7 @@ import type { LayoutState } from '../types/layout.types';
 /**
  * The one floating bar at the bottom of the board, with every action within a child's reach, in two zones. On grey,
  * the ink it drives, named at its start by its app, as the pane's header shows it, and by its side once split: tool,
- * colour, width, undo, redo, clear, the whiteboard's zoom, background and set square, and freeze and save over a
+ * colour, width, undo, redo, clear, the whiteboard's zoom, background and instruments, and freeze and save over a
  * picture. The tools are the pen, the highlighter, the eraser and "Sélection", whose colour recolours what it
  * selected. Then, on white, what acts on the focused pane and the board: the cover over a pane, sharing the screen,
  * the split, and the way home to the apps. The colour and the width are menus that show the one chosen. It shows only
@@ -57,7 +60,7 @@ import type { LayoutState } from '../types/layout.types';
  * "Sélection", no ink zone without ink, swap and full screen once split, "share" while nothing is shared; the share's
  * own actions are in its window. Drawing on the shared screen, its layout buttons show their icon alone.
  *
- * The tool, colour, width, eraser's way, background, set square and cover are native toggle buttons: jl-button says
+ * The tool, colour, width, eraser's way, background, instruments and cover are native toggle buttons: jl-button says
  * nothing of being pressed, and these must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
  */
 export class WbDock extends Jadis {
@@ -85,6 +88,9 @@ export class WbDock extends Jadis {
   /** The backgrounds in their menu, each with its picture. */
   private readonly _backgrounds = new Map<BoardBackground, HTMLButtonElement>();
 
+  /** The instruments in their menu, each with its picture and its name. */
+  private readonly _instruments = new Map<InstrumentName, HTMLButtonElement>();
+
   private readonly _refs = this.useRefs((ref) => ({
     backgroundChoices: ref<HTMLFieldSetElement>('.background-choices'),
     backgroundName: ref<HTMLSpanElement>('.background-trigger .name'),
@@ -111,9 +117,11 @@ export class WbDock extends Jadis {
     freezeIcon: ref<JlIcon>('.freeze jl-icon'),
     geometry: ref<HTMLButtonElement>('.geometry'),
     geometryName: ref<HTMLSpanElement>('.geometry .name'),
+    geometryPicker: ref<JlPopover>('.geometry-picker'),
     home: ref<JlButton>('.home'),
     inkControls: ref<HTMLDivElement>('.ink-controls'),
     inkZone: ref<HTMLDivElement>('.ink-zone'),
+    instrumentChoices: ref<HTMLFieldSetElement>('.instrument-choices'),
     page: ref<HTMLDivElement>('.page'),
     palette: ref<HTMLFieldSetElement>('.palette'),
     redo: ref<JlButton>('.redo'),
@@ -146,6 +154,7 @@ export class WbDock extends Jadis {
     const widths = INK_WIDTH_ORDER.map((width) => this.createWidth(width));
     const erasers = INK_ERASER_ORDER.map((eraser) => this.createEraser(eraser));
     const backgrounds = BOARD_BACKGROUNDS.map((background) => this.createBackground(background));
+    const instruments = INSTRUMENT_NAMES.map((name) => this.createInstrument(name));
     return (
       // The dialog beside the dock, not in it: its buttons are not the dock's.
       <div class="frame-of-dock">
@@ -215,7 +224,7 @@ export class WbDock extends Jadis {
                   onPress: () => inkTargets.run('zoomIn'),
                 })}
               </div>
-              {/* The whiteboard's only: its page's background, and the set square laid on it. */}
+              {/* The whiteboard's only: its page's background, and the instruments laid on it. */}
               <div class="group page">
                 <span class="separator" aria-hidden="true" />
                 <JlPopover class="picker background-picker" placement="top" onOpen={() => this.paintBackgrounds()}>
@@ -225,14 +234,13 @@ export class WbDock extends Jadis {
                   </button>
                   <fieldset class="background-choices">{backgrounds}</fieldset>
                 </JlPopover>
-                <button
-                  class="toggle labelled-toggle geometry"
-                  type="button"
-                  onclick={() => inkTargets.run('setSquare')}
-                >
-                  <JlIcon name={INK_ICON.setSquare} size={DOCK_LABELLED_ICON_SIZE} />
-                  <span class="name" />
-                </button>
+                <JlPopover class="picker geometry-picker" placement="top">
+                  <button slot="trigger" class="toggle labelled-toggle geometry" type="button">
+                    <JlIcon name={INK_ICON.geometry} size={DOCK_LABELLED_ICON_SIZE} />
+                    <span class="name" />
+                  </button>
+                  <fieldset class="instrument-choices">{instruments}</fieldset>
+                </JlPopover>
               </div>
             </div>
             {/* Over a picture, the shared screen's; "save" also for a worksheet's page. */}
@@ -314,12 +322,13 @@ export class WbDock extends Jadis {
 
   /**
    * The dock's buttons that take the focus, in order: not those hidden or left out, nor those that can do nothing,
-   * nor those in the colour's, the width's and the eraser's menus, which take the focus when they open.
+   * nor those in the colour's, the width's, the eraser's and the instruments' menus, which take the focus when they
+   * open.
    */
   private focusableControls(): HTMLElement[] {
     return [...this._refs.dock.querySelectorAll<HTMLElement>('button, jl-button')].filter(
       (control) =>
-        control.closest('[hidden], .palette, .width-choices, .eraser-choices') === null &&
+        control.closest('[hidden], .palette, .width-choices, .eraser-choices, .instrument-choices') === null &&
         isShown(control) &&
         !isDisabled(control),
     );
@@ -393,6 +402,18 @@ export class WbDock extends Jadis {
     return button;
   }
 
+  /** An instrument is its picture and its name under it, as big as a finger. */
+  private createInstrument(name: InstrumentName): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class="toggle instrument" type="button" onclick={() => this.toggleInstrument(name)}>
+        <JlIcon name={INK_ICON[name]} size={DOCK_INSTRUMENT_ICON_SIZE} />
+        <span class="name" />
+      </button>
+    );
+    this._instruments.set(name, button);
+    return button;
+  }
+
   /** A button with an icon alone: its name is read, not shown, and shows as a tooltip. */
   private createIconButton({ className, icon, onPress }: DockButtonOptions): JlButton {
     return (
@@ -432,6 +453,12 @@ export class WbDock extends Jadis {
   private chooseBackground(background: BoardBackground): void {
     inkTargets.chooseBackground(background);
     this._refs.backgroundPicker.hide();
+  }
+
+  /** One tap lays an instrument on the board, or takes it off, and closes the menu. */
+  private toggleInstrument(name: InstrumentName): void {
+    inkTargets.run(name);
+    this._refs.geometryPicker.hide();
   }
 
   /**
@@ -534,7 +561,7 @@ export class WbDock extends Jadis {
     const { colorTrigger, dock, eraserPicker, inkControls, inkZone, widthPicker, widthTrigger } = this._refs;
     const isOnScreen = target !== undefined && target.frame !== 'none';
     dock.classList.toggle('on-screen', isOnScreen);
-    // A whiteboard's page: its background and set square take the room the shared screen's freeze takes.
+    // A whiteboard's page: its background and instruments take the room the shared screen's freeze takes.
     dock.classList.toggle('on-page', Boolean(target?.page));
     this.drawContext();
     markPressed(this._tools, chosen.tool);
@@ -616,14 +643,20 @@ export class WbDock extends Jadis {
     eraserTrigger.title = eraserName;
   }
 
-  /** The background's menu, for ink that says it has a page, the whiteboard's: the one chosen is ringed. */
+  /**
+   * The page's two menus, for ink that says it has a page, the whiteboard's: the background chosen is ringed, each
+   * instrument that lies on the board is pressed, and "Géométrie" with them.
+   */
   private drawPage(page: InkPageState | undefined): void {
     this._refs.page.hidden = !page;
     if (!page) {
       return;
     }
     markPressed(this._backgrounds, page.background);
-    this._refs.geometry.setAttribute('aria-pressed', String(page.hasSetSquare));
+    this._refs.geometry.setAttribute('aria-pressed', String(page.instruments.length > 0));
+    this._instruments.forEach((button, name) => {
+      button.setAttribute('aria-pressed', String(page.instruments.includes(name)));
+    });
   }
 
   /** The zoom, as a percentage that goes back to 100 % when tapped, between the buttons that zoom out and in. */
@@ -665,12 +698,7 @@ export class WbDock extends Jadis {
     const name = i18n.t('ink.tools.eraser');
     this._refs.eraserPicker.heading.set(name);
     this._refs.eraserChoices.setAttribute('aria-label', name);
-    this._erasers.forEach((button, eraser) => {
-      const text = button.querySelector('.name');
-      if (text) {
-        text.textContent = i18n.t(`ink.erasers.${eraser}`);
-      }
-    });
+    nameChoices(this._erasers, (eraser) => i18n.t(`ink.erasers.${eraser}`));
   }
 
   private writeBackgroundTexts(): void {
@@ -682,16 +710,19 @@ export class WbDock extends Jadis {
     const cover = i18n.t('dock.cover');
     this._refs.coverName.textContent = cover;
     this._refs.cover.title = cover;
-    const geometry = i18n.t('dock.geometry');
-    this._refs.geometryName.textContent = geometry;
-    this._refs.geometry.title = geometry;
     backgroundChoices.setAttribute('aria-label', i18n.t('dock.backgrounds.label'));
-    this._backgrounds.forEach((button, background) => {
-      const text = button.querySelector('.name');
-      if (text) {
-        text.textContent = i18n.t(`dock.backgrounds.${background}`);
-      }
-    });
+    nameChoices(this._backgrounds, (background) => i18n.t(`dock.backgrounds.${background}`));
+  }
+
+  /** The instruments' menu, headed as its button is named, each instrument named under its picture. */
+  private writeGeometryTexts(): void {
+    const { geometry, geometryName, geometryPicker, instrumentChoices } = this._refs;
+    const heading = i18n.t('dock.geometry');
+    geometryName.textContent = heading;
+    geometry.title = heading;
+    geometryPicker.heading.set(heading);
+    instrumentChoices.setAttribute('aria-label', heading);
+    nameChoices(this._instruments, (name) => i18n.t(`dock.instruments.${name}`));
   }
 
   private writeTexts(): void {
@@ -704,6 +735,7 @@ export class WbDock extends Jadis {
     widthChoices.setAttribute('aria-label', i18n.t('ink.widths.label'));
     this.writeEraserTexts();
     this.writeBackgroundTexts();
+    this.writeGeometryTexts();
     this.drawPickers(this._ink.get().settings);
     this._tools.forEach((button, tool) => {
       button.setAttribute('aria-label', i18n.t(`ink.tools.${tool}`));
@@ -738,6 +770,16 @@ const isShown = (control: HTMLElement): boolean =>
 
 const isDisabled = (control: HTMLElement): boolean =>
   (control instanceof HTMLButtonElement && control.disabled) || (control instanceof JlButton && control.disabled.get());
+
+/** Writes each choice of a menu's name under its picture. */
+const nameChoices = <Value,>(
+  buttons: ReadonlyMap<Value, HTMLButtonElement>,
+  nameOf: (choice: Value) => string,
+): void => {
+  buttons.forEach((button, choice) => {
+    button.querySelector('.name')?.replaceChildren(nameOf(choice));
+  });
+};
 
 /** Says which of a group's toggles is the one chosen. */
 const markPressed = <Value,>(buttons: ReadonlyMap<Value, HTMLButtonElement>, chosen: Value): void => {

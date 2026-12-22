@@ -16,7 +16,7 @@ export const DEFAULT_BOARD_BACKGROUND: BoardBackground = 'dots';
 
 /**
  * A centimetre on the board, in CSS pixels at 100 %: the board's real size is unknown, so this is a guess to tune on
- * it. The squares of 1 cm and the set square's centimetres are both this long.
+ * it. The squares of 1 cm and the instruments' centimetres are all this long.
  */
 export const BOARD_CENTIMETRE = 40;
 

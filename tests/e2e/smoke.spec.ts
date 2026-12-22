@@ -87,6 +87,14 @@ const expectDockOnScreen = async (page: Page): Promise<void> => {
   expect(box && button && box.height < 2 * button.height).toBe(true);
 };
 
+/** One tap on "Géométrie", one on an instrument: it is laid, or taken off, and the menu closes. */
+const tapInstrument = async (page: Page, name: 'Règle' | 'Équerre' | 'Compas'): Promise<void> => {
+  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Géométrie' }).click();
+  const menu = page.locator('wb-dock .instrument-choices');
+  await menu.getByRole('button', { exact: true, name }).click();
+  await expect(menu).toBeHidden();
+};
+
 test.beforeEach(async ({ page }) => {
   await fakeScreenCapture(page);
   await page.goto('/');
@@ -187,7 +195,7 @@ test('saves the whole whiteboard as a PNG, sharp, on its paper and lines, withou
     [board.x + 450, board.y + strokeY],
   ]);
   await expect(save).toBeEnabled();
-  await dock.getByRole('button', { name: 'Géométrie' }).click();
+  await tapInstrument(page, 'Équerre');
   const middle = [Math.round(board.width / 2), Math.round(board.height / 2 / LINE_STEP) * LINE_STEP + LINE_STEP / 2];
   const requests = recordRequests(page);
 
@@ -312,6 +320,95 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await page.reload();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
+});
+
+test('draws a circle with one turn of the compass, kept across a reload, and saved without the instruments', async ({
+  page,
+}) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Blanc' }).click();
+  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
+  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const center = [board.width / 2, board.height / 2] as const;
+  const around = (degrees: number, reach: number): [number, number] => [
+    center[0] + reach * Math.cos((degrees * Math.PI) / 180),
+    center[1] + reach * Math.sin((degrees * Math.PI) / 180),
+  ];
+  await tapInstrument(page, 'Compas');
+
+  // One turn of its pencil's grip, 40 pixels beyond the pencil, by a finger that does not keep its distance.
+  await drawStroke(
+    page,
+    Array.from({ length: 16 }, (_, index) => around(index * 24, index % 2 === 0 ? 240 : 225)).map(
+      ([x, y]) => [board.x + x, board.y + y] as const,
+    ),
+  );
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([1]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect(dock.getByRole('button', { name: 'Géométrie' })).toHaveAttribute('aria-pressed', 'false');
+
+  await tapInstrument(page, 'Règle');
+  await tapInstrument(page, 'Compas');
+  const requests = recordRequests(page);
+  const download = page.waitForEvent('download');
+  await dock.getByRole('button', { name: 'Enregistrer' }).click();
+  const inPicture = ([x, y]: readonly [number, number]): [number, number] => [
+    Math.round(x * PICTURE_SCALE),
+    Math.round(y * PICTURE_SCALE),
+  ];
+  // The seam, at 0°, and on either side of it, then all round.
+  const onCircle = [0, -3, -1, 1, 3, 45, 90, 135, 180, 225, 270, 315].map((degrees) => around(degrees, 200));
+  // The compass's point, its arm and its pencil's grip, and the ruler's body.
+  const underInstruments = [around(0, 0), around(0, 100), around(0, 240), around(180, 300)];
+  const picture = await readPicture(page, {
+    at: [...onCircle, ...underInstruments].map(inPicture),
+    download: await download,
+  });
+  onCircle.forEach((_, index) => {
+    expectPixel(picture.pixels[index], RED);
+  });
+  underInstruments.forEach((_, index) => {
+    expectPixel(picture.pixels[onCircle.length + index], PAPER);
+  });
+  expect(requests).toEqual([]);
+});
+
+test('rules a line along the ruler, which one finger slides', async ({ page }) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const geometry = page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Géométrie' });
+  await tapInstrument(page, 'Règle');
+  await expect(geometry).toHaveAttribute('aria-pressed', 'true');
+  const board = await page.locator('wb-whiteboard-app').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const middle: [number, number] = [board.x + board.width / 2, board.y + board.height / 2];
+
+  // A drag on its body slides it 20 pixels down, and draws nothing.
+  await drawStroke(page, [middle, [middle[0] + 30, middle[1] + 20]]);
+  await expect.poll(() => strokeCounts(page)).toEqual([0]);
+  // Its top edge lies 50 pixels above its middle: a stroke started 10 pixels over it is ruled along it.
+  const edge = middle[1] - 50 + 20;
+  await drawStroke(page, [
+    [middle[0] - 100, edge - 10],
+    [middle[0] + 100, edge - 25],
+  ]);
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await tapInstrument(page, 'Règle');
+  await expect(geometry).toHaveAttribute('aria-pressed', 'false');
 });
 
 for (const { background, language, select, split, whiteboard } of [
@@ -469,7 +566,7 @@ test('gives the board a background, kept across a reload, a set square, and a co
 
   // The set square lies in the middle: a drag on it moves it and draws nothing; one beside its long edge draws.
   const geometry = dock.getByRole('button', { name: 'Géométrie' });
-  await geometry.click();
+  await tapInstrument(page, 'Équerre');
   await expect(geometry).toHaveAttribute('aria-pressed', 'true');
   const board = await page.locator('wb-whiteboard-app').boundingBox();
   if (!board) {
@@ -485,7 +582,7 @@ test('gives the board a background, kept across a reload, a set square, and a co
     [middle[0] + 100, edge + 15],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  await geometry.click();
+  await tapInstrument(page, 'Équerre');
   await expect(geometry).toHaveAttribute('aria-pressed', 'false');
 
   // The cover hides the board under the header: a stroke on it draws nothing.

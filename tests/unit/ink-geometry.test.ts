@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { arcCircle } from '../../src/ink/arc-outline';
 import {
   composeViewports,
   cutStroke,
@@ -16,6 +17,7 @@ import {
   toInk,
   zoomStep,
 } from '../../src/ink/ink-geometry';
+import { resizeTransform, transformSelection } from '../../src/ink/ink-selection';
 
 import type { InkPoint, Stroke } from '../../src/types/ink.types';
 
@@ -178,6 +180,48 @@ describe('cutStroke', () => {
     ).toEqual([]);
   });
 
+  describe('of a closed circle, which starts and ends at 500, 300', () => {
+    /** A circle round 300, 300, open to 5 cm, a point every degree, its last on its first. */
+    const circle: Stroke = {
+      ...long,
+      points: Array.from({ length: 361 }, (_, index) => [
+        300 + 200 * Math.cos(((index % 360) * Math.PI) / 180),
+        300 + 200 * Math.sin(((index % 360) * Math.PI) / 180),
+      ]),
+    };
+
+    it('leaves one piece when it is cut once, running through where the circle closed', () => {
+      const [piece, ...rest] = cutStroke(circle, { points: [[100, 300]], radius: 16 });
+
+      expect(rest).toEqual([]);
+      // From above the cut to below it, by way of the seam, which is one of its points and no longer an end.
+      expect(piece?.points[0]?.[1]).toBeLessThan(300);
+      expect(piece?.points.at(-1)?.[1]).toBeGreaterThan(300);
+      expect(piece?.points.filter(([x, y]) => x === 500 && y === 300)).toHaveLength(1);
+    });
+
+    it('leaves as many pieces as it is cut in places', () => {
+      const pieces = cutStroke(circle, {
+        points: [
+          [300, 0],
+          [300, 600],
+        ],
+        radius: 16,
+      });
+
+      expect(pieces).toHaveLength(2);
+      expect(pieces.filter(({ points }) => points.some(([x]) => x === 500))).toHaveLength(1);
+    });
+
+    it('opens where it closed when it is cut there', () => {
+      const [piece, ...rest] = cutStroke(circle, { points: [[500, 300]], radius: 16 });
+
+      expect(rest).toEqual([]);
+      expect(piece?.points[0]?.[1]).toBeGreaterThan(300);
+      expect(piece?.points.at(-1)?.[1]).toBeLessThan(300);
+    });
+  });
+
   it('takes a dot whole', () => {
     const dot: Stroke = { ...long, points: [[10, 10]] };
 
@@ -198,6 +242,126 @@ describe('outline', () => {
 
   it('draws a dot for a single tap', () => {
     expect(outlinePath(strokeOutline({ ...line, points: [[5, 5]] }, true))).not.toBe('');
+  });
+
+  describe('of an arc the compass drew', () => {
+    /** An arc round 300, 300, open to 5 cm, a point every degree. */
+    const arc = (degrees: number, change: Partial<Stroke> = {}): Stroke => ({
+      ...line,
+      points: Array.from({ length: degrees + 1 }, (_, index) => [
+        300 + 200 * Math.cos(((index % 360) * Math.PI) / 180),
+        300 + 200 * Math.sin(((index % 360) * Math.PI) / 180),
+      ]),
+      ...change,
+    });
+
+    /** How far the outline is from the arc's centre, for its points in a direction, from the inside out. */
+    const crossing = (stroke: Stroke, degrees: number): number[] =>
+      strokeOutline(stroke, true)
+        .map(([x = 0, y = 0]) => [x - 300, y - 300] as const)
+        .filter(([x, y]) => Math.abs((Math.atan2(y, x) * 180) / Math.PI - degrees) < 1e-6)
+        .map(([x, y]) => Math.hypot(x, y))
+        .sort((a, b) => a - b);
+
+    it.each(['pen', 'highlighter'] as const)(
+      'is as wide all round a circle, where it closes too, with the %s',
+      (tool) => {
+        const circle = arc(360, { size: 12, tool });
+
+        [0, 1, 2, 90, 179, -1].forEach((degrees) => {
+          const widths = crossing(circle, degrees);
+          expect(widths[0]).toBeCloseTo(194);
+          expect(widths.at(-1)).toBeCloseTo(206);
+        });
+      },
+    );
+
+    it('is as wide all round a circle enlarged with "Sélection" past the compass’s widest opening', () => {
+      const circle = arc(360, { size: 12 });
+      const { strokes } = transformSelection(
+        { selection: [circle], strokes: [circle] },
+        resizeTransform([300, 300], 6),
+      );
+      const [enlarged = circle] = strokes;
+
+      [0, 1, 90, -1].forEach((degrees) => {
+        const widths = crossing(enlarged, degrees);
+        expect(widths[0]).toBeCloseTo(6 * 194);
+        expect(widths.at(-1)).toBeCloseTo(6 * 206);
+      });
+    });
+
+    it('takes no line ruled at an angle for an arc, enlarged or not', () => {
+      const direction = (37 * Math.PI) / 180;
+      const ruled = (factor: number): InkPoint[] =>
+        Array.from({ length: 60 }, (_, index) => [
+          (50 + index * 8 * Math.cos(direction)) * factor,
+          (70 + index * 8 * Math.sin(direction)) * factor,
+        ]);
+
+      expect(arcCircle(ruled(1))).toBeUndefined();
+      expect(arcCircle(ruled(6.3))).toBeUndefined();
+    });
+
+    it('keeps to its circle as a path, however many its points: no rounding adds up along it', () => {
+      const circle: Stroke = {
+        ...arc(360, { size: 12 }),
+        points: Array.from({ length: 1441 }, (_, index) => [
+          300 + 200 * Math.cos(((index % 1440) * Math.PI) / 720),
+          300 + 200 * Math.sin(((index % 1440) * Math.PI) / 720),
+        ]),
+      };
+      const [, start = '', chain = ''] = /^M\S+ Q(.+) T(.+) Z$/u.exec(outlinePath(strokeOutline(circle, true))) ?? [];
+      const pairs = (text: string): (readonly [number, number])[] =>
+        text.split(' ').map((pair) => {
+          const [x = Number.NaN, y = Number.NaN] = pair.split(',').map(Number);
+          return [x, y];
+        });
+      const [control = [Number.NaN, Number.NaN] as const, end = control] = pairs(start);
+
+      // Each curve of the chain bends towards the last one's bend, mirrored in the point between them.
+      const { reaches } = pairs(chain)
+        .slice(0, 1400)
+        .reduce<{
+          readonly bend: readonly [number, number];
+          readonly from: readonly [number, number];
+          readonly reaches: readonly number[];
+        }>(
+          ({ bend, from, reaches: before }, to) => {
+            const next = [2 * from[0] - bend[0], 2 * from[1] - bend[1]] as const;
+            return { bend: next, from: to, reaches: [...before, Math.hypot(next[0] - 300, next[1] - 300)] };
+          },
+          { bend: control, from: end, reaches: [] },
+        );
+
+      expect(Math.max(...reaches.map((reach) => Math.abs(reach - 206)))).toBeLessThan(0.02);
+    });
+
+    it('ends round, on either side of the way it goes', () => {
+      const quarter = strokeOutline(arc(90, { size: 12 }), true);
+
+      // It starts at 500, 300, downwards, and ends at 300, 500, leftwards: half its width past each.
+      expect(Math.min(...quarter.map(([, y = 0]) => y))).toBeCloseTo(294);
+      expect(Math.min(...quarter.map(([x = 0]) => x))).toBeCloseTo(294);
+    });
+
+    it('keeps its width once the eraser cut it', () => {
+      const [piece] = cutStroke(arc(180, { size: 12 }), { points: [[100, 300]], radius: 16 });
+      if (!piece) {
+        throw new Error('Nothing left.');
+      }
+
+      expect(piece.points.length).toBeLessThan(181);
+      expect(crossing(piece, 90).map((width) => Math.round(width * 100) / 100)).toEqual([194, 206]);
+    });
+
+    it('shows no mark where a circle closed, once the eraser cut it elsewhere', () => {
+      const pieces = cutStroke(arc(360, { size: 12, tool: 'highlighter' }), { points: [[100, 300]], radius: 16 });
+
+      expect(pieces.flatMap((piece) => crossing(piece, 0)).map((width) => Math.round(width * 100) / 100)).toEqual([
+        194, 206,
+      ]);
+    });
   });
 
   it('draws nothing for too few outline points', () => {

@@ -128,7 +128,7 @@ describe('wb-whiteboard-app', () => {
       canUndo: true,
       frame: 'none',
       isEmpty: false,
-      page: { background: 'dots', hasSetSquare: false },
+      page: { background: 'dots', instruments: [] },
       save: 'ready',
       zoom: 1,
     });

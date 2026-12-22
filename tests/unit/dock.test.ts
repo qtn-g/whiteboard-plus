@@ -18,10 +18,10 @@ import { WbDock } from '../../src/shell/dock';
 import { DOCK_WIDTH_LINE } from '../../src/shell/shell.constants';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 
-import type { JlButton } from '@syware/jlib';
+import type { JlButton, JlIcon } from '@syware/jlib';
 import type { BoardBackground } from '../../src/shared.constants';
 import type { InkColor, InkSettings } from '../../src/types/ink.types';
-import type { InkCommand, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
+import type { InkCommand, InkPageState, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const WHITEBOARD = 'whiteboard';
 
@@ -535,6 +535,25 @@ describe('wb-dock', () => {
     expect(focused()).toBe(toggleNamed(dock, 'Stylo'));
   });
 
+  it('reaches "Géométrie" with the arrows, and never a choice of its closed menu', async () => {
+    const page = { background: 'dots', instruments: [] } as const;
+    inkTargets.attach(fakeInk({ page, save: 'ready' }).target, { signal: attachment.signal });
+    const dock = await renderDock();
+    const geometry = find<HTMLButtonElement>(dock, '.geometry');
+    const press = (key: string): void => {
+      dock.shadowRoot?.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', { bubbles: true, composed: true, key }),
+      );
+    };
+
+    geometry?.focus();
+    press('ArrowRight');
+
+    expect(dock.shadowRoot?.activeElement).toBe(buttonOf(dock, '.save'));
+    press('ArrowLeft');
+    expect(dock.shadowRoot?.activeElement).toBe(geometry);
+  });
+
   it('moves the focus to "Sélection" and the colour with the arrows, past the width it greys', async () => {
     layout.openApp(WHITEBOARD);
     inkTargets.attach(fakeInk().target, { signal: attachment.signal });
@@ -637,7 +656,7 @@ describe('wb-dock', () => {
   });
 
   it('shows "Enregistrer" after "Géométrie" on a whiteboard, with no "Figer", greyed while the board is empty', async () => {
-    const page = { background: 'dots', hasSetSquare: false } as const;
+    const page = { background: 'dots', instruments: [] } as const;
     const empty = new AbortController();
     inkTargets.attach(fakeInk({ page, save: 'empty' }).target, { signal: empty.signal });
     const dock = await renderDock();
@@ -663,7 +682,7 @@ describe('wb-dock', () => {
     const dock = await renderDock();
     expect(find<HTMLElement>(dock, '.page')?.hidden).toBe(true);
 
-    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, {
+    inkTargets.attach(fakeInk({ page: { background: 'dots', instruments: [] } }).target, {
       signal: attachment.signal,
     });
 
@@ -672,7 +691,7 @@ describe('wb-dock', () => {
   });
 
   it('lists the seven backgrounds by name, rings the one chosen, and chooses another with one tap', async () => {
-    const ink = fakeInk({ page: { background: 'writing', hasSetSquare: false } });
+    const ink = fakeInk({ page: { background: 'writing', instruments: [] } });
     inkTargets.attach(ink.target, { signal: attachment.signal });
     const dock = await renderDock();
     const menu = find<JlPopover>(dock, '.background-picker');
@@ -706,7 +725,7 @@ describe('wb-dock', () => {
   });
 
   it('names the backgrounds in German', async () => {
-    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, {
+    inkTargets.attach(fakeInk({ page: { background: 'dots', instruments: [] } }).target, {
       signal: attachment.signal,
     });
     const dock = await renderDock();
@@ -725,21 +744,79 @@ describe('wb-dock', () => {
     ]);
   });
 
-  it('shows or hides the set square with "Géométrie", pressed while it shows', async () => {
-    const ink = fakeInk({ page: { background: 'dots', hasSetSquare: true } });
-    inkTargets.attach(ink.target, { signal: attachment.signal });
-    const dock = await renderDock();
-    const geometry = find<HTMLButtonElement>(dock, '.geometry');
-
-    expect(geometry?.textContent).toBe('Géométrie');
-    expect(geometry?.getAttribute('aria-pressed')).toBe('true');
-    geometry?.click();
-    expect(ink.commands).toEqual(['setSquare']);
-
-    inkTargets.attach(fakeInk({ page: { background: 'dots', hasSetSquare: false } }).target, {
-      signal: attachment.signal,
+  describe('"Géométrie"', () => {
+    const page = (instruments: InkPageState['instruments']): Pick<InkTargetState, 'page'> => ({
+      page: { background: 'dots', instruments },
     });
-    expect(geometry?.getAttribute('aria-pressed')).toBe('false');
+
+    const choicesOf = (dock: WbDock): HTMLButtonElement[] => [
+      ...(dock.shadowRoot?.querySelectorAll<HTMLButtonElement>('.instrument') ?? []),
+    ];
+
+    const pressedOf = (dock: WbDock): (string | null)[] =>
+      choicesOf(dock).map((choice) => choice.getAttribute('aria-pressed'));
+
+    it('opens a menu of the instruments, each with its picture and its name, and runs nothing on opening', async () => {
+      const ink = fakeInk(page([]));
+      inkTargets.attach(ink.target, { signal: attachment.signal });
+      const dock = await renderDock();
+      const geometry = find<HTMLButtonElement>(dock, '.geometry');
+      // jsdom has no popover to show: the menu is asked to open.
+      const toggle = vi.spyOn(JlPopover.prototype, 'toggle').mockReturnValue();
+
+      geometry?.click();
+
+      expect(toggle.mock.contexts).toEqual([find(dock, '.geometry-picker')]);
+      expect(geometry?.textContent).toBe('Géométrie');
+      expect(find<JlPopover>(dock, '.geometry-picker')?.heading.get()).toBe('Géométrie');
+      expect(choicesOf(dock).map((choice) => choice.textContent)).toEqual(['Règle', 'Équerre', 'Compas']);
+      expect(choicesOf(dock).map((choice) => choice.querySelector<JlIcon>('jl-icon')?.name.get())).toEqual([
+        'ruler',
+        'triangle-right',
+        'drafting-compass',
+      ]);
+      expect(ink.commands).toEqual([]);
+    });
+
+    it('shows or hides the instrument tapped alone, and closes its menu', async () => {
+      const ink = fakeInk(page(['setSquare']));
+      inkTargets.attach(ink.target, { signal: attachment.signal });
+      const dock = await renderDock();
+      const hide = vi.spyOn(find<JlPopover>(dock, '.geometry-picker') ?? new JlPopover(), 'hide');
+
+      choicesOf(dock).forEach((choice) => {
+        choice.click();
+      });
+
+      expect(ink.commands).toEqual(['ruler', 'setSquare', 'compass']);
+      expect(hide).toHaveBeenCalledTimes(3);
+    });
+
+    it('is pressed while any instrument lies on the board, each choice while its own does', async () => {
+      inkTargets.attach(fakeInk(page(['setSquare'])).target, { signal: attachment.signal });
+      const dock = await renderDock();
+      const geometry = find(dock, '.geometry');
+      expect(geometry?.getAttribute('aria-pressed')).toBe('true');
+      expect(pressedOf(dock)).toEqual(['false', 'true', 'false']);
+
+      inkTargets.attach(fakeInk(page(['compass', 'ruler'])).target, { signal: attachment.signal });
+      expect(geometry?.getAttribute('aria-pressed')).toBe('true');
+      expect(pressedOf(dock)).toEqual(['true', 'false', 'true']);
+
+      inkTargets.attach(fakeInk(page([])).target, { signal: attachment.signal });
+      expect(geometry?.getAttribute('aria-pressed')).toBe('false');
+      expect(pressedOf(dock)).toEqual(['false', 'false', 'false']);
+    });
+
+    it('names the instruments in German', async () => {
+      inkTargets.attach(fakeInk(page([])).target, { signal: attachment.signal });
+      const dock = await renderDock();
+
+      await i18n.setLocale('de');
+
+      expect(find(dock, '.geometry')?.textContent).toBe('Geometrie');
+      expect(choicesOf(dock).map((choice) => choice.textContent)).toEqual(['Lineal', 'Geodreieck', 'Zirkel']);
+    });
   });
 
   it('lays the cover over the focused pane with "Rideau", on any app but the launcher, pressed while it covers', async () => {

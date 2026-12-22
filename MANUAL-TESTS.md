@@ -129,6 +129,8 @@ Selecting the ink:
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere
       on it, the finger moves the set square.
+- [ ] Draw a circle with the compass, select it and enlarge it as far as it goes: it stays even all round, with no mark
+      where it closes. Something selected, turn the compass: it draws with the pen, and the selection stays.
 - [ ] While moving a selection, Cmd-Tab: the words go back where they were, still framed.
 - [ ] Choose the pen: the frame goes. Select, then "Enregistrer" and "Tableaux": no frame in the PNG nor in the board's
       picture. Reload: no frame, the words where they were moved.
@@ -168,11 +170,14 @@ Backgrounds, on the whiteboard only:
 - [ ] "Tableaux": each board's picture shows its background behind its ink.
 - [ ] Over the shared screen, the dock shows no "Fond".
 
-The set square, on the whiteboard only:
+The instruments, on the whiteboard only:
 
-- [ ] "Géométrie" in the dock: it shows pressed, and the set square lies in the middle of the board, level: a pale
-      triangle, its centimetres from 6 to 0 to 6 along its long edge, the protractor's arc with its ticks every 10°
-      and 30°, 60°, 90°, and the round handle on its right corner. "Géométrie" again: it goes.
+- [ ] "Géométrie" in the dock: its menu opens with "Règle", "Équerre", "Compas", each as big as a finger with its picture
+      and its name. One tap on "Équerre": the menu closes, "Géométrie" shows pressed. Open the menu again: "Équerre" is
+      pressed, and "Géométrie" stays readable on the dock. One tap on "Équerre": it goes, "Géométrie" no longer pressed.
+- [ ] The set square lies in the middle of the board, level: a pale triangle, its centimetres from 6 to 0 to 6 along its
+      long edge, the protractor's arc with its ticks every 10° and 30°, 60°, 90°, and the round handle on its right
+      corner.
 - [ ] Moving and turning the set square on the real board with one pointer: drag its body with one finger, it follows
       the finger; drag its handle round, it turns about the middle of its long edge, its angle shows above it while it
       turns, and it lands on 15°, 30°, 45°… when it comes near. A tap on it, the pen chosen, draws nothing.
@@ -184,6 +189,29 @@ The set square, on the whiteboard only:
       eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
 - [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
       PNG; after a reload, it is gone.
+- [ ] "Règle": a pale ruler in the middle, level, 0 to 20 along its top edge, its figures read from the back of the room;
+      1 cm on it is one square of "Carreaux 1 cm". Split in two halves, the whole ruler fits in the pane.
+- [ ] With one finger, slide the ruler to put its 0 on a dot, then drag its handle until its edge meets another dot: it
+      turns about its 0, its angle showing. Draw along the edge: a straight line joins the dots. The same along its
+      bottom edge, and with the highlighter.
+- [ ] "Compas": its point in the middle, its pencil 5 cm to the right, three round grips a finger wide, the pencil's
+      black. From the back of the room, the point and the pencil show.
+- [ ] A pupil turns the black grip once round with one finger, not carefully: the ink follows with no lag, the circle is
+      round, closes by itself, and shows no gap, bump or thin place where it closes. The same with the thick
+      highlighter: no darker patch at the seam. "Annuler": the circle goes at once.
+- [ ] Drag the outer grip: the pencil follows, the opening shows in a black pill, lands on 4 cm, 4,5 cm, 5 cm; nothing is
+      drawn. Put the pencil on a dot already drawn: the arc then goes through it.
+- [ ] Build an equilateral triangle: a segment with the ruler, the compass's point on one end and its pencil on the
+      other, an arc, the compass moved to the other end with the same opening, an arc: they cross; join them with the
+      ruler.
+- [ ] The eraser chosen, turn the compass: it draws with the pen, and the eraser stays chosen. Then rub out part of the
+      circle: the rest stays.
+- [ ] The three out together: a finger where two overlap takes the one on top, which comes forward. Write inside the
+      circle and between them: free writing. Zoomed to 25 % and 400 %, each grip still takes a finger.
+- [ ] Open another board: the ruler and the compass stay. They are in no board's picture and in no PNG; after a reload,
+      they are gone.
+- [ ] The same in Safari. At 1920 pixels, split, the dock stays on one row, as before; in German, "Geometrie", "Lineal",
+      "Geodreieck", "Zirkel".
 - [ ] Whiteboard: the dock shows "Enregistrer" after "Géométrie", greyed on an empty board. Draw across the whole board,
       zoom in to 200 % and slide to a corner, then "Enregistrer": a PNG lands in Downloads at once, named
       `Whiteboard+ <date> <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's
@@ -218,6 +246,7 @@ The set square, on the whiteboard only:
       the sheet, drawing on the screen, does nothing. The share window, on the other screen, shows the slide whole.
       "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its header; on
       the apps, "Rideau" is not offered. Open another app in a covered pane, or reload: the cover is gone.
+- [ ] "Rideau" pressed, on the MacBook's screen: leave the mouse over it: it stays white on black, easy to read.
 
 ## 6. The document camera
 

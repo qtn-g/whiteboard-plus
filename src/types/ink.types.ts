@@ -1,6 +1,7 @@
+import type { CompassSweep } from './compass.types';
 import type { FactorRange, SelectionTransform } from './ink-selection.types';
 import type { Question } from './notifier.types';
-import type { SetSquareEdge } from './set-square.types';
+import type { GuideEdge } from './set-square.types';
 
 /** The tools, the last one, "Sélection", taking ink to move, resize, recolour, copy or remove it. */
 export type InkTool = 'pen' | 'highlighter' | 'eraser' | 'select';
@@ -102,26 +103,27 @@ export interface InkBounds {
 }
 
 /**
- * A stroke being drawn, a stroke ruled along an edge of the set square (from where it started along that edge, its
- * points `spacing` apart), the strokes an eraser has touched so far, whole ("Trait entier"), or the pieces an eraser
- * has left so far of each stroke it crossed ("Par endroits"), each piece at least `minLength` long, none for a stroke
- * rubbed out: they take its place in the ink as it is then, so a change made to the ink during the rub is kept. Both
- * erasers keep the last point the eraser went through, `radius` its reach, in the ink's own units: the next step rubs
- * along the way from it. With "Sélection": a loop drawn round the ink, which leaves nothing; the selected strokes
- * moved from where the finger went down, their frame kept within its limits; or resized about their frame's top left
- * corner, `reach` the handle's distance from it when the finger went down, `grip` how far from the handle's centre the
- * finger holds it, the factor within its range. A move and a resize say how far they went as a transform of the
- * selection.
+ * A stroke being drawn, a stroke ruled along an instrument's edge (from where it started along that edge, its points
+ * `spacing` apart), an arc drawn by the compass as it turns, the strokes an eraser has touched so far, whole ("Trait
+ * entier"), or the pieces an eraser has left so far of each stroke it crossed ("Par endroits"), each piece at least
+ * `minLength` long, none for a stroke rubbed out: they take its place in the ink as it is then, so a change made to the
+ * ink during the rub is kept. Both erasers keep the last point the eraser went through, `radius` its reach, in the
+ * ink's own units: the next step rubs along the way from it. With "Sélection": a loop drawn round the ink, which leaves
+ * nothing; the selected strokes moved from where the finger went down, their frame kept within its limits; or resized
+ * about their frame's top left corner, `reach` the handle's distance from it when the finger went down, `grip` how far
+ * from the handle's centre the finger holds it, the factor within its range. A move and a resize say how far they went
+ * as a transform of the selection.
  */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }
   | {
       readonly kind: 'rule';
       readonly stroke: Stroke;
-      readonly edge: SetSquareEdge;
+      readonly edge: GuideEdge;
       readonly from: number;
       readonly spacing: number;
     }
+  | { readonly kind: 'arc'; readonly stroke: Stroke; readonly sweep: CompassSweep }
   | {
       readonly kind: 'erase';
       readonly erased: ReadonlySet<Stroke>;

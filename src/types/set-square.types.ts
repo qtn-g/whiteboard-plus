@@ -1,4 +1,4 @@
-import type { InkPoint, InkViewport } from './ink.types';
+import type { InkPoint } from './ink.types';
 
 /**
  * The set square lying on the board, in the ink's own units: where the middle of its long edge is (the protractor's
@@ -13,11 +13,11 @@ export interface SetSquare {
 /** Where a finger lands on the set square: its rotate handle turns it, its body slides it. */
 export type SetSquarePart = 'handle' | 'body';
 
-/** One of the set square's three edges, from one corner to the next, with the way out of the triangle across it. */
-export interface SetSquareEdge {
+/** An edge of an instrument a stroke is ruled along, from one corner to the next, with the way out of it across it. */
+export interface GuideEdge {
   readonly start: InkPoint;
   readonly end: InkPoint;
-  /** A unit vector, square to the edge, pointing away from the set square. */
+  /** A unit vector, square to the edge, pointing away from the instrument. */
   readonly outward: InkPoint;
 }
 
@@ -32,12 +32,4 @@ export interface SetSquareTouch {
   readonly point: InkPoint;
   /** The viewport's scale: the handle and the edges' reach are set in CSS pixels. */
   readonly scale: number;
-}
-
-/** What draws the set square: where it lies, the view, and the angle to show while it turns. */
-export interface SetSquareScene {
-  readonly square: SetSquare;
-  readonly pixelRatio: number;
-  readonly viewport: InkViewport;
-  readonly isTurning: boolean;
 }

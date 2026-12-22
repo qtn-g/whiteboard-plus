@@ -61,6 +61,12 @@ export const STROKE_SHAPE: Record<StrokeTool, StrokeShape> = {
   pen: { simulatePressure: true, smoothing: 0.5, streamline: 0.5, thinning: 0.5 },
 };
 
+/**
+ * The decimals a path is written with. Each of its curves bends from the last one's, mirrored: what rounding takes adds
+ * up from one to the next, and two decimals bent a long circle by a quarter of a unit.
+ */
+export const PATH_DECIMALS = 6;
+
 /** How far the eraser reaches, in CSS pixels: a finger's width. */
 export const ERASER_RADIUS = 16;
 
@@ -95,16 +101,20 @@ export const DEFAULT_INK_SETTINGS: InkSettings = {
 export const INK_ICON = {
   background: 'rows-3',
   clear: 'trash-2',
+  compass: 'drafting-compass',
   // The selection's bar: a copy of what is selected, and taking it away.
   copy: 'copy-plus',
   eraser: 'eraser',
   freeze: 'snowflake',
+  // The instruments' menu; each instrument has its own picture in it.
+  geometry: 'pencil-ruler',
   highlighter: 'highlighter',
   // The colour's and the width's menus open upwards, over the dock.
   openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
   remove: 'trash-2',
+  ruler: 'ruler',
   save: 'download',
   select: 'lasso-select',
   setSquare: 'triangle-right',
