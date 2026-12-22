@@ -314,9 +314,11 @@ describe('barPlace', () => {
   /** A pane 800 by 600, its header over the top 80 pixels, the dock over the bottom 100. */
   const room = { bottom: 500, left: 0, right: 800, top: 80 };
   const bar = { height: 60, width: 300 };
+  /** Between the buttons that turn a worksheet's page, at their height. */
+  const sides = { bottom: 320, left: 72, right: 728, top: 256 };
 
   it('centres the bar above the frame', () => {
-    expect(barPlace({ bar, frame: { bottom: 300, left: 200, right: 400, top: 200 }, room })).toEqual({
+    expect(barPlace({ bar, frame: { bottom: 300, left: 200, right: 400, top: 200 }, room, sides })).toEqual({
       left: 150,
       top: 200 - 12 - 60,
     });
@@ -324,25 +326,56 @@ describe('barPlace', () => {
 
   it('puts it under the frame, clear of the handle, where there is no room above', () => {
     // 140 pixels above it, 80 of them under the header: too few for the bar and its gap.
-    expect(barPlace({ bar, frame: { bottom: 200, left: 200, right: 400, top: 140 }, room })).toEqual({
+    expect(barPlace({ bar, frame: { bottom: 200, left: 200, right: 400, top: 140 }, room, sides })).toEqual({
       left: 150,
       top: 200 + 12 + 14,
     });
   });
 
   it('keeps it clear of the header for a line written beside it', () => {
-    expect(barPlace({ bar, frame: { bottom: 50, left: 200, right: 400, top: 30 }, room }).top).toBe(80);
+    expect(barPlace({ bar, frame: { bottom: 50, left: 200, right: 400, top: 30 }, room, sides }).top).toBe(80);
   });
 
   it('puts it inside the frame, at its top, where there is no room above nor under it', () => {
-    expect(barPlace({ bar, frame: { bottom: 430, left: 200, right: 400, top: 120 }, room }).top).toBe(120 + 12);
-    expect(barPlace({ bar, frame: { bottom: 560, left: 200, right: 400, top: 20 }, room }).top).toBe(80);
+    expect(barPlace({ bar, frame: { bottom: 430, left: 200, right: 400, top: 120 }, room, sides }).top).toBe(120 + 12);
+    expect(barPlace({ bar, frame: { bottom: 560, left: 200, right: 400, top: 20 }, room, sides }).top).toBe(80);
   });
 
   it('keeps it within what shows of the pane', () => {
-    expect(barPlace({ bar, frame: { bottom: 300, left: -100, right: 0, top: 200 }, room }).left).toBe(0);
-    expect(barPlace({ bar, frame: { bottom: 300, left: 700, right: 900, top: 200 }, room }).left).toBe(500);
-    expect(barPlace({ bar, frame: { bottom: 700, left: 200, right: 400, top: 600 }, room }).top).toBe(440);
+    expect(barPlace({ bar, frame: { bottom: 300, left: -100, right: 0, top: 200 }, room, sides }).left).toBe(0);
+    expect(barPlace({ bar, frame: { bottom: 300, left: 700, right: 900, top: 200 }, room, sides }).left).toBe(500);
+    expect(barPlace({ bar, frame: { bottom: 700, left: 200, right: 400, top: 600 }, room, sides }).top).toBe(440);
+  });
+
+  it('goes beside the page buttons at their height only', () => {
+    // Above the frame, the bar is from y 268 to 328, level with the buttons; higher up, the pane's edge is free.
+    expect(barPlace({ bar, frame: { bottom: 380, left: 10, right: 90, top: 340 }, room, sides }).left).toBe(72);
+    expect(barPlace({ bar, frame: { bottom: 240, left: 10, right: 90, top: 200 }, room, sides }).left).toBe(0);
+  });
+
+  it('goes over or under the page buttons where it is too wide to go between them', () => {
+    const narrow = { ...room, right: 340 };
+    const between = { ...sides, right: 268 };
+    const small = { bottom: 380, left: 100, right: 200, top: 340 };
+    const tall = { bottom: 480, left: 100, right: 200, top: 300 };
+
+    // Level with the buttons above the frame: it goes under it.
+    expect(barPlace({ bar, frame: small, room: narrow, sides: between })).toEqual({ left: 0, top: 380 + 12 + 14 });
+    // Level with them inside the frame too, and the dock under it: right under the buttons, or over them.
+    expect(barPlace({ bar, frame: tall, room: narrow, sides: between })).toEqual({ left: 0, top: 320 });
+    expect(barPlace({ bar, frame: tall, room: { ...narrow, bottom: 370 }, sides: between })).toEqual({
+      left: 0,
+      top: 256 - 60,
+    });
+  });
+
+  it('starts at the edge of its room when it is wider than it', () => {
+    const narrow = { ...room, right: 200 };
+
+    expect(barPlace({ bar, frame: { bottom: 230, left: 50, right: 150, top: 200 }, room: narrow, sides })).toEqual({
+      left: 0,
+      top: 128,
+    });
   });
 });
 

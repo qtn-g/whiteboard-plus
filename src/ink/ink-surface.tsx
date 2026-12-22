@@ -149,6 +149,7 @@ export class WbInkSurface extends Jadis {
     paper: ref<HTMLCanvasElement>('.paper'),
     remove: ref<JlButton>('.remove'),
     room: ref<HTMLDivElement>('.selection-room'),
+    sides: ref<HTMLDivElement>('.selection-sides'),
   }));
 
   constructor() {
@@ -181,8 +182,9 @@ export class WbInkSurface extends Jadis {
           <div class="selection-frame" hidden={true} />
           <div class="selection-handle" role="img" hidden={true} />
         </div>
-        {/* Never seen: where the bar may go, clear of the pane's header and of the dock. */}
+        {/* Never seen: where the bar may go, clear of the pane's header and of the dock; and between a page's buttons. */}
         <div class="selection-room" />
+        <div class="selection-sides" />
         {/* Beside the board, not in it: a tap on its buttons draws nothing. */}
         <div class="selection-bar" role="toolbar" hidden={true}>
           <JlButton class="copy" variant="ghost" onPress={() => this.copySelection()}>
@@ -223,7 +225,9 @@ export class WbInkSurface extends Jadis {
     observer.observe(this);
     // The header or the dock on more rows, or fewer: the bar keeps clear of them.
     const roomObserver = new ResizeObserver(() => this.drawSelection());
-    roomObserver.observe(this._refs.room);
+    [this._refs.room, this._refs.sides].forEach((room) => {
+      roomObserver.observe(room);
+    });
     this.killSignal.addEventListener('abort', () => {
       observer.disconnect();
       roomObserver.disconnect();
@@ -724,20 +728,28 @@ export class WbInkSurface extends Jadis {
     if (moving) {
       return;
     }
+    this.stackBar();
     placeAt(
       bar,
       barPlace({
         bar: { height: bar.offsetHeight, width: bar.offsetWidth },
         frame: onScreen,
-        room: this.barRoom(),
+        room: boxOf(this._refs.room),
+        sides: boxOf(this._refs.sides),
       }),
     );
   }
 
-  /** What the pane's header and the dock leave free of the surface, in CSS pixels from its top left corner. */
-  private barRoom(): InkBounds {
-    const { offsetHeight, offsetLeft, offsetTop, offsetWidth } = this._refs.room;
-    return { bottom: offsetTop + offsetHeight, left: offsetLeft, right: offsetLeft + offsetWidth, top: offsetTop };
+  /**
+   * The bar's buttons side by side, or one under the other in a pane too narrow for that: between a page's buttons
+   * wherever the frame is, so the bar keeps its shape as the view moves. In one narrower still, each icon goes over
+   * its name.
+   */
+  private stackBar(): void {
+    const { bar, room, sides } = this._refs;
+    bar.classList.remove('stacked', 'narrow');
+    bar.classList.toggle('stacked', bar.offsetWidth > Math.min(room.offsetWidth, sides.offsetWidth));
+    bar.classList.toggle('narrow', bar.offsetWidth > room.offsetWidth);
   }
 
   private writeTexts(): void {
@@ -748,8 +760,18 @@ export class WbInkSurface extends Jadis {
     const resize = i18n.t('ink.selection.resize');
     handle.setAttribute('aria-label', resize);
     handle.title = resize;
+    // Its names longer or shorter, the bar is centred again.
+    this.drawSelection();
   }
 }
+
+/** An element's box, in CSS pixels from the surface's top left corner. */
+const boxOf = ({ offsetHeight, offsetLeft, offsetTop, offsetWidth }: HTMLElement): InkBounds => ({
+  bottom: offsetTop + offsetHeight,
+  left: offsetLeft,
+  right: offsetLeft + offsetWidth,
+  top: offsetTop,
+});
 
 /** Places an element of the selection over the board, in CSS pixels from its top left corner. */
 const placeAt = (

@@ -264,16 +264,21 @@ const keepBetween = (
 
 /**
  * Where the selection's bar goes, in CSS pixels: centred above its frame; under it, clear of the handle, where there
- * is no room above; inside it, at its top, where there is none under it either. Never out of the room it has.
+ * is no room above; inside it, at its top, where there is none under it either. Never out of the room it has: level
+ * with a worksheet's page buttons, it goes between them, or, too wide for that, right under or over them.
  */
-export const barPlace = ({ bar, frame, room }: BarPlacing): ScreenPlace => {
+export const barPlace = ({ bar, frame, room, sides }: BarPlacing): ScreenPlace => {
   const above = frame.top - INK_SELECTION.barGap - bar.height;
   const below = frame.bottom + INK_SELECTION.barGap + INK_SELECTION.handleSize / 2;
-  const inside = frame.top + INK_SELECTION.barGap;
-  const free = [above, below].find((top) => top >= room.top && top + bar.height <= room.bottom);
+  const inside = keepBetween(frame.top + INK_SELECTION.barGap, { from: room.top, size: bar.height, to: room.bottom });
+  const isBeside = (top: number): boolean => top < sides.bottom && top + bar.height > sides.top;
+  const isFree = (top: number): boolean =>
+    top >= room.top && top + bar.height <= room.bottom && (!isBeside(top) || bar.width <= sides.right - sides.left);
+  const top = [above, below, inside, sides.bottom, sides.top - bar.height].find(isFree) ?? inside;
+  const { left, right } = isBeside(top) ? sides : room;
   return {
-    left: keepBetween((frame.left + frame.right - bar.width) / 2, { from: room.left, size: bar.width, to: room.right }),
-    top: keepBetween(free ?? inside, { from: room.top, size: bar.height, to: room.bottom }),
+    left: keepBetween((frame.left + frame.right - bar.width) / 2, { from: left, size: bar.width, to: right }),
+    top,
   };
 };
 

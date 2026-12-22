@@ -3,13 +3,16 @@ import { expect, test } from '@playwright/test';
 
 import {
   drawStroke,
+  expectBarInNarrowPane,
   fakeScreenCapture,
   keptBoardCount,
   keptEraser,
   keptStrokeCounts,
+  NARROWEST_PANE,
   SAVED_TEXT,
   SHARE_STOPPED_TEXT,
   screenCaptureMissing,
+  splitAt,
   strokeBounds,
   strokeCounts,
 } from './support';
@@ -495,6 +498,21 @@ test('gives the board a background, kept across a reload, a set square, and a co
   await cover.click();
   await expect(page.getByText('Glissez vers le bas pour découvrir')).toBeHidden();
 });
+
+for (const { height, width } of [
+  { height: 1080, width: 1920 },
+  { height: 800, width: 1440 },
+  { height: 768, width: 1024 },
+]) {
+  test(`keeps the selection's buttons whole in the narrowest pane, ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+    await splitAt(page, NARROWEST_PANE);
+
+    await expectBarInNarrowPane(page);
+  });
+}
 
 test('keeps the split layout and the language across a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Diviser' }).click();

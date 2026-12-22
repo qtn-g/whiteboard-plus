@@ -210,6 +210,50 @@ export const drawStroke = async (page: Page, points: readonly (readonly [number,
   await page.mouse.up();
 };
 
+/** The smallest share of the board's width a pane takes: the divider pulled farther closes it. */
+export const NARROWEST_PANE = 0.15;
+
+/** Splits the board in two and drags the divider to a share of its width. */
+export const splitAt = async (page: Page, share: number): Promise<void> => {
+  await page.getByRole('button', { name: 'Diviser' }).click();
+  const divider = await page.getByRole('separator').boundingBox();
+  if (!divider) {
+    throw new Error('No divider.');
+  }
+  const y = divider.y + divider.height / 2;
+  await drawStroke(page, [
+    [divider.x + divider.width / 2, y],
+    [(page.viewportSize()?.width ?? 0) * share, y],
+  ]);
+};
+
+/**
+ * Draws a line in the middle of the first pane, selects it with a tap, and presses the two buttons of its bar, whole in
+ * the pane: a copy more, then the copy gone.
+ */
+export const expectBarInNarrowPane = async (page: Page): Promise<void> => {
+  const pane = await page.locator('wb-ink-surface').first().boundingBox();
+  if (!pane) {
+    throw new Error('No ink in the pane.');
+  }
+  const middle = [pane.x + pane.width / 2, pane.y + pane.height / 2] as const;
+  await drawStroke(page, [
+    [middle[0] - 20, middle[1]],
+    [middle[0] + 20, middle[1]],
+  ]);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await drawStroke(page, [middle, middle]);
+  const bar = page.getByRole('toolbar', { name: 'Sélection' });
+  const box = await bar.boundingBox();
+
+  expect(box && box.x >= pane.x && box.x + box.width <= pane.x + pane.width).toBe(true);
+  await bar.getByRole('button', { name: 'Dupliquer' }).click();
+  await expect.poll(() => strokeCounts(page)).toEqual([2]);
+  await bar.getByRole('button', { name: 'Supprimer' }).click();
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+};
+
 /**
  * The strokes of every ink surface of the page, shadow roots included: each one's colour and points; undefined for a
  * surface that gives none.

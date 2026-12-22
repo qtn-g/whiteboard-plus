@@ -429,11 +429,15 @@ describe('wb-ink-surface', () => {
     });
   });
   describe('with "Sélection"', () => {
-    /** What the pane's header and the dock leave free of the surface, which jsdom lays out as nothing. */
-    const setRoom = (surface: WbInkSurface, { height, top, width }: InkSize & { readonly top: number }): void => {
+    /** What the pane's header and the dock, or a page's buttons, leave free of the surface: jsdom lays out nothing. */
+    const setRoom = (
+      surface: WbInkSurface,
+      { height, top, width }: InkSize & { readonly top: number },
+      selector = '.selection-room',
+    ): void => {
       Object.entries({ offsetHeight: height, offsetLeft: 0, offsetTop: top, offsetWidth: width }).forEach(
         ([name, value]) => {
-          Object.defineProperty(part(surface, '.selection-room'), name, { configurable: true, value });
+          Object.defineProperty(part(surface, selector), name, { configurable: true, value });
         },
       );
     };
@@ -445,6 +449,7 @@ describe('wb-ink-surface', () => {
       Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 800 });
       Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 600 });
       setRoom(surface, { height: 600, top: 0, width: 800 });
+      setRoom(surface, { height: 0, top: 0, width: 800 }, '.selection-sides');
       const finger = pointer(canvas);
       finger.down([100, 100]);
       finger.move([150, 100], [200, 100]);
@@ -623,6 +628,44 @@ describe('wb-ink-surface', () => {
       setRoom(surface, { height: 300, top: 80, width: 800 });
       loopRound(finger, [60, 60, 240, 340]);
       expect(placeOf(bar)).toEqual([150, 89 + 12]);
+    });
+
+    it('stacks the bar’s buttons where they do not fit side by side, and places it again in another language', async () => {
+      const { finger, surface } = await withTwoLines();
+      const bar = part<HTMLElement>(surface, '[role="toolbar"]');
+      // As a browser lays it out: 366 CSS pixels wide with its buttons side by side, 180 one under the other.
+      const row = { width: 366 };
+      Object.defineProperty(bar, 'offsetWidth', {
+        configurable: true,
+        get: () => {
+          if (bar.classList.contains('narrow')) {
+            return 130;
+          }
+          return bar.classList.contains('stacked') ? 180 : row.width;
+        },
+      });
+
+      setRoom(surface, { height: 0, top: 0, width: 288 }, '.selection-sides');
+      loopRound(finger, [80, 80, 220, 120]);
+      expect(bar.classList.contains('stacked')).toBe(true);
+      expect(bar.classList.contains('narrow')).toBe(false);
+      expect(placeOf(bar)[0]).toBe(150 - 180 / 2);
+
+      // A pane narrower than that: each button's icon over its name.
+      setRoom(surface, { height: 600, top: 0, width: 142 });
+      loopRound(finger, [80, 80, 220, 120]);
+      expect(bar.classList.contains('narrow')).toBe(true);
+      expect(placeOf(bar)[0]).toBe(142 - 130);
+      setRoom(surface, { height: 600, top: 0, width: 800 });
+
+      setRoom(surface, { height: 600, top: 0, width: 420 }, '.selection-sides');
+      loopRound(finger, [80, 80, 220, 120]);
+      expect(bar.classList.contains('stacked')).toBe(false);
+      expect(placeOf(bar)[0]).toBe(0);
+
+      row.width = 240;
+      await i18n.setLocale('de');
+      expect(placeOf(bar)[0]).toBe(150 - 240 / 2);
     });
 
     it('moves the selection with the finger dragged from inside its frame, as one step to undo and redo', async () => {

@@ -46,12 +46,14 @@ export interface SelectionTouch {
 
 /**
  * Where the selection's bar goes, in CSS pixels: the frame on the screen, the bar's size, and the room it has, what the
- * pane's header and the dock leave free of the surface.
+ * pane's header and the dock leave free of the surface; `sides` is what a worksheet's page buttons leave free between
+ * them, at their height.
  */
 export interface BarPlacing {
   readonly frame: InkBounds;
   readonly bar: InkSize;
   readonly room: InkBounds;
+  readonly sides: InkBounds;
 }
 
 /** A place on the screen, in CSS pixels from the surface's top left corner. */

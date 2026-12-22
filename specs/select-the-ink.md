@@ -49,7 +49,8 @@ A child at the board sees four tools; what the finger does on the board is alway
    "Supprimer" (icon `trash-2`), each with its icon and its name shown, as tall as the dock's buttons. Where there is no
    room above the frame, the bar is under it; where there is none under it either, it is inside the frame, at its top.
    It never leaves what shows of the pane: the pane's header, the dock and a worksheet's page buttons, which float over
-   the ink, are no room for it. The bar is named "Sélection".
+   the ink, are no room for it. In a pane too narrow for the two buttons side by side, they go one under the other,
+   and, narrower still, each icon goes over its name. The bar is named "Sélection".
 4. Frame, handle and bar keep their size on the screen at any zoom, and follow the ink as two fingers or the trackpad
    move and zoom the view. They lie over the set square: on them, the finger acts on the selection; elsewhere on the
    set square, it moves the set square, as with any tool.
@@ -167,7 +168,7 @@ Selecting:
   Checked by unit tests in `tests/unit/ink-selection.test.ts` (the bar's place) and `tests/unit/ink-surface.test.ts`
   (the bar's and the handle's names and places, with the view at 1, 0.5 and 2), and end to end in
   `tests/e2e/smoke.spec.ts` and `tests/e2e/pdf.spec.ts` (both buttons within reach beside the header, down to the dock,
-  and beside a page button).
+  beside a page button, and whole in a narrow pane).
 
 Moving and resizing:
 
@@ -298,6 +299,8 @@ Selecting the ink:
 - [ ] Write the date at the very top, beside the pane's name, and select it; then select writing from the top of the board
       down to the dock: each time the bar shows whole, clear of the pane's name and of the dock, and both buttons take
       the finger.
+- [ ] Split, the divider near an end, then the same with a worksheet: select a word in the narrow pane. The bar's two
+      buttons go one under the other, whole, both names readable, and both take the finger.
 - [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere

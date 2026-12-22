@@ -123,6 +123,8 @@ Selecting the ink:
 - [ ] Write the date at the very top, beside the pane's name, and select it; then select writing from the top of the board
       down to the dock: each time the bar shows whole, clear of the pane's name and of the dock, and both buttons take
       the finger.
+- [ ] Split, the divider near an end, then the same with a worksheet: select a word in the narrow pane. The bar's two
+      buttons go one under the other, whole, both names readable, and both take the finger.
 - [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere

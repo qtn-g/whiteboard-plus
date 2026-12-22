@@ -2,7 +2,16 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
-import { controlBySw, drawStroke, SAVED_TEXT, strokeColors, strokeCounts } from './support';
+import {
+  controlBySw,
+  drawStroke,
+  expectBarInNarrowPane,
+  NARROWEST_PANE,
+  SAVED_TEXT,
+  splitAt,
+  strokeColors,
+  strokeCounts,
+} from './support';
 
 import type { Download, Page } from '@playwright/test';
 
@@ -224,6 +233,22 @@ test("keeps the selection's buttons clear of the page's turn, beside a note in t
 
   expect(bar && bar.y < turn.y + turn.height && bar.x >= turn.x + turn.width).toBe(true);
 });
+
+for (const { name, share } of [
+  { name: 'a pane at 30 %', share: 0.3 },
+  { name: 'the narrowest pane', share: NARROWEST_PANE },
+]) {
+  test(`keeps the selection's buttons whole beside the page's turn in ${name}`, async ({ page }) => {
+    await page.setViewportSize({ height: 800, width: 1440 });
+    await openPdfApp(page);
+    await pickWorksheet(page);
+    await expectPage(page, 1);
+    await splitAt(page, share);
+    await expect.poll(() => pageIsDrawn(page)).toBe(true);
+
+    await expectBarInNarrowPane(page);
+  });
+}
 
 test.describe('from the Finder', () => {
   // The service worker would answer the fixture's address with the app: the test serves it itself.
