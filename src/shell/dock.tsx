@@ -693,12 +693,7 @@ export class WbDock extends Jadis {
     const name = i18n.t('ink.tools.eraser');
     this._refs.eraserPicker.heading.set(name);
     this._refs.eraserChoices.setAttribute('aria-label', name);
-    this._erasers.forEach((button, eraser) => {
-      const text = button.querySelector('.name');
-      if (text) {
-        text.textContent = i18n.t(`ink.erasers.${eraser}`);
-      }
-    });
+    nameChoices(this._erasers, (eraser) => i18n.t(`ink.erasers.${eraser}`));
   }
 
   private writeBackgroundTexts(): void {
@@ -711,12 +706,7 @@ export class WbDock extends Jadis {
     this._refs.coverName.textContent = cover;
     this._refs.cover.title = cover;
     backgroundChoices.setAttribute('aria-label', i18n.t('dock.backgrounds.label'));
-    this._backgrounds.forEach((button, background) => {
-      const text = button.querySelector('.name');
-      if (text) {
-        text.textContent = i18n.t(`dock.backgrounds.${background}`);
-      }
-    });
+    nameChoices(this._backgrounds, (background) => i18n.t(`dock.backgrounds.${background}`));
   }
 
   /** The instruments' menu, headed as its button is named, each instrument named under its picture. */
@@ -727,12 +717,7 @@ export class WbDock extends Jadis {
     geometry.title = heading;
     geometryPicker.heading.set(heading);
     instrumentChoices.setAttribute('aria-label', heading);
-    this._instruments.forEach((button, name) => {
-      const text = button.querySelector('.name');
-      if (text) {
-        text.textContent = i18n.t(`dock.instruments.${name}`);
-      }
-    });
+    nameChoices(this._instruments, (name) => i18n.t(`dock.instruments.${name}`));
   }
 
   private writeTexts(): void {
@@ -780,6 +765,16 @@ const isShown = (control: HTMLElement): boolean =>
 
 const isDisabled = (control: HTMLElement): boolean =>
   (control instanceof HTMLButtonElement && control.disabled) || (control instanceof JlButton && control.disabled.get());
+
+/** Writes each choice of a menu's name under its picture. */
+const nameChoices = <Value,>(
+  buttons: ReadonlyMap<Value, HTMLButtonElement>,
+  nameOf: (choice: Value) => string,
+): void => {
+  buttons.forEach((button, choice) => {
+    button.querySelector('.name')?.replaceChildren(nameOf(choice));
+  });
+};
 
 /** Says which of a group's toggles is the one chosen. */
 const markPressed = <Value,>(buttons: ReadonlyMap<Value, HTMLButtonElement>, chosen: Value): void => {
