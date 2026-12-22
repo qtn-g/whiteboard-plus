@@ -20,8 +20,8 @@ import type {
 } from '../types/ink.types';
 import type { GuideEdge } from '../types/set-square.types';
 
-// Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, ruled or
-// turned with the compass, strokes erased, or ink rubbed out.
+// Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, ruled or turned with the compass,
+// strokes erased, or ink rubbed out.
 
 type ArcGesture = Extract<InkGesture, { kind: 'arc' }>;
 
@@ -260,8 +260,7 @@ const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, histor
 
 /**
  * The finger up: the stroke joins the ink, the erased strokes leave it, or the rubbed strokes give way to their pieces,
- * as one step to undo. An eraser that touched nothing, or a compass that did not turn, changes
- * nothing: no step.
+ * as one step to undo. An eraser that touched nothing, or a compass that did not turn, changes nothing: no step.
  */
 export const finishGesture = (gesture: InkGesture, history: InkHistory): InkHistory =>
   FINISHES[gesture.kind](gesture, history);

@@ -13,7 +13,7 @@ import {
 } from '../../src/ink/compass';
 import { distance } from '../../src/ink/ink-geometry';
 
-import type { Compass, CompassSweep } from '../../src/types/compass.types';
+import type { Compass, CompassGesture, CompassSweep } from '../../src/types/compass.types';
 import type { InkPoint } from '../../src/types/ink.types';
 
 /** Its point at 0, 0, open to 5 cm, its pencil to the right, at 200, 0. */
@@ -94,7 +94,7 @@ describe('moveCompass', () => {
   });
 
   /** The grip that opens, taken 7 pixels past its centre and a little beside it. */
-  const opening = (scale = 1) => {
+  const opening = (scale = 1): { readonly from: InkPoint; readonly gesture: CompassGesture } => {
     const [x] = compassGrips(COMPASS, scale).open;
     const from: InkPoint = [x + 7, 4];
     return { from, gesture: startCompassGesture({ compass: COMPASS, part: 'open', point: from, scale }) };

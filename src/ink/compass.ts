@@ -1,5 +1,5 @@
 import { BOARD_CENTIMETRE } from '../shared.constants';
-import { COMPASS_ARC, COMPASS_OPENING, COMPASS_TOUCH } from './compass.constants';
+import { COMPASS_ARC, COMPASS_GRIPS, COMPASS_OPENING, COMPASS_TOUCH } from './compass.constants';
 import { distance } from './ink-geometry';
 import { bearing, normalizeAngle, offBoard, onBoard } from './set-square';
 import { FULL_TURN, HALF_TURN } from './set-square.constants';
@@ -41,12 +41,10 @@ export const compassGrips = (compass: Compass, scale: number): Readonly<Record<C
   return { draw: onBoard(compass, [draw, 0]), move: onBoard(compass, [move, 0]), open: onBoard(compass, [open, 0]) };
 };
 
-const GRIP_ORDER: readonly CompassGrip[] = ['draw', 'move', 'open'];
-
 /** The part of the compass under a finger: a grip first, then the arm, from its first grip to its last. */
 export const compassPartAt = ({ compass, point, scale }: CompassTouch): CompassPart | undefined => {
   const grips = compassGrips(compass, scale);
-  const grip = GRIP_ORDER.find((each) => distance(point, grips[each]) <= COMPASS_TOUCH.gripReach / scale);
+  const grip = COMPASS_GRIPS.find((each) => distance(point, grips[each]) <= COMPASS_TOUCH.gripReach / scale);
   if (grip) {
     return grip;
   }

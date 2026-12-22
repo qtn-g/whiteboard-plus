@@ -1,5 +1,7 @@
 import { BOARD_CENTIMETRE } from '../shared.constants';
 
+import type { CompassGrip } from '../types/compass.types';
+
 /**
  * How far the compass opens, in the ink's own units (CSS pixels at 100 %): 5 cm when it is laid, from 1 cm to 20 cm. It
  * lands on every half centimetre when it comes within `stepReach` CSS pixels of it, whatever the zoom.
@@ -23,6 +25,9 @@ export const COMPASS_TOUCH = {
   gripReach: 26,
   pointReach: 16,
 } as const;
+
+/** The compass's grips, in the order a finger down is tried on them. */
+export const COMPASS_GRIPS: readonly CompassGrip[] = ['draw', 'move', 'open'];
 
 /** How the compass draws: how far apart an arc's points are, in CSS pixels, and what closes it. */
 export const COMPASS_ARC = {

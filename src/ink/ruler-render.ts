@@ -1,7 +1,6 @@
 import { BOARD_CENTIMETRE } from '../shared.constants';
 import { drawTurnHandle, enterInstrument, fontOf } from './instrument-parts-render';
-import { RULER_HANDLE } from './ruler';
-import { RULER_SIZE } from './ruler.constants';
+import { RULER_HANDLE, RULER_SIZE } from './ruler.constants';
 import { SET_SQUARE_STYLE } from './set-square.constants';
 
 import type { InstrumentDrawing } from '../types/instruments.types';

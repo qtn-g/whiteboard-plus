@@ -664,7 +664,9 @@ describe('wb-dock', () => {
   });
 
   describe('"Géométrie"', () => {
-    const page = (instruments: InkPageState['instruments']) => ({ page: { background: 'dots', instruments } as const });
+    const page = (instruments: InkPageState['instruments']): Pick<InkTargetState, 'page'> => ({
+      page: { background: 'dots', instruments },
+    });
 
     const choicesOf = (dock: WbDock): HTMLButtonElement[] => [
       ...(dock.shadowRoot?.querySelectorAll<HTMLButtonElement>('.instrument') ?? []),

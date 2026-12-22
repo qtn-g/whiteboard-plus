@@ -6,12 +6,9 @@ import { pointer } from './support/pointer';
 
 import type { InstrumentName } from '../../src/ink/instruments.constants';
 import type { InkHistory } from '../../src/types/ink.types';
+import type { RenderedSurface } from '../types/ink-surface.test.types';
 
-const renderSurface = async (): Promise<{
-  surface: WbInkSurface;
-  canvas: HTMLCanvasElement;
-  changes: InkHistory[];
-}> => {
+const renderSurface = async (): Promise<RenderedSurface> => {
   const surface = document.body.appendChild(new WbInkSurface());
   await Jadis.settled();
   const changes: InkHistory[] = [];
@@ -434,7 +431,7 @@ describe('wb-ink-surface', () => {
 
   describe('with the ruler on it', () => {
     /** Level, its 0 at 100, 300: its body from 80 to 960 across and from 300 to 400 down. */
-    const withRuler = async () => {
+    const withRuler = async (): Promise<RenderedSurface> => {
       const rendered = await renderSurface();
       rendered.surface.zoomable = true;
       rendered.surface.instruments.set([{ name: 'ruler', place: { angle: 0, origin: [100, 300] } }]);
@@ -562,7 +559,7 @@ describe('wb-ink-surface', () => {
     ];
 
     /** Its point at 400, 400, open to 5 cm, its pencil to the right; its grips behind the point and beyond the tip. */
-    const withCompass = async () => {
+    const withCompass = async (): Promise<RenderedSurface> => {
       const rendered = await renderSurface();
       rendered.surface.zoomable = true;
       rendered.surface.instruments.set([{ name: 'compass', place: { angle: 0, opening: 200, origin: [400, 400] } }]);
@@ -575,10 +572,12 @@ describe('wb-ink-surface', () => {
     const turn = (canvas: HTMLCanvasElement, degrees: number): void => {
       const finger = pointer(canvas);
       finger.down(at(0, PENCIL_REACH));
-      Array.from({ length: Math.abs(degrees) / 15 }, (_, index) => {
-        const direction = Math.sign(degrees) * 15 * (index + 1);
+      const directions = Array.from(
+        { length: Math.abs(degrees) / 15 },
+        (_, index) => Math.sign(degrees) * 15 * (index + 1),
+      );
+      directions.forEach((direction, index) => {
         finger.move(at(direction, PENCIL_REACH + (index % 2 === 0 ? 60 : -90)));
-        return direction;
       });
       finger.up(at(degrees, PENCIL_REACH));
     };

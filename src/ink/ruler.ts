@@ -1,5 +1,5 @@
 import { distance } from './ink-geometry';
-import { RULER_SIZE } from './ruler.constants';
+import { RULER_BODY, RULER_HANDLE } from './ruler.constants';
 import { moveSetSquare, offBoard, onBoard, startSetSquareGesture } from './set-square';
 import { SET_SQUARE_TOUCH } from './set-square.constants';
 
@@ -10,25 +10,15 @@ import type { GuideEdge, SetSquareGesture, SetSquarePart } from '../types/set-sq
 // Pure rules for the ruler: where it lies, what a finger on it does, and which edge a stroke beside it is ruled along.
 // Its handle, its reach and its turning are the set square's.
 
-/** Its body in its own drawing, its 0 at 0, 0: its graduated edge along the top. */
-const BODY = {
-  bottom: RULER_SIZE.height,
-  left: -RULER_SIZE.zeroInset,
-  right: RULER_SIZE.length - RULER_SIZE.zeroInset,
-} as const;
-
 /** A ruler at 0°, its middle where the pane's middle is. */
 export const placeRuler = (center: InkPoint): Ruler => ({
   angle: 0,
-  origin: [center[0] - (BODY.left + BODY.right) / 2, center[1] - BODY.bottom / 2],
+  origin: [center[0] - (RULER_BODY.left + RULER_BODY.right) / 2, center[1] - RULER_BODY.bottom / 2],
 });
 
-/** Where its rotate handle is in its own drawing: in the middle of its right end. */
-export const RULER_HANDLE: InkPoint = [BODY.right, BODY.bottom / 2];
+const isAcross = (x: number): boolean => x >= RULER_BODY.left && x <= RULER_BODY.right;
 
-const isAcross = (x: number): boolean => x >= BODY.left && x <= BODY.right;
-
-const isBetweenLongEdges = (y: number): boolean => y >= 0 && y <= BODY.bottom;
+const isBetweenLongEdges = (y: number): boolean => y >= 0 && y <= RULER_BODY.bottom;
 
 /** The part of the ruler under a finger: its handle first, a finger wide whatever the zoom, then its body. */
 export const rulerPartAt = ({ point, ruler, scale }: RulerTouch): SetSquarePart | undefined => {
@@ -49,11 +39,11 @@ export const rulerEdgesBeside = ({ point, ruler }: Omit<RulerTouch, 'scale'>): r
     return [];
   }
   const edgeAt = (across: number, outward: number): GuideEdge => ({
-    end: onBoard(ruler, [BODY.right, across]),
+    end: onBoard(ruler, [RULER_BODY.right, across]),
     outward: onBoard({ angle: ruler.angle, origin: [0, 0] }, [0, outward]),
-    start: onBoard(ruler, [BODY.left, across]),
+    start: onBoard(ruler, [RULER_BODY.left, across]),
   });
-  return [edgeAt(0, -1), edgeAt(BODY.bottom, 1)];
+  return [edgeAt(0, -1), edgeAt(RULER_BODY.bottom, 1)];
 };
 
 /** A finger down on the ruler: on its handle it turns it, on its body it slides it. */

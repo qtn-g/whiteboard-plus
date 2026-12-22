@@ -291,12 +291,16 @@ describe('outline', () => {
       // Each curve of the chain bends towards the last one's bend, mirrored in the point between them.
       const { reaches } = pairs(chain)
         .slice(0, 1400)
-        .reduce(
+        .reduce<{
+          readonly bend: readonly [number, number];
+          readonly from: readonly [number, number];
+          readonly reaches: readonly number[];
+        }>(
           ({ bend, from, reaches: before }, to) => {
             const next = [2 * from[0] - bend[0], 2 * from[1] - bend[1]] as const;
             return { bend: next, from: to, reaches: [...before, Math.hypot(next[0] - 300, next[1] - 300)] };
           },
-          { bend: control, from: end, reaches: [] as readonly number[] },
+          { bend: control, from: end, reaches: [] },
         );
 
       expect(Math.max(...reaches.map((reach) => Math.abs(reach - 206)))).toBeLessThan(0.02);
