@@ -210,28 +210,11 @@ export const drawStroke = async (page: Page, points: readonly (readonly [number,
   await page.mouse.up();
 };
 
-/** The number of strokes on every ink surface of the page, shadow roots included. */
-export const strokeCounts = (page: Page): Promise<number[]> =>
-  page.evaluate(() => {
-    const surfaces: Element[] = [];
-    const walk = (root: Document | ShadowRoot): void => {
-      root.querySelectorAll('*').forEach((element) => {
-        if (element.tagName === 'WB-INK-SURFACE') {
-          surfaces.push(element);
-        }
-        if (element.shadowRoot) {
-          walk(element.shadowRoot);
-        }
-      });
-    };
-    walk(document);
-    return surfaces.map((surface) =>
-      'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes().length : -1,
-    );
-  });
-
-/** The strokes of every ink surface of the page, shadow roots included: each one's colour and points. */
-const readStrokes = (page: Page): Promise<ReadStroke[][]> =>
+/**
+ * The strokes of every ink surface of the page, shadow roots included: each one's colour and points; undefined for a
+ * surface that gives none.
+ */
+const readStrokes = (page: Page): Promise<(ReadStroke[] | undefined)[]> =>
   page.evaluate(() => {
     const surfaces: Element[] = [];
     const walk = (root: Document | ShadowRoot): void => {
@@ -246,19 +229,24 @@ const readStrokes = (page: Page): Promise<ReadStroke[][]> =>
     };
     walk(document);
     return surfaces.map((surface) => {
-      const strokes: unknown = 'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes() : [];
+      const strokes: unknown =
+        'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes() : undefined;
       return Array.isArray(strokes)
         ? strokes.map((stroke: { color: string; points: [number, number][] }) => ({
             color: stroke.color,
             points: stroke.points,
           }))
-        : [];
+        : undefined;
     });
   });
 
+/** The number of strokes on every ink surface of the page: -1 for a surface that gives none. */
+export const strokeCounts = async (page: Page): Promise<number[]> =>
+  (await readStrokes(page)).map((strokes) => strokes?.length ?? -1);
+
 /** The box round each stroke's points on every ink surface of the page, in the ink's own units. */
 export const strokeBounds = async (page: Page): Promise<StrokeBox[][]> =>
-  (await readStrokes(page)).map((strokes) =>
+  (await readStrokes(page)).map((strokes = []) =>
     strokes.map(({ points }) => ({
       bottom: Math.max(...points.map(([, y]) => y)),
       left: Math.min(...points.map(([x]) => x)),
@@ -269,7 +257,7 @@ export const strokeBounds = async (page: Page): Promise<StrokeBox[][]> =>
 
 /** The colour of each stroke on every ink surface of the page, as a CSS colour. */
 export const strokeColors = async (page: Page): Promise<string[][]> =>
-  (await readStrokes(page)).map((strokes) => strokes.map(({ color }) => color));
+  (await readStrokes(page)).map((strokes = []) => strokes.map(({ color }) => color));
 
 /** The number of boards the browser keeps, read from the app's database. */
 export const keptBoardCount = (page: Page): Promise<number> =>

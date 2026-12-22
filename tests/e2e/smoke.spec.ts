@@ -15,6 +15,7 @@ import {
 } from './support';
 
 import type { Download, Page } from '@playwright/test';
+import type { StrokeBox } from '../types/support.types';
 
 /** A colour as a picture's pixel holds it: red, green, blue and opacity, each from 0 to 255. */
 type Pixel = readonly [number, number, number, number];
@@ -346,7 +347,7 @@ test('selects a stroke with a loop, moves it, and removes another, kept across a
   }
   const at = (x: number, y: number): [number, number] => [board.x + x, board.y + y];
   /** A loop round a box of the board, from its top left corner round to its bottom left one. */
-  const loopRound = (left: number, top: number, right: number, bottom: number): Promise<void> =>
+  const loopRound = ({ bottom, left, right, top }: StrokeBox): Promise<void> =>
     drawStroke(page, [at(left, top), at(right, top), at(right, bottom), at(left, bottom), at(left, top + 10)]);
   await drawStroke(page, [at(150, 200), at(250, 210), at(350, 200)]);
   await drawStroke(page, [at(150, 400), at(250, 410), at(350, 400)]);
@@ -356,7 +357,7 @@ test('selects a stroke with a loop, moves it, and removes another, kept across a
 
   await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
   await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
-  await loopRound(120, 170, 380, 240);
+  await loopRound({ bottom: 240, left: 120, right: 380, top: 170 });
   const bar = page.getByRole('toolbar', { name: 'Sélection' });
   await expect(bar.getByRole('button', { name: 'Dupliquer' })).toBeVisible();
   await drawStroke(page, [at(250, 210), at(350, 210), at(450, 210)]);
@@ -374,7 +375,7 @@ test('selects a stroke with a loop, moves it, and removes another, kept across a
 
   const removeRequests = recordRequests(page);
   await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
-  await loopRound(120, 370, 380, 440);
+  await loopRound({ bottom: 440, left: 120, right: 380, top: 370 });
   await bar.getByRole('button', { name: 'Supprimer' }).click();
 
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
