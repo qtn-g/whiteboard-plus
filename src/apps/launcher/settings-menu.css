@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+/* A square as big as the header's other buttons, its cog alone: its name is read, and shown as a tooltip. */
+.trigger::part(base) {
+  width: var(--jl-control-md);
+  padding: 0;
+  border-color: var(--jl-line);
+  border-radius: var(--wb-radius-control);
+}
+
+.trigger::part(base):hover,
+.trigger[aria-expanded="true"]::part(base) {
+  background: var(--jl-surface-3);
+}
+
+/* While a restore is written, its spinner in the cog's place. */
+.trigger[loading] jl-icon {
+  display: none;
+}
+
+:host(.compact) .trigger::part(base) {
+  width: var(--wb-header-height);
+  height: var(--wb-header-height);
+}
+
+.panel {
+  display: grid;
+  box-sizing: border-box;
+  width: min(20rem, calc(100vw - 4 * var(--jl-space-4)));
+  gap: var(--jl-space-5);
+}
+
+.line {
+  height: 1px;
+  background: var(--jl-line);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[hidden] {
+  display: none;
+}

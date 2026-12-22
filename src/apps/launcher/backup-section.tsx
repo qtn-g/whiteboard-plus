@@ -6,8 +6,7 @@ import { BACKUP_EXTENSION, BACKUP_NOTHING_SHOWN } from '../../services/backup/ba
 import { backups, restoreBackup } from '../../services/backup/backup.service';
 import { readBackupFile } from '../../services/backup/backup-file';
 import { notifier } from '../../services/notifier/notifier.service';
-import styles from './backup-band.css?inline';
-import { WbBackupDialog } from './backup-dialog';
+import styles from './backup-section.css?inline';
 import { hasWork, keptLine, refusedNotice, restoredNotice, restoreQuestion } from './backup-texts';
 import { LAUNCHER_BACKUP_ICON } from './launcher.constants';
 
@@ -16,11 +15,14 @@ import type { Result } from '../../types/result.types';
 import type { StorageError } from '../../types/storage.types';
 
 /**
- * The apps' band under the tiles: what this computer keeps, a backup of it all to one file, and a restore from one.
- * The counts are read each time it shows, and again after a restore.
+ * The backup, in the settings' menu: what this computer keeps, "save" to back it all up to one file, asked of the menu,
+ * and a restore from one. The menu asks for the counts each time it opens; they are read again after a restore.
  */
-export class WbBackupBand extends Jadis {
-  static readonly selector = 'wb-backup-band';
+export class WbBackupSection extends Jadis {
+  static readonly selector = 'wb-backup-section';
+
+  /** "ask": the question before a restore is about to show. "restoring": a restore is being written, or is over. */
+  readonly events = this.useEvents<{ ask: undefined; restoring: boolean; save: undefined }>();
 
   /** The boards and worksheets another pane shows now: a restore leaves them alone. */
   shownElsewhere: () => ShownWork = () => BACKUP_NOTHING_SHOWN;
@@ -31,7 +33,6 @@ export class WbBackupBand extends Jadis {
   );
 
   private readonly _refs = this.useRefs((ref) => ({
-    dialog: ref(WbBackupDialog),
     heading: ref('.heading'),
     input: ref<HTMLInputElement>('.input'),
     kept: ref('.kept'),
@@ -46,20 +47,17 @@ export class WbBackupBand extends Jadis {
 
   templateHtml(): Node {
     return (
-      <section class="band">
-        <div class="text">
-          <h3 class="heading" />
-          <p class="kept" />
-        </div>
-        <div class="actions">
-          <JlButton
-            class="save"
-            icon={LAUNCHER_BACKUP_ICON.save}
-            disabled={true}
-            onPress={() => this._refs.dialog.open()}
-          />
-          <JlButton class="restore" icon={LAUNCHER_BACKUP_ICON.restore} onPress={() => this._refs.input.click()} />
-        </div>
+      <section class="section">
+        <h3 class="heading" />
+        <p class="kept" />
+        <JlButton
+          block
+          class="save"
+          icon={LAUNCHER_BACKUP_ICON.save}
+          disabled={true}
+          onPress={() => this.events.emit('save')}
+        />
+        <JlButton block class="restore" icon={LAUNCHER_BACKUP_ICON.restore} onPress={() => this._refs.input.click()} />
         <input
           class="input"
           type="file"
@@ -67,7 +65,6 @@ export class WbBackupBand extends Jadis {
           hidden={true}
           onchange={() => this.restorePickedFile()}
         />
-        <WbBackupDialog />
       </section>
     );
   }
@@ -76,11 +73,8 @@ export class WbBackupBand extends Jadis {
     return styles;
   }
 
-  onConnect(): void {
-    void this.updateCounts();
-  }
-
-  private async updateCounts(): Promise<void> {
+  /** Reads again what this computer keeps. */
+  async updateCounts(): Promise<void> {
     const counts = await backups.count();
     if (!this.isConnected) {
       return;
@@ -109,6 +103,7 @@ export class WbBackupBand extends Jadis {
       notifier.notify(refusedNotice(read.error));
       return;
     }
+    this.events.emit('ask');
     if (!(await notifier.confirm(restoreQuestion(read.value)))) {
       return;
     }
@@ -118,8 +113,10 @@ export class WbBackupBand extends Jadis {
   private async write(backup: Backup): Promise<void> {
     const { restore } = this._refs;
     restore.loading.set(true);
+    this.events.emit('restoring', true);
     const restored = await restoreBackup({ backup, repository: backups, shown: this.shownElsewhere() });
     restore.loading.set(false);
+    this.events.emit('restoring', false);
     if (!restored.ok) {
       notifier.notify(refusedNotice(restored.error));
       return;
@@ -145,4 +142,4 @@ export class WbBackupBand extends Jadis {
   }
 }
 
-WbBackupBand.register();
+WbBackupSection.register();

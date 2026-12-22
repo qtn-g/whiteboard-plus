@@ -3,8 +3,6 @@ import type { SplitSide } from '../types/split-pull.types';
 
 /** The icon names the shell's own buttons write. */
 export const SHELL_ICON = {
-  // The pane's chip opens the apps: its arrow says it does.
-  changeApp: 'chevron-down',
   close: 'x',
   home: 'house',
   share: 'screen-share',
@@ -28,10 +26,7 @@ export const DOCK_LABELLED_ICON_SIZE = 26;
 /** An icon in a pane's header. */
 export const PANE_ICON_SIZE = 22;
 
-/** The arrow at the end of a pane's chip, a little smaller than its icon. */
-export const PANE_CHEVRON_SIZE = 20;
-
-/** The app's icon at the start of the dock's ink zone, beside its name: as the pane's header shows it. */
+/** The app's icon at the start of the dock's ink zone, beside its name: as its tile on the apps shows it. */
 export const DOCK_CONTEXT_ICON_SIZE = 24;
 
 /** The arrow of the dock's colour and width menus: it says they open, and leaves the room to what they show. */

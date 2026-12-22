@@ -333,14 +333,14 @@ export default defineTranslations(fr, {
     text: 'Was in diesem Bereich gezeichnet wurde, geht verloren. Das kann nicht rückgängig gemacht werden.',
   },
   language: {
-    current: 'Sprache: {name}',
     label: 'Sprache',
   },
   pane: {
-    changeAppHint: 'Eine andere Anwendung in diesem Bereich öffnen',
     close: 'Diesen Bereich schliessen',
     cover: 'Vorhang',
     coverHint: 'Nach unten ziehen zum Aufdecken',
+    home: 'Startseite',
+    homeHint: 'Zurück zu den Anwendungen',
   },
   // "diesem Mac": the dative the texts write it in, after "auf" and "von".
   platform: {
@@ -372,6 +372,9 @@ export default defineTranslations(fr, {
     update: 'Aktualisieren',
     updateHeading: 'Neue Version verfügbar',
     updateText: 'Aktualisieren Sie, wenn es die Lektion erlaubt: Die Seite wird neu geladen.',
+  },
+  settings: {
+    label: 'Einstellungen',
   },
   shareDialog: {
     blocked: {
