@@ -33,8 +33,9 @@ A child at the board sees four tools; what the finger does on the board is alway
 2. The finger up closes the loop (from where it ended straight back to where it started) and **selects the strokes in
    it**: a stroke is in the loop when at least half of its length lies inside it; a dot (a stroke of one point) when
    its point does. A loop drawn roughly round a word takes the whole word, even where a letter pokes out.
-3. **A tap** (the finger lifted within 16 CSS pixels of where it went down, the eraser's reach) selects the stroke
-   under the finger, the one drawn last when several are; on no ink, it selects nothing.
+3. **A tap** (the finger never farther than 16 CSS pixels, the eraser's reach, from where it went down until it lifts)
+   selects the stroke under the finger, the one drawn last when several are; on no ink, it selects nothing. A loop that
+   ends where it began went farther on its way: it is a loop.
 4. A loop or a tap that takes nothing selects nothing, and lets go of the selection there was.
 5. A finger down outside the selection's frame starts a new loop: the selection there was goes at once.
 
@@ -150,8 +151,8 @@ Selecting:
 - **AC1** — A closed loop selects the strokes with at least half their length inside it and a dot whose point is
   inside; a stroke with less than half inside, or outside, is not selected. Checked by unit tests of the pure rule in
   `tests/unit/ink-selection.test.ts` (a stroke fully in, one 60 % in, one 40 % in, one out, a dot in and a dot out).
-- **AC2** — A tap with "Sélection" (lifted within 16 CSS pixels of where it went down, at any zoom) selects the one
-  stroke within reach drawn last; on no ink, nothing. A loop or tap that selects nothing lets go of the selection.
+- **AC2** — A tap with "Sélection" (never farther than 16 CSS pixels from where it went down, at any zoom) selects the
+  one stroke within reach drawn last; on no ink, nothing. A loop or tap that selects nothing lets go of the selection.
   Checked by unit tests in `tests/unit/ink-selection.test.ts` and `tests/unit/ink-surface.test.ts` (a pointer on the
   surface, the selection read from it).
 - **AC3** — While a loop is drawn, and with strokes selected, the strokes are unchanged and the history has no new step;
