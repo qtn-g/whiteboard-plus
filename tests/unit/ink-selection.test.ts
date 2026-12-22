@@ -202,13 +202,13 @@ describe('resizing', () => {
     expect(resized.strokes[0]?.size).toBe(12);
   });
 
-  it('takes the finger’s distance from the corner over the handle’s when it went down, within its range', () => {
+  it('takes the handle’s distance from the corner over what it was when the finger went down, within its range', () => {
     const resize = { origin: [0, 0] as const, reach: 100 };
     const range = { max: 3, min: 0.5 };
 
-    expect(resizeFactor({ ...resize, point: [120, 160] }, range)).toBe(2);
-    expect(resizeFactor({ ...resize, point: [0, 10] }, range)).toBe(0.5);
-    expect(resizeFactor({ ...resize, point: [600, 0] }, range)).toBe(3);
+    expect(resizeFactor({ ...resize, handle: [120, 160] }, range)).toBe(2);
+    expect(resizeFactor({ ...resize, handle: [0, 10] }, range)).toBe(0.5);
+    expect(resizeFactor({ ...resize, handle: [600, 0] }, range)).toBe(3);
   });
 
   it('stops shrinking at a frame of 32 CSS pixels on its longer side, at the zoom now', () => {

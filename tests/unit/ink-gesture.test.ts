@@ -446,4 +446,23 @@ describe('selection gestures', () => {
     });
     expect(after.strokes[1]).toBe(second);
   });
+
+  it('resizes by how far the handle goes, wherever in its reach the finger landed: nothing jumps on touch', () => {
+    const strokes = [line(50)];
+    // The frame goes from −11, 39 to 111, 61. The finger lands 17 pixels left of its handle's centre.
+    const start = startSelectionGesture({
+      limits: selectionLimits(undefined),
+      part: 'handle',
+      point: [94, 61],
+      scale: 1,
+      selection: strokes,
+    });
+    const factorAt = (point: InkPoint): number | undefined => {
+      const gesture = extendGesture(start, { points: [point], strokes });
+      return gesture.kind === 'resize' ? gesture.transform.factor : undefined;
+    };
+
+    expect(factorAt([94, 61])).toBe(1);
+    expect(factorAt([194, 61])).toBeCloseTo(Math.hypot(222, 22) / Math.hypot(122, 22), 9);
+  });
 });

@@ -92,14 +92,15 @@ const extendMove = (gesture: MoveGesture, points: readonly InkPoint[]): MoveGest
   return { ...gesture, transform: moveTransform(offset) };
 };
 
-/** The selection grows or shrinks with the finger's distance from its frame's top left corner. */
+/** The selection grows or shrinks with its handle, held by the finger, about its frame's top left corner. */
 const extendResize = (gesture: ResizeGesture, points: readonly InkPoint[]): ResizeGesture => {
   const last = points.at(-1);
   if (!last) {
     return gesture;
   }
-  const { origin, range, reach } = gesture;
-  return { ...gesture, transform: resizeTransform(origin, resizeFactor({ origin, point: last, reach }, range)) };
+  const { grip, origin, range, reach } = gesture;
+  const handle: InkPoint = [last[0] - grip[0], last[1] - grip[1]];
+  return { ...gesture, transform: resizeTransform(origin, resizeFactor({ handle, origin, reach }, range)) };
 };
 
 /** The way the eraser went since its last point, through the points the board reported, in order. */
@@ -270,11 +271,13 @@ const SELECTION_STARTS: Readonly<Record<SelectionPart, (start: SelectionStart) =
   handle: ({ limits, point, scale, selection }) => {
     const frame = selectionFrame({ scale, selection });
     const origin: InkPoint = [frame.left, frame.top];
+    const handle: InkPoint = [frame.right, frame.bottom];
     return {
+      grip: [point[0] - handle[0], point[1] - handle[1]],
       kind: 'resize',
       origin,
       range: resizeRange({ limits, scale, selection }),
-      reach: distance(point, origin),
+      reach: distance(handle, origin),
       selection,
       transform: resizeTransform(origin, 1),
     };

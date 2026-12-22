@@ -109,8 +109,9 @@ export interface InkBounds {
  * erasers keep the last point the eraser went through, `radius` its reach, in the ink's own units: the next step rubs
  * along the way from it. With "Sélection": a loop drawn round the ink, which leaves nothing; the selected strokes
  * moved from where the finger went down, their frame kept within its limits; or resized about their frame's top left
- * corner, `reach` the handle's distance from it when the finger went down, the factor within its range. A move and a
- * resize say how far they went as a transform of the selection.
+ * corner, `reach` the handle's distance from it when the finger went down, `grip` how far from the handle's centre the
+ * finger holds it, the factor within its range. A move and a resize say how far they went as a transform of the
+ * selection.
  */
 export type InkGesture =
   | { readonly kind: 'draw'; readonly stroke: Stroke; readonly minDistance: number }
@@ -148,6 +149,7 @@ export type InkGesture =
       readonly selection: readonly Stroke[];
       readonly origin: InkPoint;
       readonly reach: number;
+      readonly grip: InkPoint;
       readonly range: FactorRange;
       readonly transform: SelectionTransform;
     };

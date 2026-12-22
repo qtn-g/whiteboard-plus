@@ -70,9 +70,9 @@ A child at the board sees four tools; what the finger does on the board is alway
 ### Enlarging or shrinking
 
 1. A finger down on the handle, and moved: the selection **grows or shrinks about the frame's top left corner**, its
-   proportions kept: the factor is the finger's distance from that corner over the handle's distance from it when the
-   finger went down. The strokes' widths grow and shrink with them: a word enlarged is the same word, bigger and bolder,
-   read from the back of the room.
+   proportions kept: the factor is the handle's distance from that corner over its distance when the finger went down.
+   The handle follows the finger from wherever in its reach it was taken, so nothing jumps on touch. The strokes' widths
+   grow and shrink with them: a word enlarged is the same word, bigger and bolder, read from the back of the room.
 2. The finger up: **one step to undo**; the selection stays, its frame round the strokes as they are now.
 3. Shrinking stops when the frame's longer side is 32 CSS pixels on the screen (at once if it is already smaller): the
    handle stays within the finger's reach. Enlarging stops at the edges, as moving does (point 3 above).
@@ -179,10 +179,11 @@ Moving and resizing:
 - **AC6** — A move stops at the edges: on a zoomable surface with no content (the whiteboard), the frame's left and top
   never go below 0; on a surface with a content size (a page, a picture), the frame stays within it. Checked by unit
   tests in `tests/unit/ink-selection.test.ts`.
-- **AC7** — Dragging the handle scales the selected strokes about the frame's top left corner by the finger's distance
-  from it over the handle's, their points and their sizes alike, proportions kept, as one step to undo; shrinking stops
-  at a frame of 32 CSS pixels on its longer side at the current zoom, enlarging at the edges of AC6. Checked by unit
-  tests in `tests/unit/ink-selection.test.ts` and `tests/unit/ink-surface.test.ts`.
+- **AC7** — Dragging the handle scales the selected strokes about the frame's top left corner by the handle's distance
+  from it over its distance when the finger went down, wherever in its reach the finger landed, their points
+  and their sizes alike, proportions kept, as one step to undo; shrinking stops at a frame of 32 CSS pixels on its
+  longer side at the current zoom, enlarging at the edges of AC6. Checked by unit tests in
+  `tests/unit/ink-selection.test.ts`, `tests/unit/ink-gesture.test.ts` and `tests/unit/ink-surface.test.ts`.
 - **AC8** — A second finger, or the pointer cancelled or lost to another app with no finger lifted, during a loop, a
   move or a resize: no stroke changes, no step is added; after a move or a resize, the selection is kept where it was.
   Checked by unit tests in `tests/unit/ink-surface.test.ts`, beside "leaves nothing when the system cancels the

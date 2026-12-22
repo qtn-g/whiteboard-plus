@@ -159,13 +159,13 @@ export const resizeTransform = (origin: InkPoint, factor: number): SelectionTran
 });
 
 /**
- * How much a selection grows or shrinks as its handle is dragged: the finger's distance from the frame's top left
- * corner over the handle's when the finger went down, within its range.
+ * How much a selection grows or shrinks as its handle is dragged: the handle's distance from the frame's top left
+ * corner over its distance when the finger went down, within its range.
  */
 export const resizeFactor = (
-  { origin, point, reach }: { readonly origin: InkPoint; readonly point: InkPoint; readonly reach: number },
+  { handle, origin, reach }: { readonly handle: InkPoint; readonly origin: InkPoint; readonly reach: number },
   { max, min }: FactorRange,
-): number => Math.min(max, Math.max(min, distance(point, origin) / reach));
+): number => Math.min(max, Math.max(min, distance(handle, origin) / reach));
 
 /** The largest factor that keeps the strokes' far edge, scaled about the frame's corner, short of a limit. */
 const factorUpTo = ({
