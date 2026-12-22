@@ -285,11 +285,17 @@ export default defineTranslations({
     freeze: 'Figer',
     redo: 'Rétablir',
     save: 'Enregistrer',
+    selection: {
+      copy: 'Dupliquer',
+      remove: 'Supprimer',
+      resize: 'Agrandir ou réduire',
+    },
     tools: {
       eraser: 'Gomme',
       highlighter: 'Surligneur',
       label: 'Outil',
       pen: 'Stylo',
+      select: 'Sélection',
     },
     undo: 'Annuler',
     unfreeze: 'Reprendre',

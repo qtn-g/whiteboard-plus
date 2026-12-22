@@ -10,8 +10,18 @@ import {
 } from './ink.constants';
 import { fitContain, IDENTITY_VIEWPORT, inkExtent, outlinePath, strokeOutline } from './ink-geometry';
 import { paperMarks } from './ink-paper';
+import { INK_SELECTION_LINE } from './ink-selection.constants';
 
-import type { InkBackground, InkPaper, InkScene, PaperDots, PaperView, Stroke } from '../types/ink.types';
+import type {
+  InkBackground,
+  InkPaper,
+  InkPoint,
+  InkScene,
+  InkViewport,
+  PaperDots,
+  PaperView,
+  Stroke,
+} from '../types/ink.types';
 
 // A finished stroke never changes: its path is drawn once, in the ink's own units, whatever the viewport.
 const paths = new WeakMap<Stroke, Path2D>();
@@ -124,6 +134,36 @@ export const paintScene = (context: CanvasRenderingContext2D, scene: InkScene): 
 export const paintLiveStroke = (context: CanvasRenderingContext2D, scene: InkScene & { live: Stroke }): void => {
   paintScene(context, { ...scene, strokes: [] });
   paintPath(context, { path: new Path2D(outlinePath(strokeOutline(scene.live, false))), stroke: scene.live });
+};
+
+/**
+ * Clears the canvas and draws the loop a finger draws with "Sélection": a dashed line, dark on a white edge, in CSS
+ * pixels at any zoom, so it reads on paper, a slide or a camera's picture. It is no ink: nothing keeps it.
+ */
+export const paintLoop = (
+  context: CanvasRenderingContext2D,
+  {
+    pixelRatio,
+    points,
+    viewport,
+  }: { readonly points: readonly InkPoint[]; readonly viewport: InkViewport; readonly pixelRatio: number },
+): void => {
+  clearCanvas(context);
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  context.beginPath();
+  points.forEach(([x, y]) => {
+    context.lineTo(x * viewport.scale + viewport.left, y * viewport.scale + viewport.top);
+  });
+  context.lineCap = 'round';
+  context.lineJoin = 'round';
+  context.setLineDash([]);
+  context.lineWidth = INK_SELECTION_LINE.edgeWidth;
+  context.strokeStyle = INK_SELECTION_LINE.edge;
+  context.stroke();
+  context.setLineDash([...INK_SELECTION_LINE.dash]);
+  context.lineWidth = INK_SELECTION_LINE.width;
+  context.strokeStyle = INK_SELECTION_LINE.color;
+  context.stroke();
 };
 
 /**

@@ -79,16 +79,24 @@ export const followGestures = (element: HTMLElement, { handlers, signal }: Gestu
     return mode.kind === 'view' && pointers.size >= 2 ? VIEW : SETTLING;
   };
 
-  const lift = (event: PointerEvent): void => {
+  /** A pointer goes, whatever took it: `tell` says what becomes of the stroke, if it was drawing one. */
+  const release = (event: PointerEvent, tell: () => void): void => {
     if (!pointers.has(event.pointerId)) {
       return;
     }
-    const ends = isStrokeOf(event);
+    const isDrawing = isStrokeOf(event);
     state.mode = leave(event);
-    if (ends) {
-      handlers.strokeEnd(event);
+    if (!isDrawing) {
+      return;
     }
+    tell();
   };
+
+  const lift = (event: PointerEvent): void => release(event, () => handlers.strokeEnd(event));
+
+  const lose = (event: PointerEvent): void => release(event, () => handlers.strokeLost());
+
+  const cancel = (event: PointerEvent): void => release(event, () => handlers.strokeCancel());
 
   const move = (event: PointerEvent): void => {
     if (!pointers.has(event.pointerId)) {
@@ -99,7 +107,7 @@ export const followGestures = (element: HTMLElement, { handlers, signal }: Gestu
       pointers.set(event.pointerId, pointOf(event));
       // No button pressed any more: the finger came up where the element could not see it.
       if (event.buttons === 0) {
-        lift(event);
+        lose(event);
         return;
       }
       handlers.strokeMove(event);
@@ -112,17 +120,6 @@ export const followGestures = (element: HTMLElement, { handlers, signal }: Gestu
       return;
     }
     handlers.view(pinchChange({ from, to }));
-  };
-
-  const cancel = (event: PointerEvent): void => {
-    if (!pointers.has(event.pointerId)) {
-      return;
-    }
-    const cancels = isStrokeOf(event);
-    state.mode = leave(event);
-    if (cancels) {
-      handlers.strokeCancel();
-    }
   };
 
   const wheel = (event: WheelEvent): void => {
@@ -151,8 +148,9 @@ export const followGestures = (element: HTMLElement, { handlers, signal }: Gestu
   element.addEventListener('pointermove', move, { signal });
   element.addEventListener('pointerup', lift, { signal });
   element.addEventListener('pointercancel', cancel, { signal });
-  // The pointer went elsewhere without coming up here, such as to another app: the stroke ends where it was.
-  element.addEventListener('lostpointercapture', lift, { signal });
+  // The pointer went elsewhere without coming up here, such as to another app. After a finger up or a cancel, which let go
+  // of the capture too, the pointer is gone already.
+  element.addEventListener('lostpointercapture', lose, { signal });
   element.addEventListener('wheel', wheel, { passive: false, signal });
   element.addEventListener(TOUCH_GESTURE_SAFARI_PINCH.start, resetSafariPinch, { signal });
   element.addEventListener(TOUCH_GESTURE_SAFARI_PINCH.change, safariPinch, { signal });

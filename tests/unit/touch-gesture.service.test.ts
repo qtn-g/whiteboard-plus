@@ -9,6 +9,7 @@ const handlersSpy = () => {
   const handlers = {
     strokeCancel: vi.fn<GestureHandlers['strokeCancel']>(),
     strokeEnd: vi.fn<GestureHandlers['strokeEnd']>(),
+    strokeLost: vi.fn<GestureHandlers['strokeLost']>(),
     strokeMove: vi.fn<GestureHandlers['strokeMove']>(),
     strokeStart: vi.fn<GestureHandlers['strokeStart']>(),
     view: vi.fn<GestureHandlers['view']>(),
@@ -50,16 +51,28 @@ describe('followGestures', () => {
     expect(handlers.view).not.toHaveBeenCalled();
   });
 
-  it('ends the stroke when the pointer comes up out of sight, or the browser takes it away', () => {
+  it('says the stroke is lost when the pointer comes up out of sight, or the browser takes it away', () => {
     const finger = pointer(element);
     finger.down([10, 10]);
     finger.hover([20, 10]);
-    expect(handlers.strokeEnd).toHaveBeenCalledOnce();
+    expect(handlers.strokeLost).toHaveBeenCalledOnce();
 
     finger.down([10, 10]);
     finger.lose([10, 10]);
 
-    expect(handlers.strokeEnd).toHaveBeenCalledTimes(2);
+    expect(handlers.strokeLost).toHaveBeenCalledTimes(2);
+    expect(handlers.strokeEnd).not.toHaveBeenCalled();
+  });
+
+  it('loses nothing when the browser gives the pointer back after the finger is up', () => {
+    const finger = pointer(element);
+
+    finger.down([10, 10]);
+    finger.up([10, 10]);
+    finger.lose([10, 10]);
+
+    expect(handlers.strokeEnd).toHaveBeenCalledOnce();
+    expect(handlers.strokeLost).not.toHaveBeenCalled();
   });
 
   it('cancels the stroke when the system takes the pointer back', () => {

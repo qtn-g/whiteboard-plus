@@ -10,6 +10,7 @@ import {
   ChevronsDown,
   ChevronUp,
   Columns2,
+  CopyPlus,
   Download,
   Eraser,
   FileDown,
@@ -23,6 +24,7 @@ import {
   House,
   Image,
   Languages,
+  LassoSelect,
   LayoutGrid,
   Maximize2,
   Minus,
@@ -125,7 +127,9 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
   },
   {
     [INK_ICON.background]: Rows3,
+    // "Tout effacer" and the selection's "Supprimer" share the bin: one name, registered once.
     [INK_ICON.clear]: Trash2,
+    [INK_ICON.copy]: CopyPlus,
     [INK_ICON.eraser]: Eraser,
     [INK_ICON.freeze]: Snowflake,
     [INK_ICON.highlighter]: Highlighter,
@@ -133,6 +137,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [INK_ICON.pen]: Pen,
     [INK_ICON.redo]: Redo2,
     [INK_ICON.save]: Download,
+    [INK_ICON.select]: LassoSelect,
     [INK_ICON.setSquare]: TriangleRight,
     [INK_ICON.undo]: Undo2,
     [INK_ICON.unfreeze]: Play,

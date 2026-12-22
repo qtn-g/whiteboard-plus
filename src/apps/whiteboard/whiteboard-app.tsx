@@ -17,7 +17,7 @@ import styles from './whiteboard-app.css?inline';
 
 import type { BoardBackground } from '../../shared.constants';
 import type { AppContext } from '../../types/app.types';
-import type { InkHolder, InkSettings, Stroke } from '../../types/ink.types';
+import type { InkColor, InkHolder, InkSettings, Stroke } from '../../types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../../types/ink-target.types';
 import type { Result } from '../../types/result.types';
 import type { Board, BoardId, StorageError } from '../../types/storage.types';
@@ -149,6 +149,14 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
 
   useInkSettings(settings: InkSettings): void {
     this._refs.surface.settings = settings;
+  }
+
+  recolorInk(color: InkColor): void {
+    this._refs.surface.recolor(color);
+  }
+
+  releaseInk(): void {
+    this._refs.surface.deselect();
   }
 
   runInk(command: InkCommand): void {

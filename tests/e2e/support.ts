@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
-import type { StandInCamera } from '../types/support.types';
+import type { BarCheck, Place, ReadStroke, ScreenBox, StandInCamera, StrokeBox } from '../types/support.types';
 
 /** The name the stand-in's `getDisplayMedia` carries, so a test can tell it from the browser's own. */
 const STAND_IN_NAME = 'standInGetDisplayMedia';
@@ -210,8 +210,94 @@ export const drawStroke = async (page: Page, points: readonly (readonly [number,
   await page.mouse.up();
 };
 
-/** The number of strokes on every ink surface of the page, shadow roots included. */
-export const strokeCounts = (page: Page): Promise<number[]> =>
+/** The smallest share of the board's width a pane takes: the divider pulled farther closes it. */
+export const NARROWEST_PANE = 0.15;
+
+/** Drags the divider between two panes to a share of the board's width. */
+export const dragDivider = async (page: Page, share: number): Promise<void> => {
+  const divider = await page.getByRole('separator').boundingBox();
+  if (!divider) {
+    throw new Error('No divider.');
+  }
+  const y = divider.y + divider.height / 2;
+  await drawStroke(page, [
+    [divider.x + divider.width / 2, y],
+    [(page.viewportSize()?.width ?? 0) * share, y],
+  ]);
+};
+
+/** Splits the board in two and drags the divider to a share of its width. */
+export const splitAt = async (page: Page, share: number): Promise<void> => {
+  await page.getByRole('button', { name: 'Diviser' }).click();
+  await dragDivider(page, share);
+};
+
+/** The number of strokes on all the ink of the page. */
+const totalStrokes = async (page: Page): Promise<number> =>
+  (await strokeCounts(page)).reduce((total, count) => total + count, 0);
+
+/** A place on the screen, from its place on an app's ink. */
+const onScreen = (ink: ScreenBox, [x, y]: Place): Place => [ink.x + x, ink.y + y];
+
+/**
+ * Draws a line on an app's ink, placed from its top left corner, selects it with a tap half way along it, and checks
+ * the selection's bar: whole on the ink, under the pane's header, over the dock, and its two buttons taking the finger:
+ * a copy more, then the copy gone.
+ */
+export const expectBarWithinReach = async (page: Page, { app, stroke }: BarCheck): Promise<void> => {
+  const pane = page.locator('wb-pane').filter({ has: page.locator(app) });
+  const ink = await pane.locator('wb-ink-surface').boundingBox();
+  if (!ink) {
+    throw new Error('No ink in the pane.');
+  }
+  const [from, to] = stroke;
+  const middle = onScreen(ink, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
+  await drawStroke(page, [onScreen(ink, from), onScreen(ink, to)]);
+  await expect.poll(() => totalStrokes(page)).toBe(1);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await drawStroke(page, [middle, middle]);
+  const bar = page.getByRole('toolbar', { name: 'Sélection' });
+  await expect(bar).toBeVisible();
+  const box = await bar.boundingBox();
+  const header = await pane.locator('.header').boundingBox();
+  const dockBox = await page.locator('wb-dock .dock').boundingBox();
+  if (!(box && dockBox)) {
+    throw new Error('No bar, or no dock.');
+  }
+
+  expect(box.x).toBeGreaterThanOrEqual(ink.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(ink.x + ink.width);
+  // The shared window has a bar of its own, over its ink, in place of the pane's header.
+  expect(box.y).toBeGreaterThanOrEqual(Math.max(ink.y, header ? header.y + header.height : 0));
+  expect(box.y + box.height).toBeLessThanOrEqual(Math.min(ink.y + ink.height, dockBox.y));
+  await bar.getByRole('button', { name: 'Dupliquer' }).click();
+  await expect.poll(() => totalStrokes(page)).toBe(2);
+  await bar.getByRole('button', { name: 'Supprimer' }).click();
+  await expect.poll(() => totalStrokes(page)).toBe(1);
+};
+
+/** The selection's bar within reach round a short line in the middle of an app's ink, in a narrow pane. */
+export const expectBarInNarrowPane = async (page: Page, app: string): Promise<void> => {
+  const ink = await page.locator(app).locator('wb-ink-surface').boundingBox();
+  if (!ink) {
+    throw new Error('No ink in the pane.');
+  }
+  const [x, y] = [ink.width / 2, ink.height / 2];
+  await expectBarWithinReach(page, {
+    app,
+    stroke: [
+      [x - 20, y],
+      [x + 20, y],
+    ],
+  });
+};
+
+/**
+ * The strokes of every ink surface of the page, shadow roots included: each one's colour and points; undefined for a
+ * surface that gives none.
+ */
+const readStrokes = (page: Page): Promise<(ReadStroke[] | undefined)[]> =>
   page.evaluate(() => {
     const surfaces: Element[] = [];
     const walk = (root: Document | ShadowRoot): void => {
@@ -225,10 +311,36 @@ export const strokeCounts = (page: Page): Promise<number[]> =>
       });
     };
     walk(document);
-    return surfaces.map((surface) =>
-      'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes().length : -1,
-    );
+    return surfaces.map((surface) => {
+      const strokes: unknown =
+        'strokes' in surface && typeof surface.strokes === 'function' ? surface.strokes() : undefined;
+      return Array.isArray(strokes)
+        ? strokes.map((stroke: { color: string; points: [number, number][] }) => ({
+            color: stroke.color,
+            points: stroke.points,
+          }))
+        : undefined;
+    });
   });
+
+/** The number of strokes on every ink surface of the page: -1 for a surface that gives none. */
+export const strokeCounts = async (page: Page): Promise<number[]> =>
+  (await readStrokes(page)).map((strokes) => strokes?.length ?? -1);
+
+/** The box round each stroke's points on every ink surface of the page, in the ink's own units. */
+export const strokeBounds = async (page: Page): Promise<StrokeBox[][]> =>
+  (await readStrokes(page)).map((strokes = []) =>
+    strokes.map(({ points }) => ({
+      bottom: Math.max(...points.map(([, y]) => y)),
+      left: Math.min(...points.map(([x]) => x)),
+      right: Math.max(...points.map(([x]) => x)),
+      top: Math.min(...points.map(([, y]) => y)),
+    })),
+  );
+
+/** The colour of each stroke on every ink surface of the page, as a CSS colour. */
+export const strokeColors = async (page: Page): Promise<string[][]> =>
+  (await readStrokes(page)).map((strokes = []) => strokes.map(({ color }) => color));
 
 /** The number of boards the browser keeps, read from the app's database. */
 export const keptBoardCount = (page: Page): Promise<number> =>

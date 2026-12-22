@@ -2,18 +2,25 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import {
+  dragDivider,
   drawStroke,
+  expectBarInNarrowPane,
+  expectBarWithinReach,
   fakeScreenCapture,
   keptBoardCount,
   keptEraser,
   keptStrokeCounts,
+  NARROWEST_PANE,
   SAVED_TEXT,
   SHARE_STOPPED_TEXT,
   screenCaptureMissing,
+  splitAt,
+  strokeBounds,
   strokeCounts,
 } from './support';
 
 import type { Download, Page } from '@playwright/test';
+import type { StrokeBox } from '../types/support.types';
 
 /** A colour as a picture's pixel holds it: red, green, blue and opacity, each from 0 to 255. */
 type Pixel = readonly [number, number, number, number];
@@ -73,7 +80,7 @@ const recordRequests = (page: Page): string[] => {
 
 /** The dock whole on the screen, on one row: narrower than the board, its buttons show their icon alone. */
 const expectDockOnScreen = async (page: Page): Promise<void> => {
-  const box = await page.getByRole('toolbar', { name: 'Actions' }).boundingBox();
+  const box = await page.locator('wb-dock .dock').boundingBox();
   const button = await page.locator('wb-dock .undo').boundingBox();
   const width = page.viewportSize()?.width ?? 0;
   expect(box && box.x >= 0 && box.x + box.width <= width).toBe(true);
@@ -307,6 +314,140 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
 });
 
+for (const { background, language, select, split, whiteboard } of [
+  { background: 'Fond', language: 'Français', select: 'Sélection', split: 'Diviser', whiteboard: 'Tableau blanc' },
+  { background: 'Hintergrund', language: 'Deutsch', select: 'Auswahl', split: 'Teilen', whiteboard: 'Wandtafel' },
+]) {
+  test(`keeps the dock with four tools on one row at 1920 pixels, split, "${background}" still named`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ height: 1080, width: 1920 });
+    await page.getByRole('button', { name: 'Français' }).click();
+    await page.getByRole('menuitem', { name: language }).click();
+    const dock = page.locator('wb-dock');
+    await dock.getByRole('button', { name: split }).click();
+    await page.locator('wb-pane').first().locator('jl-card').filter({ hasText: whiteboard }).click();
+    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+    await expect(dock.getByRole('button', { exact: true, name: select })).toBeVisible();
+
+    // The board's width, and the narrowest window that still shows the names.
+    for (const width of [1920, 1905]) {
+      await page.setViewportSize({ height: 1080, width });
+      await expectDockOnScreen(page);
+      const name = await page.locator('wb-dock .background-trigger .name').boundingBox();
+      expect(name && name.width > 1).toBe(true);
+    }
+  });
+}
+
+test('selects a stroke with a loop, moves it, and removes another, kept across a reload, with no request', async ({
+  page,
+}) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const at = (x: number, y: number): [number, number] => [board.x + x, board.y + y];
+  /** A loop round a box of the board, from its top left corner round to its bottom left one. */
+  const loopRound = ({ bottom, left, right, top }: StrokeBox): Promise<void> =>
+    drawStroke(page, [at(left, top), at(right, top), at(right, bottom), at(left, bottom), at(left, top + 10)]);
+  await drawStroke(page, [at(150, 200), at(250, 210), at(350, 200)]);
+  await drawStroke(page, [at(150, 400), at(250, 410), at(350, 400)]);
+  await expect.poll(() => strokeCounts(page)).toEqual([2]);
+  const [[first, second] = []] = await strokeBounds(page);
+  const requests = recordRequests(page);
+
+  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
+  await loopRound({ bottom: 240, left: 120, right: 380, top: 170 });
+  const bar = page.getByRole('toolbar', { name: 'Sélection' });
+  await expect(bar.getByRole('button', { name: 'Dupliquer' })).toBeVisible();
+  await drawStroke(page, [at(250, 210), at(350, 210), at(450, 210)]);
+
+  await expect
+    .poll(async () => (await strokeBounds(page))[0])
+    .toEqual([{ ...first, left: (first?.left ?? 0) + 200, right: (first?.right ?? 0) + 200 }, second]);
+  const moved = (await strokeBounds(page))[0];
+  // Each change is written as it ends: the reload finds the board as it was left.
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([2]);
+  expect(requests).toEqual([]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(async () => (await strokeBounds(page))[0]).toEqual(moved);
+
+  const removeRequests = recordRequests(page);
+  await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
+  await loopRound({ bottom: 440, left: 120, right: 380, top: 370 });
+  await bar.getByRole('button', { name: 'Supprimer' }).click();
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect(bar).toBeHidden();
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([1]);
+  expect(removeRequests).toEqual([]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+});
+
+for (const { height, name, stroke, width } of [
+  {
+    height: 1080,
+    name: 'a line written beside the header',
+    stroke: [
+      [100, 135],
+      [380, 145],
+    ],
+    width: 1920,
+  },
+  {
+    height: 1080,
+    name: 'a line written from the top of the board to the dock',
+    stroke: [
+      [900, 40],
+      [960, 910],
+    ],
+    width: 1920,
+  },
+  {
+    height: 700,
+    name: 'a line down to the dock on two rows',
+    stroke: [
+      [380, 110],
+      [420, 480],
+    ],
+    width: 800,
+  },
+] as const) {
+  test(`keeps the selection's buttons within reach round ${name}`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+    await drawStroke(page, stroke);
+    await expect.poll(() => strokeCounts(page)).toEqual([1]);
+    await page
+      .getByRole('toolbar', { name: 'Actions' })
+      .getByRole('button', { exact: true, name: 'Sélection' })
+      .click();
+    const bar = page.getByRole('toolbar', { name: 'Sélection' });
+
+    // A tap on the line, half way along it. A click waits for its button to be the one a finger there would touch.
+    const [[left, top], [right, bottom]] = stroke;
+    const middle = [(left + right) / 2, (top + bottom) / 2] as const;
+    await drawStroke(page, [middle, middle]);
+    await bar.getByRole('button', { name: 'Dupliquer' }).click();
+    await expect.poll(() => strokeCounts(page)).toEqual([2]);
+    await bar.getByRole('button', { name: 'Supprimer' }).click();
+    await expect.poll(() => strokeCounts(page)).toEqual([1]);
+    await drawStroke(page, [middle, middle]);
+    await bar.getByRole('button', { name: 'Supprimer' }).click();
+
+    await expect.poll(() => strokeCounts(page)).toEqual([0]);
+  });
+}
+
 test('gives the board a background, kept across a reload, a set square, and a cover', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
@@ -359,6 +500,21 @@ test('gives the board a background, kept across a reload, a set square, and a co
   await cover.click();
   await expect(page.getByText('Glissez vers le bas pour découvrir')).toBeHidden();
 });
+
+for (const { height, width } of [
+  { height: 1080, width: 1920 },
+  { height: 800, width: 1440 },
+  { height: 768, width: 1024 },
+]) {
+  test(`keeps the selection's buttons whole in the narrowest pane, ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+    await splitAt(page, NARROWEST_PANE);
+
+    await expectBarInNarrowPane(page, 'wb-whiteboard-app');
+  });
+}
 
 test('keeps the split layout and the language across a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Diviser' }).click();
@@ -422,6 +578,43 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
 
   // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
   expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/);
+});
+
+/** The shared window beside the whiteboard, ready to draw over. */
+const drawOverSharedWindow = async (page: Page): Promise<void> => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await page.getByRole('button', { name: 'Partager l’écran' }).click();
+  await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
+  await expect(page.locator('wb-screen-app video')).toHaveJSProperty('videoWidth', 1600);
+  await page.getByRole('button', { name: 'Dessiner' }).click();
+};
+
+test("keeps the selection's buttons clear of the dock on two rows, over a shared window", async ({ page }) => {
+  const missing = await screenCaptureMissing(page);
+  test.skip(missing !== undefined, missing);
+  await page.setViewportSize({ height: 768, width: 1024 });
+  await drawOverSharedWindow(page);
+
+  await expectBarWithinReach(page, {
+    app: 'wb-screen-app',
+    stroke: [
+      [200, 40],
+      [220, 430],
+    ],
+  });
+});
+
+test("keeps the selection's buttons whole over a shared window in the narrowest pane, 1024 pixels wide", async ({
+  page,
+}) => {
+  const missing = await screenCaptureMissing(page);
+  test.skip(missing !== undefined, missing);
+  await page.setViewportSize({ height: 768, width: 1024 });
+  await drawOverSharedWindow(page);
+  await dragDivider(page, NARROWEST_PANE);
+
+  await expectBarInNarrowPane(page, 'wb-screen-app');
 });
 
 test('shares another window without stopping, then stops from the bar once the drawing may go', async ({ page }) => {

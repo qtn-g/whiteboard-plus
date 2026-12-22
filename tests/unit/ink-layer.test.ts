@@ -205,6 +205,60 @@ describe('wb-ink-layer', () => {
     expect(layer.inkState().frame).toBe('frozen');
   });
 
+  describe('with "Sélection"', () => {
+    /** A line drawn over the screen, from 100 to 300 along y 50, then selected with a loop round it. */
+    const selectALine = async (video: HTMLVideoElement) => {
+      const rendered = await renderLayer(video);
+      const canvas = rendered.surface?.shadowRoot?.querySelector('.live');
+      if (!canvas) {
+        throw new Error('No canvas to draw on.');
+      }
+      const finger = pointer(canvas);
+      finger.down([100, 50]);
+      finger.move([300, 50]);
+      finger.up([300, 50]);
+      rendered.layer.useInkSettings({ ...DEFAULT_INK_SETTINGS, tool: 'select' });
+      finger.down([80, 30]);
+      finger.move([320, 30], [320, 70], [80, 70]);
+      finger.up([80, 70]);
+      return { ...rendered, finger };
+    };
+
+    it('moves the selection over a frozen frame, within the picture, and recolours it, the frame left as it is', async () => {
+      const { finger, layer, run, surface } = await selectALine(videoOf({ height: 900, width: 1600 }));
+      run('freeze');
+      const frame = surface?.background.get();
+
+      finger.down([200, 50]);
+      finger.move([5000, 5000]);
+      finger.up([5000, 5000]);
+      layer.recolorInk('red');
+
+      // The frame's right and bottom edges, 3 + 8 pixels off the line, stop at the picture's.
+      expect(surface?.strokes()[0]?.points.at(-1)).toEqual([1600 - 11, 900 - 11]);
+      expect(surface?.strokes()[0]?.color).toBe('#dc2626');
+      expect(surface?.background.get()).toBe(frame);
+      expect(layer.inkState().canUndo).toBe(true);
+    });
+
+    it('lets go of the selection when the screen is captured at another size, and when the dock drives another ink', async () => {
+      const size = { height: 900, width: 1600 };
+      const video = videoOf(size);
+      const { finger, layer, surface } = await selectALine(video);
+      expect(surface?.selectedStrokes()).toHaveLength(1);
+
+      Object.assign(size, { height: 1800, width: 3200 });
+      video.dispatchEvent(new Event('resize'));
+      expect(surface?.selectedStrokes()).toEqual([]);
+
+      finger.down([400, 100]);
+      finger.up([400, 100]);
+      expect(surface?.selectedStrokes()).toHaveLength(1);
+      layer.releaseInk();
+      expect(surface?.selectedStrokes()).toEqual([]);
+    });
+  });
+
   it('holds ink once something is drawn, or a frame frozen', async () => {
     const { layer, run } = await renderLayer(videoOf({ height: 900, width: 1600 }));
     expect(layer.hasInk()).toBe(false);

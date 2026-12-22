@@ -17,7 +17,7 @@ import { nameButton, nameIconButton } from './button-name';
 import styles from './pane.css?inline';
 import { WbPaneCover } from './pane-cover';
 import { isCoverHost } from './pane-cover.rules';
-import { PANE_CHEVRON_SIZE, PANE_ICON_SIZE, SHELL_ICON } from './shell.constants';
+import { PANE_CHEVRON_SIZE, PANE_ICON_SIZE, SHELL_COVER_PROPERTY, SHELL_ICON } from './shell.constants';
 
 import type { PaneHeading } from '../types/app.types';
 import type { LayoutChange } from '../types/ink-guard.types';
@@ -125,6 +125,7 @@ export class WbPane extends Jadis {
       this.killSignal,
     );
     this.drawInkTarget();
+    this.watchHeader();
     this.onBus(covers.bus, 'change', () => this.drawCover());
     this.drawCover();
   }
@@ -136,6 +137,19 @@ export class WbPane extends Jadis {
       return;
     }
     covers.uncover(pane.id);
+  }
+
+  /** How far down the header goes, on more rows in a narrow pane: what an app floats over its content keeps clear of it. */
+  private watchHeader(): void {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const { app, header } = this._refs;
+    const observer = new ResizeObserver(() =>
+      app.style.setProperty(SHELL_COVER_PROPERTY.headerBottom, `${this.headerBottom()}px`),
+    );
+    observer.observe(header);
+    this.killSignal.addEventListener('abort', () => observer.disconnect());
   }
 
   /** Whether the pane holds ink: its app's, even out of the dock's reach. */
@@ -232,8 +246,13 @@ export class WbPane extends Jadis {
   private coverTop(): number {
     const app = this._appElement;
     const own = app && isCoverHost(app) ? app.coverTop() : undefined;
+    return own ?? this.headerBottom();
+  }
+
+  /** Where the header ends, in CSS pixels from the pane's top: at its top with no header. */
+  private headerBottom(): number {
     const { header } = this._refs;
-    return own ?? (header.hidden ? 0 : header.offsetTop + header.offsetHeight);
+    return header.hidden ? 0 : header.offsetTop + header.offsetHeight;
   }
 
   private drawHeading(heading: PaneHeading): void {
