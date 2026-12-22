@@ -1,6 +1,7 @@
 import { BOARD_CENTIMETRE } from '../shared.constants';
 
 import type {
+  InkBounds,
   InkColor,
   InkEraser,
   InkPaper,
@@ -65,6 +66,12 @@ export const ERASER_RADIUS = 16;
 
 /** Points closer than this to the last one, in CSS pixels, add nothing to a stroke. */
 export const MIN_POINT_DISTANCE = 1;
+
+/** The smallest number of points a loop needs to enclose anything. */
+export const LOOP_MIN_POINTS = 3;
+
+/** The box round nothing: any point added to it is its box. */
+export const EMPTY_BOUNDS: InkBounds = { bottom: -Infinity, left: Infinity, right: -Infinity, top: Infinity };
 
 export const INK_HISTORY_LIMIT = 100;
 

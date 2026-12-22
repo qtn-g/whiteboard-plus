@@ -1,6 +1,14 @@
 import { getStroke } from 'perfect-freehand';
 
-import { INK_ZOOM, INK_ZOOM_STEP_TOLERANCE, INK_ZOOM_STEPS, SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
+import {
+  EMPTY_BOUNDS,
+  INK_ZOOM,
+  INK_ZOOM_STEP_TOLERANCE,
+  INK_ZOOM_STEPS,
+  LOOP_MIN_POINTS,
+  SAME_SHAPE_TOLERANCE,
+  STROKE_SHAPE,
+} from './ink.constants';
 
 import type {
   EraserPath,
@@ -224,7 +232,7 @@ const boundsOf = (points: readonly InkPoint[]): InkBounds =>
       right: Math.max(bounds.right, x),
       top: Math.min(bounds.top, y),
     }),
-    { bottom: -Infinity, left: Infinity, right: -Infinity, top: Infinity },
+    EMPTY_BOUNDS,
   );
 
 // A finished stroke never changes: its box is measured once.
@@ -327,9 +335,6 @@ export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] =
 const loopEdges = (loop: readonly InkPoint[]): InkSegment[] =>
   loop.map((point, index): InkSegment => [point, loop[(index + 1) % loop.length] ?? point]);
 
-/** The smallest number of points a loop needs to enclose anything. */
-const LOOP_MIN_POINTS = 3;
-
 /** Whether a ray from the point to the right crosses an edge: once per edge, its lower end included, its upper not. */
 const rayCrosses = ([x, y]: InkPoint, [[x1, y1], [x2, y2]]: InkSegment): boolean =>
   y1 > y !== y2 > y && x < x1 + ((y - y1) * (x2 - x1)) / (y2 - y1);
@@ -377,12 +382,20 @@ const lengthInsideLoop = (segment: InkSegment, edges: readonly InkSegment[]): nu
 };
 
 /**
+ * Whether a loop's edge may cross a line within a box, or a ray to the right from a point of it: the others change
+ * nothing to what is inside, and a big loop has hundreds.
+ */
+const mayCross = ([[x1, y1], [x2, y2]]: InkSegment, box: InkBounds): boolean =>
+  Math.max(x1, x2) >= box.left && Math.max(y1, y2) >= box.top && Math.min(y1, y2) <= box.bottom;
+
+/**
  * The share of a line's length that lies inside a loop, from 0 to 1. A dot, or a line of no length, is all inside or
  * all outside, as its point is.
  */
 export const shareInsideLoop = (points: readonly InkPoint[], loop: readonly InkPoint[]): number => {
   const [first] = points;
-  if (!first || loop.length < LOOP_MIN_POINTS || !boundsMeet([boundsOf(points), boundsOf(loop)], 0)) {
+  const box = boundsOf(points);
+  if (!first || loop.length < LOOP_MIN_POINTS || !boundsMeet([box, boundsOf(loop)], 0)) {
     return 0;
   }
   const segments = segmentsOf(points);
@@ -390,7 +403,7 @@ export const shareInsideLoop = (points: readonly InkPoint[], loop: readonly InkP
   if (length === 0) {
     return isInsideLoop(first, loop) ? 1 : 0;
   }
-  const edges = loopEdges(loop);
+  const edges = loopEdges(loop).filter((edge) => mayCross(edge, box));
   return segments.reduce((inside, segment) => inside + lengthInsideLoop(segment, edges), 0) / length;
 };
 

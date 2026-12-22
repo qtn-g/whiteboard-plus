@@ -1,3 +1,4 @@
+import { EMPTY_BOUNDS } from './ink.constants';
 import { distance, shareInsideLoop, strokeBounds, strokeHits } from './ink-geometry';
 import { INK_SELECTION } from './ink-selection.constants';
 
@@ -46,8 +47,6 @@ export const selectByLoop = (strokes: readonly Stroke[], loop: SelectionLoop): r
   return stroke ? [stroke] : [];
 };
 
-const NO_BOUNDS: InkBounds = { bottom: -Infinity, left: Infinity, right: -Infinity, top: Infinity };
-
 /** The box round some strokes, their width included, in the ink's own units. */
 export const selectionBounds = (selection: readonly Stroke[]): InkBounds =>
   selection.reduce((bounds, stroke) => {
@@ -59,7 +58,7 @@ export const selectionBounds = (selection: readonly Stroke[]): InkBounds =>
       right: Math.max(bounds.right, box.right + half),
       top: Math.min(bounds.top, box.top - half),
     };
-  }, NO_BOUNDS);
+  }, EMPTY_BOUNDS);
 
 const grow = (bounds: InkBounds, margin: number): InkBounds => ({
   bottom: bounds.bottom + margin,
