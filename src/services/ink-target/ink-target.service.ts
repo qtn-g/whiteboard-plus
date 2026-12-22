@@ -40,6 +40,22 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
     bus.emit('change', current());
   };
 
+  /** The ink the dock drove before lets go of its selection once another takes its place; the same ink keeps it. */
+  const releaseReplaced = (before: AttachedInk | undefined, after: AttachedInk | undefined): void => {
+    if (after?.target === before?.target) {
+      return;
+    }
+    before?.target.releaseInk();
+  };
+
+  /** A colour tapped recolours what the ink driven has selected; a change of tool or width alone recolours nothing. */
+  const recolorDriven = ({ color }: Partial<InkSettings>): void => {
+    if (!color) {
+      return;
+    }
+    driven()?.recolorInk(color);
+  };
+
   /**
    * Replaces the inks attached, and tells the one driven now, if it changed, the settings it draws with. The same ink
    * given from another pane is said again: the dock names its pane.
@@ -51,9 +67,7 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
     if (after?.target === before?.target && after?.paneId === before?.paneId) {
       return;
     }
-    if (after?.target !== before?.target) {
-      before?.target.releaseInk();
-    }
+    releaseReplaced(before, after);
     after?.target.useInkSettings(settingsNow());
     announce();
   };
@@ -100,9 +114,7 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
     chosen = next;
     keep(next);
     driven()?.useInkSettings(next);
-    if (change.color) {
-      driven()?.recolorInk(change.color);
-    }
+    recolorDriven(change);
     announce();
   };
 

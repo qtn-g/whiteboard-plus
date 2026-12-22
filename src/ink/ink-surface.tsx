@@ -267,17 +267,11 @@ export class WbInkSurface extends Jadis {
 
   /** Lets go of the selection, and of a loop, a move or a resize under way: the ink stays where it was. */
   deselect(): void {
-    const gesture = this._gesture;
-    const isSelecting = gesture !== undefined && (gesture.kind === 'loop' || isSelectionGesture(gesture));
-    if (this._selection.length === 0 && !isSelecting) {
+    if (this._selection.length === 0 && !this.isSelecting()) {
       return;
     }
     this._selection = [];
-    if (isSelecting) {
-      this.endGesture();
-      this.paintFinished();
-      this.paintLive();
-    }
+    this.dropSelectingGesture();
     this.drawSelection();
   }
 
@@ -321,6 +315,22 @@ export class WbInkSurface extends Jadis {
     this.deselect();
     this.endGesture();
     this._history.set(scaleHistory(this._history.get(), factor));
+    this.paintLive();
+  }
+
+  /** Whether a loop, a move or a resize is under way. */
+  private isSelecting(): boolean {
+    const gesture = this._gesture;
+    return gesture !== undefined && (gesture.kind === 'loop' || isSelectionGesture(gesture));
+  }
+
+  /** Drops a loop, a move or a resize under way, the ink painted again without it; any other gesture goes on. */
+  private dropSelectingGesture(): void {
+    if (!this.isSelecting()) {
+      return;
+    }
+    this.endGesture();
+    this.paintFinished();
     this.paintLive();
   }
 

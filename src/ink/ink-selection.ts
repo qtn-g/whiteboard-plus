@@ -17,12 +17,9 @@ import type {
 // Pure rules for a selection: which strokes a loop or a tap takes, its frame, a move, a resize, their limits, a
 // recolour, a copy and a removal. The selected strokes are among the ink's, by identity, in its order.
 
-/** A stroke is in a loop when at least half of its length lies inside it: a word loosely looped is taken whole. */
-const SHARE_TAKEN = 0.5;
-
 /** The strokes a closed loop takes: at least half of their length inside it, or, for a dot, its point. */
 export const strokesInLoop = (strokes: readonly Stroke[], loop: readonly InkPoint[]): readonly Stroke[] =>
-  strokes.filter((stroke) => shareInsideLoop(stroke.points, loop) >= SHARE_TAKEN);
+  strokes.filter((stroke) => shareInsideLoop(stroke.points, loop) >= INK_SELECTION.shareTaken);
 
 /** The stroke under a finger, within `reach` of its line, its width included: the one drawn last when several are. */
 export const strokeAt = (

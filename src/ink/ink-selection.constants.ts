@@ -3,7 +3,8 @@ import { ERASER_RADIUS } from './ink.constants';
 /**
  * The selection's measures, in CSS pixels at any zoom: the frame 8 pixels round the strokes; a finger 48 pixels wide
  * on its handle; the smallest frame, its longer side, that keeps the handle within reach; a copy landing 32 pixels
- * lower and to the right; a tap that stays within the eraser's reach; the bar's gap to the frame.
+ * lower and to the right; a tap that stays within the eraser's reach; the bar's gap to the frame. A stroke is in a
+ * loop when at least half of its length lies inside it: a word loosely looped is taken whole.
  */
 export const INK_SELECTION = {
   barGap: 12,
@@ -14,6 +15,7 @@ export const INK_SELECTION = {
   /** The bar's icons, as big as the dock's beside their names. */
   iconSize: 26,
   minFrameSide: 32,
+  shareTaken: 0.5,
   tapReach: ERASER_RADIUS,
 } as const;
 
