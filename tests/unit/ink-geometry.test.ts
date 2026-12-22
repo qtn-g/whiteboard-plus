@@ -176,6 +176,48 @@ describe('cutStroke', () => {
     ).toEqual([]);
   });
 
+  describe('of a closed circle, which starts and ends at 500, 300', () => {
+    /** A circle round 300, 300, open to 5 cm, a point every degree, its last on its first. */
+    const circle: Stroke = {
+      ...long,
+      points: Array.from({ length: 361 }, (_, index) => [
+        300 + 200 * Math.cos(((index % 360) * Math.PI) / 180),
+        300 + 200 * Math.sin(((index % 360) * Math.PI) / 180),
+      ]),
+    };
+
+    it('leaves one piece when it is cut once, running through where the circle closed', () => {
+      const [piece, ...rest] = cutStroke(circle, { points: [[100, 300]], radius: 16 });
+
+      expect(rest).toEqual([]);
+      // From above the cut to below it, by way of the seam, which is one of its points and no longer an end.
+      expect(piece?.points[0]?.[1]).toBeLessThan(300);
+      expect(piece?.points.at(-1)?.[1]).toBeGreaterThan(300);
+      expect(piece?.points.filter(([x, y]) => x === 500 && y === 300)).toHaveLength(1);
+    });
+
+    it('leaves as many pieces as it is cut in places', () => {
+      const pieces = cutStroke(circle, {
+        points: [
+          [300, 0],
+          [300, 600],
+        ],
+        radius: 16,
+      });
+
+      expect(pieces).toHaveLength(2);
+      expect(pieces.filter(({ points }) => points.some(([x]) => x === 500))).toHaveLength(1);
+    });
+
+    it('opens where it closed when it is cut there', () => {
+      const [piece, ...rest] = cutStroke(circle, { points: [[500, 300]], radius: 16 });
+
+      expect(rest).toEqual([]);
+      expect(piece?.points[0]?.[1]).toBeGreaterThan(300);
+      expect(piece?.points.at(-1)?.[1]).toBeLessThan(300);
+    });
+  });
+
   it('takes a dot whole', () => {
     const dot: Stroke = { ...long, points: [[10, 10]] };
 
@@ -276,6 +318,14 @@ describe('outline', () => {
 
       expect(piece.points.length).toBeLessThan(181);
       expect(crossing(piece, 90).map((width) => Math.round(width * 100) / 100)).toEqual([194, 206]);
+    });
+
+    it('shows no mark where a circle closed, once the eraser cut it elsewhere', () => {
+      const pieces = cutStroke(arc(360, { size: 12, tool: 'highlighter' }), { points: [[100, 300]], radius: 16 });
+
+      expect(pieces.flatMap((piece) => crossing(piece, 0)).map((width) => Math.round(width * 100) / 100)).toEqual([
+        194, 206,
+      ]);
     });
   });
 

@@ -306,13 +306,37 @@ const pointAlong = (points: readonly InkPoint[], place: number): InkPoint | unde
   return start && end && [start[0] + t * (end[0] - start[0]), start[1] + t * (end[1] - start[1])];
 };
 
+/** The points of a stretch of a line: its two ends, wherever they fall, and every point between them. */
+const pointsAlong = (points: readonly InkPoint[], { from, to }: LineSpan): readonly InkPoint[] =>
+  [pointAlong(points, from), ...points.filter((_, index) => index > from && index < to), pointAlong(points, to)].filter(
+    (point) => point !== undefined,
+  );
+
+/**
+ * What is left of a line that closes on its first point, as a circle the compass drew: its first piece and its last,
+ * which meet where it closes, made one that runs through it. As they are when the line is open, or cut there.
+ */
+const joinWhereClosed = (
+  pieces: readonly (readonly InkPoint[])[],
+  points: readonly InkPoint[],
+): readonly (readonly InkPoint[])[] => {
+  const [first, ...others] = pieces;
+  const last = others.at(-1);
+  const [start, end] = [points[0], points.at(-1)];
+  if (!(first && last && start && end) || distance(start, end) > 0) {
+    return pieces;
+  }
+  const meets = first[0] === start && last.at(-1) === end;
+  return meets ? [...others.slice(0, -1), [...last, ...first.slice(1)]] : pieces;
+};
+
 /** Whether the eraser touches a stroke anywhere along its path: its line, widened by half its size. */
 export const strokeHits = (stroke: Stroke, path: EraserPath): boolean => erasedSpans(stroke, path).length > 0;
 
 /**
  * The pieces of a stroke the eraser's path leaves, each with the stroke's tool, colour and size, cut where its round
- * end stays outside the eraser's reach, its points from its first cut to its last. The stroke itself when the eraser
- * does not touch it; nothing of a dot it touches.
+ * end stays outside the eraser's reach, its points from its first cut to its last. A circle cut once stays one piece.
+ * The stroke itself when the eraser does not touch it; nothing of a dot it touches.
  */
 export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] => {
   const erased = erasedSpans(stroke, path);
@@ -320,14 +344,8 @@ export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] =
     return [stroke];
   }
   const { points } = stroke;
-  return spansLeft(erased, points.length - 1).map(({ from, to }) => ({
-    ...stroke,
-    points: [
-      pointAlong(points, from),
-      ...points.filter((_, index) => index > from && index < to),
-      pointAlong(points, to),
-    ].filter((point) => point !== undefined),
-  }));
+  const pieces = spansLeft(erased, points.length - 1).map((span) => pointsAlong(points, span));
+  return joinWhereClosed(pieces, points).map((piece) => ({ ...stroke, points: piece }));
 };
 
 /**
