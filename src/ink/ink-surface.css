@@ -42,7 +42,8 @@ canvas {
 
 /*
  * The handle at the frame's bottom right corner: a round in the theme's accent on a white ring, in the middle of a
- * finger's width that takes the touch and passes it to the board.
+ * finger's width that takes the touch and passes it to the board. Its 48 and 28 pixels are INK_SELECTION's, which say
+ * where a finger takes it: they change together.
  */
 .selection-handle {
   position: absolute;

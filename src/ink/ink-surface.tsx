@@ -187,11 +187,11 @@ export class WbInkSurface extends Jadis {
         <div class="selection-sides" />
         {/* Beside the board, not in it: a tap on its buttons draws nothing. */}
         <div class="selection-bar" role="toolbar" hidden={true}>
-          <JlButton class="copy" variant="ghost" onPress={() => this.copySelection()}>
+          <JlButton class="copy" variant="ghost" onPress={() => this.duplicateSelected()}>
             <JlIcon name={INK_ICON.copy} size={INK_SELECTION.iconSize} />
             <span class="name" />
           </JlButton>
-          <JlButton class="remove" variant="ghost" onPress={() => this.removeSelection()}>
+          <JlButton class="remove" variant="ghost" onPress={() => this.removeSelected()}>
             <JlIcon name={INK_ICON.remove} size={INK_SELECTION.iconSize} />
             <span class="name" />
           </JlButton>
@@ -559,7 +559,7 @@ export class WbInkSurface extends Jadis {
   }
 
   /** "Dupliquer": a copy lands 32 CSS pixels lower and to the right, within the edges, and is the selection. */
-  private copySelection(): void {
+  private duplicateSelected(): void {
     const scale = this._viewport.scale;
     const frame = selectionFrame({ scale, selection: this._selection });
     const offset = copyOffset({ frame, limits: this.limits(), scale });
@@ -567,7 +567,7 @@ export class WbInkSurface extends Jadis {
   }
 
   /** "Supprimer": the selected strokes go, and the selection with them. */
-  private removeSelection(): void {
+  private removeSelected(): void {
     this.applySelectionEdit(removeSelection);
   }
 

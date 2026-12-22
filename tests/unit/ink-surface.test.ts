@@ -432,8 +432,12 @@ describe('wb-ink-surface', () => {
     /** What the pane's header and the dock, or a page's buttons, leave free of the surface: jsdom lays out nothing. */
     const setRoom = (
       surface: WbInkSurface,
-      { height, top, width }: InkSize & { readonly top: number },
-      selector = '.selection-room',
+      {
+        height,
+        selector = '.selection-room',
+        top,
+        width,
+      }: InkSize & { readonly selector?: string; readonly top: number },
     ): void => {
       Object.entries({ offsetHeight: height, offsetLeft: 0, offsetTop: top, offsetWidth: width }).forEach(
         ([name, value]) => {
@@ -449,7 +453,7 @@ describe('wb-ink-surface', () => {
       Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 800 });
       Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 600 });
       setRoom(surface, { height: 600, top: 0, width: 800 });
-      setRoom(surface, { height: 0, top: 0, width: 800 }, '.selection-sides');
+      setRoom(surface, { height: 0, selector: '.selection-sides', top: 0, width: 800 });
       const finger = pointer(canvas);
       finger.down([100, 100]);
       finger.move([150, 100], [200, 100]);
@@ -645,7 +649,7 @@ describe('wb-ink-surface', () => {
         },
       });
 
-      setRoom(surface, { height: 0, top: 0, width: 288 }, '.selection-sides');
+      setRoom(surface, { height: 0, selector: '.selection-sides', top: 0, width: 288 });
       loopRound(finger, [80, 80, 220, 120]);
       expect(bar.classList.contains('stacked')).toBe(true);
       expect(bar.classList.contains('narrow')).toBe(false);
@@ -658,7 +662,7 @@ describe('wb-ink-surface', () => {
       expect(placeOf(bar)[0]).toBe(142 - 130);
       setRoom(surface, { height: 600, top: 0, width: 800 });
 
-      setRoom(surface, { height: 600, top: 0, width: 420 }, '.selection-sides');
+      setRoom(surface, { height: 600, selector: '.selection-sides', top: 0, width: 420 });
       loopRound(finger, [80, 80, 220, 120]);
       expect(bar.classList.contains('stacked')).toBe(false);
       expect(placeOf(bar)[0]).toBe(0);
