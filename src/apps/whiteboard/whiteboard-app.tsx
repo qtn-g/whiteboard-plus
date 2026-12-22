@@ -15,6 +15,7 @@ import { BOARD_ICON, BOARD_PAPER } from './whiteboard.constants';
 import { backgroundOf, chooseBoard, createBoard } from './whiteboard.rules';
 import styles from './whiteboard-app.css?inline';
 
+import type { InstrumentName } from '../../ink/instruments.constants';
 import type { BoardBackground } from '../../shared.constants';
 import type { AppContext } from '../../types/app.types';
 import type { InkHolder, InkSettings, Stroke } from '../../types/ink.types';
@@ -54,8 +55,9 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     clear: () => this._refs.surface.clear(),
     freeze: () => undefined,
     redo: () => this._refs.surface.redo(),
+    ruler: () => this.toggleInstrument('ruler'),
     save: () => this.savePicture(),
-    setSquare: () => this.toggleSetSquare(),
+    setSquare: () => this.toggleInstrument('setSquare'),
     undo: () => this._refs.surface.undo(),
     unfreeze: () => undefined,
     zoomIn: () => this._refs.surface.zoomStep('in'),
@@ -124,7 +126,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
       history,
       page: {
         background: this.background(),
-        hasSetSquare: this._refs.surface.setSquare.get() !== undefined,
+        instruments: this._refs.surface.instruments.get().map(({ name }) => name),
       },
       // A picture of an empty page is nothing to take out.
       save: history.strokes.length === 0 ? 'empty' : 'ready',
@@ -173,11 +175,11 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   }
 
   /**
-   * The set square on the board, or off it. It lies over the ink, never in it: it stays where it is when another board
+   * An instrument on the board, or off it. It lies over the ink, never in it: it stays where it is when another board
    * opens in the pane, and goes with a reload.
    */
-  private toggleSetSquare(): void {
-    this._refs.surface.toggleSetSquare();
+  private toggleInstrument(name: InstrumentName): void {
+    this._refs.surface.toggleInstrument(name);
     inkTargets.refresh(this);
   }
 

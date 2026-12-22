@@ -1,11 +1,12 @@
 import type { Bus } from '@jadis/core';
+import type { InstrumentName } from '../ink/instruments.constants';
 import type { BoardBackground } from '../shared.constants';
 import type { InkFrameMode, InkSettings } from './ink.types';
 import type { PaneId } from './layout.types';
 
-/** What the dock asks of the ink it drives. `setSquare` shows the set square, or hides it. */
+/** What the dock asks of the ink it drives. An instrument's name shows it, or hides it. */
 export type InkCommand =
-  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset' | 'setSquare';
+  'undo' | 'redo' | 'clear' | 'freeze' | 'unfreeze' | 'save' | 'zoomIn' | 'zoomOut' | 'zoomReset' | InstrumentName;
 
 /** What the dock shows of the ink it drives: what undo, redo and clear can do, the frame controls, and the zoom. */
 export interface InkTargetState {
@@ -27,10 +28,10 @@ export interface InkTargetState {
 /** What "Save" can do for ink with no frame: save now, or nothing yet. */
 export type InkSaveState = 'ready' | 'empty';
 
-/** What a whiteboard's page shows the dock: its background, and whether its set square lies on it. */
+/** What a whiteboard's page shows the dock: its background, and the instruments that lie on it. */
 export interface InkPageState {
   readonly background: BoardBackground;
-  readonly hasSetSquare: boolean;
+  readonly instruments: readonly InstrumentName[];
 }
 
 /** Ink the dock can drive: the whiteboard's own surface, or the ink layer over an app. */

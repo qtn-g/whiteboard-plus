@@ -265,6 +265,10 @@ export default defineTranslations(fr, {
     geometry: 'Geometrie',
     home: 'Startseite',
     inkIn: 'Die Werkzeuge zeichnen in: {name}, {side}',
+    instruments: {
+      ruler: 'Lineal',
+      setSquare: 'Geodreieck',
+    },
     label: 'Aktionen',
     share: 'Bildschirm freigeben',
     side: {

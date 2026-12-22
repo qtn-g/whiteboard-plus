@@ -37,6 +37,9 @@ export const DOCK_CONTEXT_ICON_SIZE = 24;
 /** The arrow of the dock's colour and width menus: it says they open, and leaves the room to what they show. */
 export const DOCK_CHEVRON_SIZE = 18;
 
+/** An instrument's picture in the menu of "Géométrie": read from the back of the room. */
+export const DOCK_INSTRUMENT_ICON_SIZE = 36;
+
 /**
  * Each width's line in the dock, its thickness in CSS pixels: about the pen's own, the thin one a little thicker
  * to be seen from the back of the room. A line, not a dot: it does not read as a second colour beside the colour's.

@@ -15,7 +15,7 @@ import type {
   Stroke,
   StrokeTool,
 } from '../types/ink.types';
-import type { SetSquareEdge } from '../types/set-square.types';
+import type { GuideEdge } from '../types/set-square.types';
 
 // Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, strokes erased, or ink rubbed out.
 
@@ -133,10 +133,10 @@ const extendRule = (gesture: RuleGesture, points: readonly InkPoint[]): RuleGest
 };
 
 /**
- * A pen or highlighter down beside an edge of the set square: a straight line along that edge, a normal stroke once
+ * A pen or highlighter down beside an instrument's edge: a straight line along that edge, a normal stroke once
  * done. The eraser erases as anywhere else.
  */
-export const startRuledGesture = (start: GestureStart, edge: SetSquareEdge): InkGesture => {
+export const startRuledGesture = (start: GestureStart, edge: GuideEdge): InkGesture => {
   const { tool } = start.settings;
   if (tool === 'eraser') {
     return startGesture(start);

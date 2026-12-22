@@ -299,13 +299,18 @@ fieldset {
   background: repeating-linear-gradient(to right, var(--jl-text) 0 5px, transparent 5px 8px);
 }
 
-/* The eraser's menu: its two ways, each as big as a finger, its picture and its name under it, read from the board. */
-.eraser-choices {
+/*
+ * The eraser's menu and the instruments': each choice as big as a finger, its picture and its name under it, read from
+ * the board.
+ */
+.eraser-choices,
+.instrument-choices {
   display: flex;
   gap: var(--jl-space-3);
 }
 
-.eraser {
+.eraser,
+.toggle.instrument {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -324,18 +329,26 @@ fieldset {
   cursor: pointer;
 }
 
+.toggle.instrument {
+  width: auto;
+  height: auto;
+}
+
 .eraser .eraser-mark {
   width: var(--jl-control-md);
   height: 7px;
 }
 
 .eraser[aria-pressed="true"],
-.eraser[aria-pressed="true"]:hover {
+.eraser[aria-pressed="true"]:hover,
+.toggle.instrument[aria-pressed="true"],
+.toggle.instrument[aria-pressed="true"]:hover {
   background: var(--jl-accent-soft);
   font-weight: 600;
 }
 
-.eraser:focus-visible {
+.eraser:focus-visible,
+.instrument:focus-visible {
   outline: none;
   box-shadow: var(--jl-focus-ring);
 }
@@ -349,14 +362,15 @@ fieldset {
   font-weight: 500;
 }
 
-.labelled-toggle[aria-pressed="true"],
-.labelled-toggle[aria-pressed="true"]:hover {
-  background: var(--jl-accent);
-  color: var(--jl-on-accent);
-}
-
 .labelled-toggle[aria-expanded="true"] {
   background: var(--jl-surface-3);
+}
+
+/* Pressed, it stays white on black under the mouse and while its menu is open: its name reads whatever it does. */
+.toggle.labelled-toggle[aria-pressed="true"],
+.toggle.labelled-toggle[aria-pressed="true"]:hover {
+  background: var(--jl-accent);
+  color: var(--jl-on-accent);
 }
 
 /* The backgrounds' menu is wider than jl-popover's 360 pixels: four pictures to a row. */

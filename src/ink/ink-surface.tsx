@@ -15,8 +15,15 @@ import {
 import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
 import { paintLiveStroke, paintPaper, paintScene } from './ink-render';
 import styles from './ink-surface.css?inline';
-import { moveSetSquare, placeSetSquare, setSquareEdgeNear, setSquarePartAt, startSetSquareGesture } from './set-square';
-import { paintSetSquare } from './set-square-render';
+import {
+  holdInstrument,
+  instrumentEdgeNear,
+  moveInstrument,
+  raiseInstrument,
+  readInstrument,
+  toggleInstrument,
+} from './instruments';
+import { paintInstruments } from './instruments-render';
 
 import type {
   InkBackground,
@@ -31,17 +38,17 @@ import type {
   Stroke,
   ZoomDirection,
 } from '../types/ink.types';
-import type { SetSquare, SetSquareGesture } from '../types/set-square.types';
+import type { Instrument, InstrumentHold } from '../types/instruments.types';
 import type { ViewChange } from '../types/touch-gesture.types';
+import type { InstrumentName } from './instruments.constants';
 
 /**
  * The canvas ink is drawn on, with a finger or the board's pointer. Four canvases: the page's pattern under the ink,
- * drawn again only when the view moves; the finished strokes, drawn again only when they change; the set square over
- * them, when it shows; and the stroke under way on top, drawn again at each point. A finger that lands on the set
- * square slides or turns it and draws nothing; a pen or highlighter stroke started beside one of its edges is ruled
- * along it. A zoomable surface, as the
- * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the strokes keep their own units, and
- * one drawn zoomed in is finer, as the pen's width is a width on the screen.
+ * drawn again only when the view moves; the finished strokes, drawn again only when they change; the instruments over
+ * them, those that show; and the stroke under way on top, drawn again at each point. A finger that lands on an
+ * instrument slides or turns it and draws nothing; a pen or highlighter stroke started beside one of its edges is ruled
+ * along it. A zoomable surface, as the whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the
+ * strokes keep their own units, and one drawn zoomed in is finer, as the pen's width is a width on the screen.
  */
 export class WbInkSurface extends Jadis {
   static readonly selector = 'wb-ink-surface';
@@ -66,8 +73,8 @@ export class WbInkSurface extends Jadis {
   /** What the page shows under the ink, such as the whiteboard's lines: it moves and zooms with the ink. */
   readonly paper = this.useChange<InkPaper>(BLANK_PAPER, () => this.paintPaper());
 
-  /** The set square lying over the ink, in the ink's own units, while it shows: never part of the strokes. */
-  readonly setSquare = this.useChange<SetSquare | undefined>(undefined, () => this.paintGuide());
+  /** The instruments lying over the ink, in its own units, the last one on top: never part of the strokes. */
+  readonly instruments = this.useChange<readonly Instrument[]>([], () => this.paintInstruments());
 
   /** An image under the ink, such as the frozen frame of the shared screen. */
   readonly background = this.useChange<InkBackground | undefined>(undefined, () => this.paintFinished());
@@ -79,8 +86,8 @@ export class WbInkSurface extends Jadis {
 
   private _gesture: InkGesture | undefined = undefined;
 
-  /** A finger sliding or turning the set square. */
-  private _guideGesture: SetSquareGesture | undefined = undefined;
+  /** A finger sliding or turning an instrument. */
+  private _hold: InstrumentHold | undefined = undefined;
 
   private _origin: InkPoint = [0, 0];
 
@@ -97,7 +104,7 @@ export class WbInkSurface extends Jadis {
 
   private readonly _refs = this.useRefs((ref) => ({
     finished: ref<HTMLCanvasElement>('.finished'),
-    guide: ref<HTMLCanvasElement>('.guide'),
+    instruments: ref<HTMLCanvasElement>('.instruments'),
     live: ref<HTMLCanvasElement>('.live'),
     paper: ref<HTMLCanvasElement>('.paper'),
   }));
@@ -107,7 +114,7 @@ export class WbInkSurface extends Jadis {
       <>
         <canvas class="paper" />
         <canvas class="finished" />
-        <canvas class="guide" />
+        <canvas class="instruments" />
         <canvas class="live" />
       </>
     );
@@ -186,14 +193,11 @@ export class WbInkSurface extends Jadis {
     });
   }
 
-  /** Lays the set square on the ink, at 0°, in the middle of what shows of it; or takes it off. */
-  toggleSetSquare(): void {
-    if (this.setSquare.get()) {
-      this._guideGesture = undefined;
-      this.setSquare.set(undefined);
-      return;
-    }
-    this.setSquare.set(placeSetSquare(toInk(this._viewport, [this.clientWidth / 2, this.clientHeight / 2])));
+  /** Lays an instrument on the ink, level, in the middle of what shows of it; or takes it off. */
+  toggleInstrument(name: InstrumentName): void {
+    this.letGo(name);
+    const center = toInk(this._viewport, [this.clientWidth / 2, this.clientHeight / 2]);
+    this.instruments.set((instruments) => toggleInstrument(instruments, { center, name }));
   }
 
   /** Back to the ink's own size, from its top left corner. */
@@ -228,7 +232,7 @@ export class WbInkSurface extends Jadis {
 
   /** A gesture moved the view: a zoomable surface follows it, but not while a stroke is under way. */
   private changeView(change: ViewChange): void {
-    if (!this.zoomable || this._gesture || this._guideGesture) {
+    if (!this.zoomable || this._gesture || this._hold) {
       return;
     }
     this.applyView(moveView(this._view, change));
@@ -239,7 +243,7 @@ export class WbInkSurface extends Jadis {
     this.showViewport();
     this.paintPaper();
     this.paintFinished();
-    this.paintGuide();
+    this.paintInstruments();
     this.paintLive();
     this.events.emit('view', view);
   }
@@ -254,13 +258,13 @@ export class WbInkSurface extends Jadis {
     this._base = this.fitContent(box);
     this.showViewport();
     this._pixelRatio = window.devicePixelRatio || 1;
-    [this._refs.paper, this._refs.finished, this._refs.guide, this._refs.live].forEach((canvas) => {
+    [this._refs.paper, this._refs.finished, this._refs.instruments, this._refs.live].forEach((canvas) => {
       canvas.width = Math.round(box.width * this._pixelRatio);
       canvas.height = Math.round(box.height * this._pixelRatio);
     });
     this.paintPaper();
     this.paintFinished();
-    this.paintGuide();
+    this.paintInstruments();
     this.paintLive();
   }
 
@@ -275,34 +279,34 @@ export class WbInkSurface extends Jadis {
   }
 
   /**
-   * One stroke at a time: the gestures say which pointer draws it. On the set square, the finger moves it instead;
-   * beside one of its edges, the stroke is ruled along it.
+   * One stroke at a time: the gestures say which pointer draws it. On an instrument, the finger moves it instead, and
+   * brings it on top; beside an edge, the stroke is ruled along it.
    */
   private down(event: PointerEvent): void {
-    if (this._gesture || this._guideGesture) {
+    if (this._gesture || this._hold) {
       return;
     }
     const rect = this._refs.live.getBoundingClientRect();
     this._origin = [rect.left, rect.top];
     const point = this.toInk(event);
-    const square = this.setSquare.get();
-    const touch = square ? { point, scale: this._viewport.scale, square } : undefined;
-    const part = touch ? setSquarePartAt(touch) : undefined;
-    if (square && part) {
-      this._guideGesture = startSetSquareGesture({ part, point, square });
-      this.paintGuide();
+    const instruments = this.instruments.get();
+    const touch = { point, scale: this._viewport.scale };
+    const hold = holdInstrument(instruments, touch);
+    if (hold) {
+      this._hold = hold;
+      this.instruments.set(raiseInstrument(instruments, hold.name));
       return;
     }
-    const start = { point, scale: this._viewport.scale, settings: this.settings, strokes: this.strokes() };
-    const edge = touch ? setSquareEdgeNear(touch) : undefined;
+    const start = { ...touch, settings: this.settings, strokes: this.strokes() };
+    const edge = instrumentEdgeNear(instruments, touch);
     this._gesture = edge ? startRuledGesture(start, edge) : startGesture(start);
     this.paintGesture();
   }
 
   private move(event: PointerEvent): void {
-    const guide = this._guideGesture;
-    if (guide) {
-      this.setSquare.set(moveSetSquare(guide, this.toInk(event)));
+    const hold = this._hold;
+    if (hold) {
+      this.instruments.set((instruments) => moveInstrument(instruments, { hold, point: this.toInk(event) }));
       return;
     }
     const gesture = this._gesture;
@@ -318,8 +322,8 @@ export class WbInkSurface extends Jadis {
   }
 
   private up(): void {
-    if (this._guideGesture) {
-      this.endGuideGesture();
+    if (this._hold) {
+      this.endHold();
       return;
     }
     const gesture = this._gesture;
@@ -340,12 +344,12 @@ export class WbInkSurface extends Jadis {
   }
 
   /**
-   * The system took the pointer back, or a second finger came to move the view: the stroke leaves nothing, and the set
-   * square stays where it was moved to.
+   * The system took the pointer back, or a second finger came to move the view: the stroke leaves nothing, and the
+   * instrument stays where it was moved to.
    */
   private cancel(): void {
-    if (this._guideGesture) {
-      this.endGuideGesture();
+    if (this._hold) {
+      this.endHold();
       return;
     }
     if (!this._gesture) {
@@ -360,9 +364,17 @@ export class WbInkSurface extends Jadis {
     this._gesture = undefined;
   }
 
-  private endGuideGesture(): void {
-    this._guideGesture = undefined;
-    this.paintGuide();
+  /** The instrument about to go is held no more. */
+  private letGo(name: InstrumentName): void {
+    if (this._hold?.name !== name) {
+      return;
+    }
+    this._hold = undefined;
+  }
+
+  private endHold(): void {
+    this._hold = undefined;
+    this.paintInstruments();
   }
 
   /** Every point the browser saw since the last event, where it says: a fast stroke stays smooth. */
@@ -383,21 +395,18 @@ export class WbInkSurface extends Jadis {
     this.paintLive();
   }
 
-  private paintGuide(): void {
-    const context = this._refs.guide.getContext('2d');
+  private paintInstruments(): void {
+    const context = this._refs.instruments.getContext('2d');
     if (!context) {
       return;
     }
-    const square = this.setSquare.get();
-    paintSetSquare(
-      context,
-      square && {
-        isTurning: this._guideGesture?.kind === 'turn',
-        pixelRatio: this._pixelRatio,
-        square,
-        viewport: this._viewport,
-      },
-    );
+    const instruments = this.instruments.get();
+    paintInstruments(context, {
+      instruments,
+      pixelRatio: this._pixelRatio,
+      reading: this._hold && readInstrument(instruments, this._hold),
+      viewport: this._viewport,
+    });
   }
 
   private paintPaper(): void {

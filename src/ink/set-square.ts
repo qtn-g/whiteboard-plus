@@ -2,13 +2,7 @@ import { distance } from './ink-geometry';
 import { FULL_TURN, HALF_TURN, SET_SQUARE_SIZE, SET_SQUARE_TOUCH } from './set-square.constants';
 
 import type { InkPoint } from '../types/ink.types';
-import type {
-  SetSquare,
-  SetSquareEdge,
-  SetSquareGesture,
-  SetSquarePart,
-  SetSquareTouch,
-} from '../types/set-square.types';
+import type { GuideEdge, SetSquare, SetSquareGesture, SetSquarePart, SetSquareTouch } from '../types/set-square.types';
 
 // Pure rules for the set square: where it lies, what a finger on it does, and how a stroke beside it is ruled.
 
@@ -57,10 +51,10 @@ export const setSquarePartAt = ({ point, scale, square }: SetSquareTouch): SetSq
 };
 
 /** Its three edges, the long one first, each with the way out of the triangle across it. */
-export const setSquareEdges = (square: SetSquare): readonly SetSquareEdge[] => {
+export const setSquareEdges = (square: SetSquare): readonly GuideEdge[] => {
   const [left, right, apex] = setSquareCorners(square);
   const middle: InkPoint = [(left[0] + right[0] + apex[0]) / 3, (left[1] + right[1] + apex[1]) / 3];
-  const edgeOf = (start: InkPoint, end: InkPoint): SetSquareEdge => {
+  const edgeOf = (start: InkPoint, end: InkPoint): GuideEdge => {
     const length = distance(start, end);
     const normal: InkPoint = [(end[1] - start[1]) / length, -(end[0] - start[0]) / length];
     const isOutward = (start[0] - middle[0]) * normal[0] + (start[1] - middle[1]) * normal[1] > 0;
@@ -70,7 +64,7 @@ export const setSquareEdges = (square: SetSquare): readonly SetSquareEdge[] => {
 };
 
 /** How far along an edge a point falls, 0 at its start and 1 at its end, kept on the edge. */
-export const alongEdge = (edge: SetSquareEdge, point: InkPoint): number => {
+export const alongEdge = (edge: GuideEdge, point: InkPoint): number => {
   const dx = edge.end[0] - edge.start[0];
   const dy = edge.end[1] - edge.start[1];
   const lengthSquared = dx * dx + dy * dy;
@@ -79,23 +73,30 @@ export const alongEdge = (edge: SetSquareEdge, point: InkPoint): number => {
   return Math.min(1, Math.max(0, along));
 };
 
-const pointAlong = (edge: SetSquareEdge, along: number): InkPoint => [
+const pointAlong = (edge: GuideEdge, along: number): InkPoint => [
   edge.start[0] + (edge.end[0] - edge.start[0]) * along,
   edge.start[1] + (edge.end[1] - edge.start[1]) * along,
 ];
 
-const distanceToEdge = (edge: SetSquareEdge, point: InkPoint): number =>
+const distanceToEdge = (edge: GuideEdge, point: InkPoint): number =>
   distance(point, pointAlong(edge, alongEdge(edge, point)));
 
-/** The edge a stroke started here is ruled along: the nearest, if a finger's width away at most; none otherwise. */
-export const setSquareEdgeNear = ({ point, scale, square }: SetSquareTouch): SetSquareEdge | undefined => {
+/** The nearest of some edges to a stroke's start, if a finger's width away at most: the one it is ruled along. */
+export const nearestEdge = (
+  edges: readonly GuideEdge[],
+  { point, scale }: { readonly point: InkPoint; readonly scale: number },
+): GuideEdge | undefined => {
   const reach = SET_SQUARE_TOUCH.edgeReach / scale;
-  const near = setSquareEdges(square)
+  const near = edges
     .map((edge) => ({ edge, gap: distanceToEdge(edge, point) }))
     .filter(({ gap }) => gap <= reach)
     .sort((first, second) => first.gap - second.gap);
   return near[0]?.edge;
 };
+
+/** The edge of the set square a stroke started here is ruled along: the nearest within reach; none otherwise. */
+export const setSquareEdgeNear = ({ square, ...touch }: SetSquareTouch): GuideEdge | undefined =>
+  nearestEdge(setSquareEdges(square), touch);
 
 /**
  * The points of a stroke ruled along an edge, from where it started to where the finger is now, both brought onto the
@@ -103,7 +104,7 @@ export const setSquareEdgeNear = ({ point, scale, square }: SetSquareTouch): Set
  * stroke's width, so the ink lies against the set square rather than under it.
  */
 export const ruledPoints = (
-  edge: SetSquareEdge,
+  edge: GuideEdge,
   {
     from,
     size,

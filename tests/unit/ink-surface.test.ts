@@ -4,6 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { WbInkSurface } from '../../src/ink/ink-surface';
 import { pointer } from './support/pointer';
 
+import type { InstrumentName } from '../../src/ink/instruments.constants';
 import type { InkHistory } from '../../src/types/ink.types';
 
 const renderSurface = async (): Promise<{
@@ -21,6 +22,12 @@ const renderSurface = async (): Promise<{
   }
   return { canvas, changes, surface };
 };
+
+/** Where an instrument lies on the surface: nowhere when it is off it. */
+const placeOf = (surface: WbInkSurface, name: InstrumentName): object | undefined =>
+  surface.instruments.get().find((instrument) => instrument.name === name)?.place;
+
+const namesOn = (surface: WbInkSurface): string[] => surface.instruments.get().map(({ name }) => name);
 
 describe('wb-ink-surface', () => {
   beforeAll(() => {
@@ -336,18 +343,18 @@ describe('wb-ink-surface', () => {
     const withSetSquare = async () => {
       const rendered = await renderSurface();
       rendered.surface.zoomable = true;
-      rendered.surface.setSquare.set({ angle: 0, origin: [300, 300] });
+      rendered.surface.instruments.set([{ name: 'setSquare', place: { angle: 0, origin: [300, 300] } }]);
       return rendered;
     };
 
     it('lays it in the middle of the view, level, and takes it off', async () => {
       const { surface } = await renderSurface();
 
-      surface.toggleSetSquare();
-      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [0, 140] });
-      surface.toggleSetSquare();
+      surface.toggleInstrument('setSquare');
+      expect(placeOf(surface, 'setSquare')).toEqual({ angle: 0, origin: [0, 140] });
+      surface.toggleInstrument('setSquare');
 
-      expect(surface.setSquare.get()).toBeUndefined();
+      expect(surface.instruments.get()).toEqual([]);
     });
 
     it('rules a pen stroke started beside its long edge straight along it, as a normal stroke', async () => {
@@ -381,7 +388,7 @@ describe('wb-ink-surface', () => {
 
       expect(surface.strokes()).toEqual([]);
       expect(changes).toEqual([]);
-      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [340, 320] });
+      expect(placeOf(surface, 'setSquare')).toEqual({ angle: 0, origin: [340, 320] });
     });
 
     it('turns as its handle is dragged round, landing on 45°', async () => {
@@ -393,7 +400,7 @@ describe('wb-ink-surface', () => {
       finger.move([300 + 280 * Math.cos(radians), 300 + 280 * Math.sin(radians)]);
       finger.up([300, 300]);
 
-      expect(surface.setSquare.get()).toEqual({ angle: 45, origin: [300, 300] });
+      expect(placeOf(surface, 'setSquare')).toEqual({ angle: 45, origin: [300, 300] });
       expect(surface.strokes()).toEqual([]);
     });
 
@@ -421,7 +428,201 @@ describe('wb-ink-surface', () => {
       first.up([300, 200]);
 
       expect(surface.zoom()).toBe(2);
-      expect(surface.setSquare.get()).toEqual({ angle: 0, origin: [300, 300] });
+      expect(placeOf(surface, 'setSquare')).toEqual({ angle: 0, origin: [300, 300] });
+    });
+  });
+
+  describe('with the ruler on it', () => {
+    /** Level, its 0 at 100, 300: its body from 80 to 960 across and from 300 to 400 down. */
+    const withRuler = async () => {
+      const rendered = await renderSurface();
+      rendered.surface.zoomable = true;
+      rendered.surface.instruments.set([{ name: 'ruler', place: { angle: 0, origin: [100, 300] } }]);
+      return rendered;
+    };
+
+    it('lays it level, its middle in the middle of the view, and takes it off', async () => {
+      const { surface } = await renderSurface();
+      Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 1000 });
+      Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 800 });
+
+      surface.toggleInstrument('ruler');
+      expect(placeOf(surface, 'ruler')).toEqual({ angle: 0, origin: [80, 350] });
+      surface.toggleInstrument('ruler');
+
+      expect(surface.instruments.get()).toEqual([]);
+    });
+
+    it('slides with one finger on its body, and draws nothing, the pen or the eraser chosen', async () => {
+      const { canvas, changes, surface } = await withRuler();
+      const finger = pointer(canvas);
+
+      finger.down([500, 350]);
+      finger.move([540, 370]);
+      finger.up([540, 370]);
+      surface.settings = { ...surface.settings, tool: 'eraser' };
+      finger.down([540, 370]);
+      finger.move([550, 370]);
+      finger.up([550, 370]);
+
+      expect(placeOf(surface, 'ruler')).toEqual({ angle: 0, origin: [150, 320] });
+      expect(changes).toEqual([]);
+    });
+
+    it('turns about its 0 as its handle is dragged round, landing on 90°', async () => {
+      const { canvas, surface } = await withRuler();
+      const finger = pointer(canvas);
+
+      // The handle's middle, 860 along from the 0 and 50 down; then as far, upright, a little past the vertical.
+      finger.down([960, 350]);
+      finger.move([100 - 60, 300 + 860]);
+      finger.up([100 - 60, 300 + 860]);
+
+      expect(placeOf(surface, 'ruler')).toEqual({ angle: 90, origin: [100, 300] });
+      expect(surface.strokes()).toEqual([]);
+    });
+
+    it('rules a stroke started beside either long edge along it, against it, within its ends, as one step', async () => {
+      const { canvas, changes, surface } = await withRuler();
+      surface.settings = { ...surface.settings, width: 'thin' };
+      const finger = pointer(canvas);
+
+      finger.down([200, 280]);
+      finger.move([600, 200], [2000, 290]);
+      finger.up([2000, 290]);
+      surface.settings = { ...surface.settings, tool: 'highlighter' };
+      finger.down([200, 420]);
+      finger.move([300, 450]);
+      finger.up([300, 450]);
+
+      const [above, below] = surface.strokes();
+      expect(changes).toHaveLength(2);
+      expect(above?.points.every(([, y]) => y === 300 - 1.5)).toBe(true);
+      expect([above?.points[0]?.[0], above?.points.at(-1)?.[0]]).toEqual([200, 960]);
+      // The highlighter, thin, is 12 wide: half of it off the edge.
+      expect(below?.points.every(([, y]) => y === 400 + 6)).toBe(true);
+    });
+
+    it('leaves free a stroke started farther away, or beside a short end', async () => {
+      const { canvas, surface } = await withRuler();
+      const finger = pointer(canvas);
+
+      finger.down([500, 270]);
+      finger.move([510, 200]);
+      finger.up([510, 200]);
+      finger.down([70, 350]);
+      finger.move([20, 330]);
+      finger.up([20, 330]);
+
+      expect(surface.strokes().map((stroke) => stroke.points)).toEqual([
+        [
+          [500, 270],
+          [510, 200],
+        ],
+        [
+          [70, 350],
+          [20, 330],
+        ],
+      ]);
+    });
+
+    it('lets the eraser erase beside it, never ruled', async () => {
+      const { canvas, surface } = await withRuler();
+      const finger = pointer(canvas);
+      finger.down([200, 290]);
+      finger.up([200, 290]);
+      surface.settings = { ...surface.settings, eraser: 'stroke', tool: 'eraser' };
+
+      finger.down([200, 285]);
+      finger.up([200, 285]);
+
+      expect(surface.strokes()).toEqual([]);
+    });
+
+    it('moves the view with two fingers on it, as anywhere else', async () => {
+      const { canvas, surface } = await withRuler();
+      const first = pointer(canvas);
+      const second = pointer(canvas, { id: 2, primary: false });
+
+      first.down([300, 350]);
+      second.down([400, 350]);
+      second.move([500, 350]);
+      second.up([500, 350]);
+      first.up([300, 350]);
+
+      expect(surface.zoom()).toBe(2);
+      expect(placeOf(surface, 'ruler')).toEqual({ angle: 0, origin: [100, 300] });
+    });
+  });
+
+  describe('with several instruments on it', () => {
+    it('lays one beside the others, and takes it off alone', async () => {
+      const { surface } = await renderSurface();
+
+      surface.toggleInstrument('setSquare');
+      surface.toggleInstrument('ruler');
+      expect(namesOn(surface)).toEqual(['setSquare', 'ruler']);
+      surface.toggleInstrument('setSquare');
+
+      expect(namesOn(surface)).toEqual(['ruler']);
+    });
+
+    it('takes the one on top where two overlap: the last laid, or the last taken', async () => {
+      const { canvas, surface } = await renderSurface();
+      const finger = pointer(canvas);
+      const drag = (from: readonly [number, number]): void => {
+        finger.down(from);
+        finger.move([from[0] + 10, from[1]]);
+        finger.up([from[0] + 10, from[1]]);
+      };
+      // The set square from 20 to 580 across, up from 300; the ruler over it, from 250 down.
+      surface.instruments.set([
+        { name: 'setSquare', place: { angle: 0, origin: [300, 300] } },
+        { name: 'ruler', place: { angle: 0, origin: [100, 250] } },
+      ]);
+
+      drag([300, 280]);
+      expect(placeOf(surface, 'ruler')).toEqual({ angle: 0, origin: [110, 250] });
+      // The set square taken where it lies alone comes on top.
+      drag([300, 150]);
+      expect(namesOn(surface)).toEqual(['ruler', 'setSquare']);
+      drag([300, 280]);
+
+      expect(placeOf(surface, 'setSquare')).toEqual({ angle: 0, origin: [320, 300] });
+      expect(placeOf(surface, 'ruler')).toEqual({ angle: 0, origin: [110, 250] });
+    });
+
+    it('rules along the nearest edge between two', async () => {
+      const { canvas, surface } = await renderSurface();
+      const finger = pointer(canvas);
+      // The set square's long edge at y 300, the ruler's graduated one at y 330.
+      surface.instruments.set([
+        { name: 'ruler', place: { angle: 0, origin: [100, 330] } },
+        { name: 'setSquare', place: { angle: 0, origin: [300, 300] } },
+      ]);
+
+      [310, 320].forEach((y) => {
+        finger.down([200, y]);
+        finger.move([300, y]);
+        finger.up([300, y]);
+      });
+
+      expect(surface.strokes().map((stroke) => stroke.points[0]?.[1])).toEqual([303, 327]);
+    });
+
+    it('leaves the instruments where they are through undo, redo and clearing', async () => {
+      const { canvas, surface } = await renderSurface();
+      surface.toggleInstrument('ruler');
+      surface.toggleInstrument('setSquare');
+      const instruments = surface.instruments.get();
+      pointer(canvas).down([10, 900]);
+      pointer(canvas).up([10, 900]);
+
+      surface.undo();
+      surface.redo();
+      surface.clear();
+
+      expect(surface.instruments.get()).toBe(instruments);
     });
   });
 });

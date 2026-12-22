@@ -382,7 +382,7 @@ describe('wb-shell', () => {
       canUndo: false,
       frame: 'none',
       isEmpty: true,
-      page: { background: 'dots', hasSetSquare: false },
+      page: { background: 'dots', instruments: [] },
       save: 'empty',
       zoom: 1,
     });

@@ -1,5 +1,5 @@
 import type { Question } from './notifier.types';
-import type { SetSquareEdge } from './set-square.types';
+import type { GuideEdge } from './set-square.types';
 
 export type InkTool = 'pen' | 'highlighter' | 'eraser';
 
@@ -100,7 +100,7 @@ export interface InkBounds {
 }
 
 /**
- * A stroke being drawn, a stroke ruled along an edge of the set square (from where it started along that edge, its
+ * A stroke being drawn, a stroke ruled along an instrument's edge (from where it started along that edge, its
  * points `spacing` apart), the strokes an eraser has touched so far, whole ("Trait entier"), or the pieces an eraser
  * has left so far of each stroke it crossed ("Par endroits"), each piece at least `minLength` long, none for a stroke
  * rubbed out: they take its place in the ink as it is then, so a change made to the ink during the rub is kept. Both
@@ -112,7 +112,7 @@ export type InkGesture =
   | {
       readonly kind: 'rule';
       readonly stroke: Stroke;
-      readonly edge: SetSquareEdge;
+      readonly edge: GuideEdge;
       readonly from: number;
       readonly spacing: number;
     }

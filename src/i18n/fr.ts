@@ -254,6 +254,11 @@ export default defineTranslations({
     home: 'Accueil',
     // The ink zone's chip, once split: where the tools draw, which may not be the pane last tapped.
     inkIn: 'Les outils dessinent dans : {name}, {side}',
+    // The whiteboard's instruments, in the menu of "Géométrie".
+    instruments: {
+      ruler: 'Règle',
+      setSquare: 'Équerre',
+    },
     label: 'Actions',
     share: 'Partager l’écran',
     side: {

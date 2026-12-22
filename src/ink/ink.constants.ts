@@ -90,11 +90,14 @@ export const INK_ICON = {
   clear: 'trash-2',
   eraser: 'eraser',
   freeze: 'snowflake',
+  // The instruments' menu; each instrument has its own picture in it.
+  geometry: 'pencil-ruler',
   highlighter: 'highlighter',
   // The colour's and the width's menus open upwards, over the dock.
   openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
+  ruler: 'ruler',
   save: 'download',
   setSquare: 'triangle-right',
   undo: 'undo-2',
