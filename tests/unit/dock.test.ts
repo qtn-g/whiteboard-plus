@@ -148,7 +148,7 @@ describe('wb-dock', () => {
     expect(layout.current().panes.map((pane) => pane.id)).toEqual(ids.toReversed());
   });
 
-  it("has no button for the apps: each pane's chip opens them", async () => {
+  it('has no button that lists the apps: "Accueil" leads to them', async () => {
     layout.openApp(WHITEBOARD);
     const dock = await renderDock();
 

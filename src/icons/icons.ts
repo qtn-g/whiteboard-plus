@@ -4,7 +4,6 @@ import {
   ArrowLeftRight,
   Blinds,
   Camera,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ChevronsDown,
@@ -24,7 +23,6 @@ import {
   Highlighter,
   House,
   Image,
-  Languages,
   LassoSelect,
   LayoutGrid,
   Maximize2,
@@ -43,6 +41,7 @@ import {
   Rows3,
   Ruler,
   ScreenShare,
+  Settings,
   Snowflake,
   Square,
   SwitchCamera,
@@ -56,7 +55,7 @@ import {
 } from 'lucide';
 
 import { CAMERA_ICON, CAMERA_SWITCH_ICON } from '../apps/camera/camera.constants';
-import { LAUNCHER_BACKUP_ICON, LAUNCHER_ICON, LAUNCHER_LANGUAGE_ICON } from '../apps/launcher/launcher.constants';
+import { LAUNCHER_BACKUP_ICON, LAUNCHER_ICON, SETTINGS_ICON } from '../apps/launcher/launcher.constants';
 import { PDF_CONTROL_ICON, PDF_ICON } from '../apps/pdf/pdf.constants';
 import { SCREEN_BAR_ICON, SCREEN_ICON } from '../apps/screen/screen.constants';
 import { TIMER_CONTROL_ICON, TIMER_ICON } from '../apps/timer/timer.constants';
@@ -70,9 +69,9 @@ import { DOCK_SIDE_ICON, SHELL_ICON } from '../shell/shell.constants';
 const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
   {
     [LAUNCHER_ICON]: LayoutGrid,
-    [LAUNCHER_LANGUAGE_ICON]: Languages,
     [PDF_ICON]: FileText,
     [SCREEN_ICON]: ScreenShare,
+    [SETTINGS_ICON]: Settings,
     [CAMERA_ICON]: Camera,
     [TIMER_ICON]: Timer,
     [WHITEBOARD_ICON]: Pen,
@@ -82,7 +81,6 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [LAUNCHER_BACKUP_ICON.save]: HardDriveDownload,
   },
   {
-    [SHELL_ICON.changeApp]: ChevronDown,
     [SHELL_ICON.close]: X,
     [SHELL_ICON.home]: House,
     [SHELL_ICON.share]: ScreenShare,

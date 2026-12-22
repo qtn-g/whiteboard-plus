@@ -323,14 +323,14 @@ export default defineTranslations({
     text: 'Ce qui est dessiné dans ce panneau sera perdu. Cela ne peut pas être annulé.',
   },
   language: {
-    current: 'Langue : {name}',
     label: 'Langue',
   },
   pane: {
-    changeAppHint: 'Ouvrir une autre application dans ce panneau',
     close: 'Fermer ce panneau',
     cover: 'Rideau',
     coverHint: 'Glissez vers le bas pour découvrir',
+    home: 'Accueil',
+    homeHint: 'Revenir aux applications',
   },
   // The words that change with the system, filled into the texts above by `platformWords()`.
   platform: {
@@ -362,6 +362,10 @@ export default defineTranslations({
     update: 'Mettre à jour',
     updateHeading: 'Nouvelle version disponible',
     updateText: 'Mettez à jour quand la leçon le permet : la page se recharge.',
+  },
+  // The cog's menu, on the apps: the backup and the language.
+  settings: {
+    label: 'Réglages',
   },
   shareDialog: {
     blocked: {

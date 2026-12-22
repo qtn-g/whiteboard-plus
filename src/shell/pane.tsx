@@ -1,9 +1,11 @@
 import { Jadis } from '@jadis/core';
 import { JlButton, JlIcon } from '@syware/jlib';
 
+import { WbSettingsMenu } from '../apps/launcher/settings-menu';
 import { findAppOrLauncher } from '../apps/registry';
 import { i18n } from '../i18n/i18n';
 import { asksInkLoss, holdsInk, isInkTarget } from '../ink/ink-frame';
+import { BACKUP_NOTHING_SHOWN } from '../services/backup/backup.constants';
 import { boards } from '../services/boards/boards.service';
 import { covers } from '../services/cover/cover.service';
 import { inkGuard } from '../services/ink-guard/ink-guard.service';
@@ -17,9 +19,10 @@ import { nameButton, nameIconButton } from './button-name';
 import styles from './pane.css?inline';
 import { WbPaneCover } from './pane-cover';
 import { isCoverHost } from './pane-cover.rules';
-import { PANE_CHEVRON_SIZE, PANE_ICON_SIZE, SHELL_COVER_PROPERTY, SHELL_ICON } from './shell.constants';
+import { PANE_ICON_SIZE, SHELL_COVER_PROPERTY, SHELL_ICON } from './shell.constants';
 
 import type { PaneHeading } from '../types/app.types';
+import type { ShownWork } from '../types/backup.types';
 import type { LayoutChange } from '../types/ink-guard.types';
 import type { InkTarget } from '../types/ink-target.types';
 import type { Pane } from '../types/layout.types';
@@ -30,9 +33,9 @@ import type { InkAttachment } from '../types/pane.types';
 const NO_HEADING: PaneHeading = { action: undefined, drawsOwnBar: false, status: '', subject: '' };
 
 /**
- * One pane: the app it shows, and over its top a header: a chip with the app's name and what it shows, which opens the
- * apps; the app's own action; and once split, "close". An app that draws its own bar, as the shared screen's window
- * does, has no header. The pane focused last that has ink gives it to the dock. The dock's "Rideau" lays a cover over
+ * One pane: the app it shows, and over its top a header: "Accueil", the way back to the apps, beside the app's name and
+ * what it shows; the app's own action; and once split, "close". On the apps, which name themselves, the header holds
+ * the settings' cog. An app that draws its own bar, as the shared screen's window does, has no header. The pane focused last that has ink gives it to the dock. The dock's "Rideau" lays a cover over
  * its content, under its header, until it is tapped again or the pane shows another app.
  */
 export class WbPane extends Jadis {
@@ -66,12 +69,12 @@ export class WbPane extends Jadis {
     appAction: ref<JlButton>('.app-action'),
     appActionIcon: ref<JlIcon>('.app-action jl-icon'),
     appTitle: ref('.app-title'),
-    chevron: ref<JlIcon>('.chevron'),
     close: ref<JlButton>('.close'),
     cover: ref(WbPaneCover),
     header: ref<HTMLDivElement>('.header'),
-    icon: ref<JlIcon>('.tile jl-icon'),
-    identity: ref<JlButton>('.identity'),
+    home: ref<JlButton>('.home'),
+    identity: ref<HTMLDivElement>('.identity'),
+    settings: ref(WbSettingsMenu),
     status: ref('.status'),
     subject: ref('.subject'),
   }));
@@ -87,22 +90,23 @@ export class WbPane extends Jadis {
         <div class="app" />
         <WbPaneCover hidden={true} />
         <div class="header">
-          <JlButton class="identity" onPress={() => void this.changeApp()}>
-            <span class="tile">
-              <JlIcon size={PANE_ICON_SIZE} />
-            </span>
+          <div class="identity">
+            <JlButton class="home" onPress={() => void this.goHome()}>
+              <JlIcon name={SHELL_ICON.home} size={PANE_ICON_SIZE} />
+              <span class="name wide" />
+            </JlButton>
             <span class="titles">
               <span class="app-title" />
               <span class="subject" />
             </span>
-            <JlIcon class="chevron" name={SHELL_ICON.changeApp} size={PANE_CHEVRON_SIZE} />
-          </JlButton>
+          </div>
           <div class="actions">
             <span class="status" />
             <JlButton class="app-action" onPress={() => this._heading.get().action?.run()}>
               <JlIcon size={PANE_ICON_SIZE} />
               <span class="name wide" />
             </JlButton>
+            {this.createSettingsMenu()}
             <JlButton class="close" onPress={() => void this.close()}>
               <JlIcon name={SHELL_ICON.close} size={PANE_ICON_SIZE} />
               <span class="name sr-only" />
@@ -115,6 +119,20 @@ export class WbPane extends Jadis {
 
   templateCss(): string {
     return styles;
+  }
+
+  private createSettingsMenu(): WbSettingsMenu {
+    const menu: WbSettingsMenu = <WbSettingsMenu hidden={true} />;
+    menu.shownElsewhere = () => this.shownElsewhere();
+    return menu;
+  }
+
+  /** What the other pane shows now: a restore leaves it alone, as that pane would write its own ink back over it. */
+  private shownElsewhere(): ShownWork {
+    const pane = this.pane.get();
+    return pane
+      ? { boards: boards.takenFrom(pane.id), worksheets: worksheets.takenFrom(pane.id) }
+      : BACKUP_NOTHING_SHOWN;
   }
 
   onConnect(): void {
@@ -169,12 +187,10 @@ export class WbPane extends Jadis {
       return;
     }
     this.mountApp(pane);
-    const app = findAppOrLauncher(pane.appId);
-    this._refs.icon.name.set(app.icon);
-    // The launcher is the apps already: its chip only names it.
+    // The launcher is the apps already, under their own heading: it has no way back to them, but the settings.
     const isLauncher = pane.appId === LAUNCHER_APP_ID;
-    this._refs.identity.disabled.set(isLauncher);
-    this._refs.chevron.hidden = isLauncher;
+    this._refs.identity.hidden = isLauncher;
+    this._refs.settings.hidden = !isLauncher;
     this.writeTexts();
   }
 
@@ -224,6 +240,7 @@ export class WbPane extends Jadis {
   private drawSplit(split: boolean): void {
     this.toggleClass('split', split);
     this._refs.close.hidden = !split;
+    this._refs.settings.classList.toggle('compact', split);
     // Split, the header is smaller: the cover starts under it.
     this._refs.cover.top.set(this.coverTop());
   }
@@ -301,7 +318,8 @@ export class WbPane extends Jadis {
   private writeTexts(): void {
     const pane = this.pane.get();
     this._refs.appTitle.textContent = pane ? i18n.t(findAppOrLauncher(pane.appId).titleKey) : '';
-    this._refs.identity.hint.set(i18n.t('pane.changeAppHint'));
+    nameButton(this._refs.home, i18n.t('pane.home'));
+    this._refs.home.hint.set(i18n.t('pane.homeHint'));
     nameIconButton(this._refs.close, i18n.t('pane.close'));
   }
 
@@ -314,7 +332,7 @@ export class WbPane extends Jadis {
   }
 
   /** The launcher in place of the app: its ink goes with it, so a pane with ink asks first. */
-  private async changeApp(): Promise<void> {
+  private async goHome(): Promise<void> {
     const pane = this.pane.get();
     if (!pane) {
       return;

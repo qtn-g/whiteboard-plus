@@ -43,7 +43,7 @@ const keepsNothing = ({ boards, worksheets }: WorkCounts): boolean => boards ===
 export const hasWork = (counts: Result<WorkCounts, StorageError> | undefined): boolean =>
   counts?.ok === true && !keepsNothing(counts.value);
 
-/** The band's line: what this computer keeps, or that it keeps nothing at all. Nothing while it is read. */
+/** The backup's line in the menu: what this computer keeps, or that it keeps nothing at all. Nothing while it is read. */
 export const keptLine = (counts: Result<WorkCounts, StorageError> | undefined): string => {
   if (!counts) {
     return '';

@@ -39,16 +39,30 @@ const recordRequests = (page: Page): string[] => {
   return requests;
 };
 
-const band = (page: Page): Locator => page.locator('wb-backup-band');
+const backup = (page: Page): Locator => page.locator('wb-backup-section');
+
+/** The cog at the top right of the apps: its menu holds the backup. */
+const openSettings = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Réglages' }).click();
+  await expect(backup(page)).toBeVisible();
+};
 
 const openApp = async (page: Page, name: string): Promise<void> => {
   await page.locator('jl-card').filter({ hasText: name }).click();
 };
 
-/** Back to the apps, from the pane's chip. */
-const goHome = async (page: Page, appName: RegExp): Promise<void> => {
-  await page.locator('wb-pane').getByRole('button', { name: appName }).click();
-  await expect(band(page)).toBeVisible();
+/** What the menu says this computer keeps, read from it closed again. */
+const expectKept = async (page: Page, text: RegExp): Promise<void> => {
+  await openSettings(page);
+  await expect(backup(page).locator('.kept')).toHaveText(text);
+  await page.keyboard.press('Escape');
+  await expect(backup(page)).toBeHidden();
+};
+
+/** Back to the apps, from the top of the pane. */
+const goHome = async (page: Page): Promise<void> => {
+  await page.locator('wb-pane').getByRole('button', { name: 'Accueil' }).click();
+  await expect(page.getByRole('button', { name: 'Réglages' })).toBeVisible();
 };
 
 const expectPage = async (page: Page, shown: number): Promise<void> => {
@@ -114,7 +128,7 @@ const prepareBoards = async (page: Page): Promise<void> => {
   await dock.getByRole('button', { name: 'Fond' }).click();
   await page.locator('wb-dock .background-choices').getByRole('button', { name: 'Carreaux 1 cm' }).click();
   await expect.poll(() => lastChangedBackground(page)).toBe('squares');
-  await goHome(page, /Tableau blanc/u);
+  await goHome(page);
 };
 
 /** Two boards, the one changed last on 1 cm squares, and the worksheet with a stroke on its page 2. */
@@ -133,13 +147,14 @@ const prepareWork = async (page: Page): Promise<void> => {
     [800, 340],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  await goHome(page, /Fiches PDF/u);
+  await goHome(page);
 };
 
 /** Backs up from the apps: the file downloads within the tap, and the notice says where it is. Gives its path. */
 const backUp = async (page: Page, path: string): Promise<void> => {
-  await expect(band(page).locator('.kept')).toHaveText(KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT);
-  await band(page).getByRole('button', { name: 'Sauvegarder' }).click();
+  await openSettings(page);
+  await expect(backup(page).locator('.kept')).toHaveText(KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT);
+  await backup(page).getByRole('button', { name: 'Sauvegarder' }).click();
   const saveFile = page.getByRole('button', { name: 'Enregistrer le fichier' });
   await expect(saveFile).toBeVisible();
   const download = page.waitForEvent('download');
@@ -152,8 +167,9 @@ const backUp = async (page: Page, path: string): Promise<void> => {
 
 /** Picks a file in "Restaurer", as the Finder gives it. */
 const pickBackup = async (page: Page, path: string): Promise<void> => {
+  await openSettings(page);
   const chooser = page.waitForEvent('filechooser');
-  await band(page).getByRole('button', { name: 'Restaurer' }).click();
+  await backup(page).getByRole('button', { name: 'Restaurer' }).click();
   await (await chooser).setFiles(path);
 };
 
@@ -187,13 +203,13 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
   const fresh = await browser.newContext();
   const other = await fresh.newPage();
   await other.goto('/');
-  await expect(band(other).locator('.kept')).toHaveText(KEEPS_NOTHING_TEXT);
+  await expectKept(other, KEEPS_NOTHING_TEXT);
   const requestsWhileRestoring = recordRequests(other);
 
   await restore(other, path);
 
   await expect(other.getByText('Ajoutés : 3. Mis à jour : 0. Déjà à jour : 0.')).toBeVisible();
-  await expect(band(other).locator('.kept')).toHaveText(KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT);
+  await expectKept(other, KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT);
   expect(requestsWhileRestoring).toEqual([]);
 
   // The board changed last, though made first and with the less ink, with its ink and its background.
@@ -206,7 +222,7 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
     other.locator('wb-dock .background-choices').getByRole('button', { name: 'Carreaux 1 cm' }),
   ).toHaveAttribute('aria-pressed', 'true');
   await other.keyboard.press('Escape');
-  await goHome(other, /Tableau blanc/u);
+  await goHome(other);
 
   // The worksheet in the list with its picture, opening on its page shown last, with its ink.
   await openApp(other, 'Fiches PDF');
@@ -220,7 +236,7 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
   await other.getByRole('button', { name: 'Page précédente' }).click();
   await expectPage(other, 1);
   await expect.poll(() => strokeCounts(other)).toEqual([0]);
-  await goHome(other, /Fiches PDF/u);
+  await goHome(other);
 
   // The same file again doubles nothing.
   expect(await keptBoardCount(other)).toBe(2);
@@ -234,7 +250,7 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
 
 test('refuses a PDF picked in "Restaurer", and adds nothing', async ({ page }) => {
   await page.goto('/');
-  await expect(band(page).locator('.kept')).toHaveText(KEEPS_NOTHING_TEXT);
+  await expectKept(page, KEEPS_NOTHING_TEXT);
 
   await pickBackup(page, WORKSHEET);
 
@@ -243,7 +259,7 @@ test('refuses a PDF picked in "Restaurer", and adds nothing', async ({ page }) =
     page.getByText('Ce fichier n’est pas une sauvegarde de Whiteboard+. Choisissez un fichier .wbplus.'),
   ).toBeVisible();
   await expect(page.getByText('Restaurer cette sauvegarde ?')).toBeHidden();
-  await expect(band(page).locator('.kept')).toHaveText(KEEPS_NOTHING_TEXT);
+  await expect(backup(page).locator('.kept')).toHaveText(KEEPS_NOTHING_TEXT);
   expect(await keptBoardCount(page)).toBe(0);
 });
 

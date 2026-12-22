@@ -16,7 +16,7 @@ import { WbShell } from '../../src/shell/shell';
 import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from './support/fake-capture';
 import { pointer } from './support/pointer';
 
-import type { JlButton, JlSplitView } from '@syware/jlib';
+import type { JlButton, JlIcon, JlSplitView } from '@syware/jlib';
 import type { WbInkLayer } from '../../src/ink/ink-layer';
 import type { WbDock } from '../../src/shell/dock';
 import type { WbPane } from '../../src/shell/pane';
@@ -119,7 +119,7 @@ describe('wb-shell', () => {
     expect(panesOf(shell).some((pane) => pane.pane.get()?.id === closed?.id)).toBe(false);
   });
 
-  it("opens the apps from an app's chip, in its own pane; the launcher's chip only names it", async () => {
+  it('goes back to the apps from "Accueil", in its own pane; the apps have the settings in its place', async () => {
     layout.split();
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
@@ -127,33 +127,31 @@ describe('wb-shell', () => {
     layout.openApp(whiteboardApp.id, left?.id);
     layout.openApp(whiteboardApp.id, right?.id);
     const pane = paneById(shell, left?.id);
-    const chip = barButtonOf(pane, '.identity');
-    const chevron = (): boolean => pane?.shadowRoot?.querySelector<HTMLElement>('.chevron')?.hidden === true;
-    expect([chip?.disabled.get(), chevron(), chip?.hint.get()]).toEqual([
-      false,
-      false,
-      'Ouvrir une autre application dans ce panneau',
-    ]);
+    const home = barButtonOf(pane, '.home');
+    const isHidden = (selector: string): boolean =>
+      pane?.shadowRoot?.querySelector<HTMLElement>(selector)?.hidden === true;
+    expect([home?.textContent, home?.hint.get()]).toEqual(['Accueil', 'Revenir aux applications']);
+    expect(home?.querySelector<JlIcon>('jl-icon')?.name.get()).toBe('house');
+    expect([isHidden('.identity'), isHidden('wb-settings-menu')]).toEqual([false, true]);
 
-    chip?.events.emit('press');
+    home?.events.emit('press');
     await flush();
 
     expect(layout.current().panes.map((each) => each.appId)).toEqual([launcherApp.id, whiteboardApp.id]);
-    expect([chip?.disabled.get(), chevron()]).toEqual([true, true]);
+    expect([isHidden('.identity'), isHidden('wb-settings-menu')]).toEqual([true, false]);
   });
 
-  it('opens the apps from the chip with one pane too, and the dock has no button for them', async () => {
+  it('goes back to the apps with one pane too', async () => {
     layout.unsplit(layout.current().focusedPaneId);
     layout.openApp(whiteboardApp.id);
     const shell = document.body.appendChild(new WbShell());
     await Jadis.settled();
     const [pane] = panesOf(shell);
 
-    barButtonOf(pane, '.identity')?.events.emit('press');
+    barButtonOf(pane, '.home')?.events.emit('press');
     await flush();
 
     expect(layout.current().panes.map((each) => each.appId)).toEqual([launcherApp.id]);
-    expect(dockButtonOf(shell, '.apps')).toBeFalsy();
   });
 
   it('closes a pane from its bar, keeping the other one, and offers no close with one pane', async () => {
@@ -443,10 +441,10 @@ describe('wb-shell', () => {
     await Jadis.settled();
     const [pane] = panesOf(shell);
     const openLauncher = async (): Promise<void> => {
-      barButtonOf(pane, '.identity')?.events.emit('press');
+      barButtonOf(pane, '.home')?.events.emit('press');
       await flush();
     };
-    // The shared screen alone on the board draws its own bar, with no chip: "Arrêter" closes it.
+    // The shared screen alone on the board draws its own bar, with no header: "Arrêter" closes it.
     const stopShare = async (): Promise<void> => {
       screenButtonOf(pane, '.stop')?.events.emit('press');
       await flush();
@@ -540,10 +538,10 @@ describe('wb-shell', () => {
       expect(screenShare.current()).toBeUndefined();
     });
 
-    it("with the screen pane's chip", async () => {
+    it("with the screen pane's way home", async () => {
       const { screen, shell } = await shareBesideBoard();
 
-      barButtonOf(paneById(shell, screen?.id), '.identity')?.events.emit('press');
+      barButtonOf(paneById(shell, screen?.id), '.home')?.events.emit('press');
       await flush();
 
       expect(layout.current().panes[1]?.appId).toBe(launcherApp.id);

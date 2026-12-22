@@ -1,0 +1,31 @@
+/* In the settings' menu, at the board's distance: a title, what this computer keeps, and a button under the other. */
+:host {
+  display: block;
+}
+
+.section {
+  display: grid;
+  gap: var(--jl-space-3);
+}
+
+.heading {
+  margin: 0;
+  color: var(--jl-text);
+  font-size: var(--jl-font-lg);
+  font-weight: 600;
+}
+
+.kept {
+  margin: 0;
+  color: var(--jl-muted);
+  font-size: var(--jl-font-sm);
+}
+
+.save::part(base),
+.restore::part(base) {
+  justify-content: flex-start;
+}
+
+[hidden] {
+  display: none;
+}

@@ -20,9 +20,11 @@ macOS reports the board's touch as one mouse pointer.
 
 - [ ] Every button works with one tap of a finger: no double tap, no long press, no hover needed.
 - [ ] The dock sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
-      chip (its app's name, with an arrow) and its close button sit at the top of the pane.
-- [ ] Tap the chip "Tableau blanc ⌄": the apps show in that pane, alone or split. On the apps, the chip has no
-      arrow and a tap on it does nothing.
+      "Accueil" (a house), its app's name beside it, and its close button sit at the top of the pane.
+- [ ] Tap "Accueil" at the top left of the whiteboard: the apps show in that pane, alone or split. A tap on the name
+      beside it does nothing. On the apps, "Accueil" is not there, and nothing covers the heading "Applications".
+- [ ] The cog at the top right of the apps: one tap opens its menu, "Sauvegarde" then "Langue", readable at the board;
+      a tap outside closes it. Split, the cog sits beside the close button, and the menu is whole on the screen.
 - [ ] The house at the end of the dock: the apps show in the focused pane (a pane with ink asks first). On the apps,
       the house is greyed.
 - [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the dock stays on one row,
@@ -42,7 +44,8 @@ macOS reports the board's touch as one mouse pointer.
       right: tap the timer, and the zone still says "Tableau blanc" with the left side, since the tools still draw there.
 - [ ] At 1920 pixels, the dock on one row: the grey zone keeps "Tableau blanc", "Fond" and "Géométrie"; "Rideau" and
       the layout's buttons show their icon alone. The same in German.
-- [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons; the chip keeps its name.
+- [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons, "Accueil" too; the
+      app's name stays.
 - [ ] The apps, from the back of the room: each tile's name and its line under it ("Écrire, dessiner, garder chaque
       tableau.") read without stepping closer; the grey square of its icon shows on the board's white.
 - [ ] The apps on the whole board: four tiles to a row, a second row with "Minuteur" alone, the heading and the tiles
@@ -394,8 +397,8 @@ and a photo.
 
 ## 10. Back up and restore
 
-- [ ] On the apps, under the tiles: "Sauvegarde", "Sur ce Mac : N tableaux et M fiches.", "Sauvegarder" and
-      "Restaurer", readable from the back of the room; split, in a narrow pane, the band wraps and nothing is cut.
+- [ ] On the apps, in the cog's menu: "Sauvegarde", "Sur ce Mac : N tableaux et M fiches.", "Sauvegarder" and
+      "Restaurer", nothing cut. "Sauvegarder" closes the menu and opens the dialog.
 - [ ] Chrome: "Sauvegarder", then "Enregistrer le fichier": the Mac's save window proposes `Whiteboard+ sauvegarde
       <date> <time>.wbplus`. Save it on a USB key: "Sauvegarde enregistrée". Again, then "Annuler" in the save window:
       the dialog stays, with no message.
@@ -422,10 +425,10 @@ and a photo.
 
 ## 11. Languages
 
-- [ ] On the apps (the dock's house), "Français" beside "Applications", then "Deutsch": every text in German, the
+- [ ] On the apps (the dock's house), the cog, "Langue", then "Deutsch": every text in German, the menu's too, and the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
-- [ ] Reload: still German. "Deutsch", then "Français": French again.
+- [ ] Reload: still German. The cog, "Sprache", then "Français": French again.
 
 ## 12. Without internet
 

@@ -41,6 +41,14 @@ const expectPixel = (pixel: Pixel | undefined, expected: Pixel): void => {
   expect(pixel?.every((channel, index) => Math.abs(channel - (expected[index] ?? 0)) <= PIXEL_TOLERANCE)).toBe(true);
 };
 
+/** The language, in the menu of the cog at the top right of the apps: with two panes on the apps, either one's. */
+const chooseLanguage = async (page: Page, language: string): Promise<void> => {
+  await page.getByRole('button', { name: 'Réglages' }).first().click();
+  await page.locator('wb-settings-menu .language select').first().selectOption({ label: language });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('wb-settings-menu .panel').first()).toBeHidden();
+};
+
 /** A downloaded PNG read back in the page: its size, and its pixels at the places asked. */
 const readPicture = async (
   page: Page,
@@ -140,13 +148,10 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   await expect.poll(() => strokeCounts(page)).toEqual([0]);
 });
 
-test("opens the apps from the pane's chip, in place of the app", async ({ page }) => {
+test('goes back to the apps from "Accueil" at the top of the pane, in place of the app', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
 
-  await page
-    .locator('wb-pane')
-    .getByRole('button', { name: /Tableau blanc/u })
-    .click();
+  await page.locator('wb-pane').getByRole('button', { name: 'Accueil' }).click();
 
   await expect(page.getByText('Touchez une application pour l’ouvrir dans ce panneau.')).toBeVisible();
   await expect(
@@ -419,8 +424,7 @@ for (const { background, language, select, split, whiteboard } of [
     page,
   }) => {
     await page.setViewportSize({ height: 1080, width: 1920 });
-    await page.getByRole('button', { name: 'Français' }).click();
-    await page.getByRole('menuitem', { name: language }).click();
+    await chooseLanguage(page, language);
     const dock = page.locator('wb-dock');
     await dock.getByRole('button', { name: split }).click();
     await page.locator('wb-pane').first().locator('jl-card').filter({ hasText: whiteboard }).click();
@@ -635,9 +639,7 @@ test('keeps the split layout and the language across a reload', async ({ page })
   for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight']) {
     await page.keyboard.press(key);
   }
-  // Both panes show the apps: either one's language will do.
-  await page.getByRole('button', { name: 'Français' }).first().click();
-  await page.getByRole('menuitem', { name: 'Deutsch' }).click();
+  await chooseLanguage(page, 'Deutsch');
   await expect(page.getByRole('button', { name: 'Bildschirm freigeben' })).toBeVisible();
 
   await page.reload();
@@ -788,7 +790,6 @@ test('starts with no network once installed', async ({ context, page }) => {
   await page.reload();
 
   await expect(page.getByText('Touchez une application pour l’ouvrir dans ce panneau.')).toBeVisible();
-  await page.getByRole('button', { name: 'Français' }).click();
-  await page.getByRole('menuitem', { name: 'Deutsch' }).click();
+  await chooseLanguage(page, 'Deutsch');
   await expect(page.getByText('Tippen Sie auf eine Anwendung, um sie in diesem Bereich zu öffnen.')).toBeVisible();
 });

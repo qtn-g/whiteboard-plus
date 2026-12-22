@@ -2,6 +2,11 @@
 
 Roadmap item R1. Branch `feature/backup-and-restore`.
 
+Since then, the backup has moved from a band under the tiles to the menu of the cog, at the top right of the apps, with
+the language: a teacher backs up now and then, and the band took room from the apps each day, hidden by the dock once
+split. What it says and does is unchanged; "the band" below is that menu's "Sauvegarde", its counts read each time the
+menu opens. Its unit tests are in `tests/unit/settings-menu.test.ts`.
+
 ## Problem
 
 "Everything I prepared lives in Chrome on the school's Mac. The day IT wipes the browser, or gives me a new Mac, or
