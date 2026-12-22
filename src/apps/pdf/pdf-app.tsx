@@ -99,6 +99,7 @@ export class WbPdfApp extends Jadis implements InkHolder {
   /** What the dock drives while a worksheet shows: its page's ink. There is no frame to freeze, nor instruments. */
   private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
     clear: () => this._refs.surface.clear(),
+    compass: () => undefined,
     freeze: () => undefined,
     redo: () => this._refs.surface.redo(),
     ruler: () => undefined,

@@ -1,9 +1,11 @@
+import { startSweep, sweepPoints, turnSweep } from './compass';
 import { ERASER_RADIUS, INK_COLORS, INK_WIDTHS, MIN_POINT_DISTANCE, TOOL_WIDTH_FACTOR } from './ink.constants';
 import { cutStroke, distance, strokeHits } from './ink-geometry';
 import { commit } from './ink-history';
 import { alongEdge, ruledPoints } from './set-square';
 import { RULED_POINT_SPACING } from './set-square.constants';
 
+import type { Compass } from '../types/compass.types';
 import type {
   EraserPath,
   GestureStart,
@@ -12,12 +14,16 @@ import type {
   InkGesture,
   InkHistory,
   InkPoint,
+  InkTool,
   Stroke,
   StrokeTool,
 } from '../types/ink.types';
 import type { GuideEdge } from '../types/set-square.types';
 
-// Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, strokes erased, or ink rubbed out.
+// Pure rules for one gesture, from the finger down to the finger up: a stroke drawn, ruled or
+// turned with the compass, strokes erased, or ink rubbed out.
+
+type ArcGesture = Extract<InkGesture, { kind: 'arc' }>;
 
 type DrawGesture = Extract<InkGesture, { kind: 'draw' }>;
 
@@ -153,7 +159,30 @@ export const startRuledGesture = (start: GestureStart, edge: GuideEdge): InkGest
   };
 };
 
+/** What the compass draws with: always ink, the pen's when the tool chosen leaves none. */
+const COMPASS_TOOL: Readonly<Record<InkTool, StrokeTool>> = {
+  eraser: 'pen',
+  highlighter: 'highlighter',
+  pen: 'pen',
+};
+
+/** A finger down on the compass's pencil: an arc in the colour and width chosen, with no point until it turns. */
+export const startArcGesture = (start: GestureStart, compass: Compass): InkGesture => ({
+  kind: 'arc',
+  stroke: { ...startStroke(start, COMPASS_TOOL[start.settings.tool]).stroke, points: [] },
+  sweep: startSweep({ compass, point: start.point, scale: start.scale }),
+});
+
+/** The arc goes from where the pencil began to where it is now: the compass turned through every point reported. */
+const extendArc = (gesture: ArcGesture, points: readonly InkPoint[]): ArcGesture => {
+  const sweep = points.reduce(turnSweep, gesture.sweep);
+  return sweep === gesture.sweep
+    ? gesture
+    : { ...gesture, stroke: { ...gesture.stroke, points: sweepPoints(sweep) }, sweep };
+};
+
 const GESTURE_STEPS: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, step: GestureStep) => InkGesture>> = {
+  arc: (gesture, step) => (gesture.kind === 'arc' ? extendArc(gesture, step.points) : gesture),
   draw: (gesture, step) => (gesture.kind === 'draw' ? extendStroke(gesture, step.points) : gesture),
   erase: (gesture, step) => (gesture.kind === 'erase' ? eraseAlong(gesture, step) : gesture),
   rub: (gesture, step) => (gesture.kind === 'rub' ? rubAlong(gesture, step) : gesture),
@@ -192,6 +221,7 @@ export const extendGesture = (gesture: InkGesture, step: GestureStep): InkGestur
 
 /** What of a gesture shows: its stroke, the strokes it erased, or the pieces it left of the strokes it rubbed. */
 const SHOWN_OF: Readonly<Record<InkGesture['kind'], (gesture: InkGesture) => unknown>> = {
+  arc: (gesture) => (gesture.kind === 'arc' ? gesture.stroke : undefined),
   draw: (gesture) => (gesture.kind === 'draw' ? gesture.stroke : undefined),
   erase: (gesture) => (gesture.kind === 'erase' ? gesture.erased : undefined),
   rub: (gesture) => (gesture.kind === 'rub' ? gesture.cuts : undefined),
@@ -207,6 +237,10 @@ export const isErasing = (gesture: InkGesture): gesture is ErasingGesture =>
   gesture.kind === 'erase' || gesture.kind === 'rub';
 
 const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, history: InkHistory) => InkHistory>> = {
+  arc: (gesture, history) =>
+    gesture.kind === 'arc' && gesture.stroke.points.length > 0
+      ? commit(history, [...history.strokes, gesture.stroke])
+      : history,
   draw: (gesture, history) =>
     gesture.kind === 'draw' ? commit(history, [...history.strokes, gesture.stroke]) : history,
   erase: (gesture, history) =>
@@ -226,7 +260,8 @@ const FINISHES: Readonly<Record<InkGesture['kind'], (gesture: InkGesture, histor
 
 /**
  * The finger up: the stroke joins the ink, the erased strokes leave it, or the rubbed strokes give way to their pieces,
- * as one step to undo. An eraser that touched nothing changes nothing: no step.
+ * as one step to undo. An eraser that touched nothing, or a compass that did not turn, changes
+ * nothing: no step.
  */
 export const finishGesture = (gesture: InkGesture, history: InkHistory): InkHistory =>
   FINISHES[gesture.kind](gesture, history);
@@ -234,6 +269,7 @@ export const finishGesture = (gesture: InkGesture, history: InkHistory): InkHist
 const VISIBLE_OF: Readonly<
   Record<InkGesture['kind'], (gesture: InkGesture, strokes: readonly Stroke[]) => readonly Stroke[]>
 > = {
+  arc: (_, strokes) => strokes,
   draw: (_, strokes) => strokes,
   erase: (gesture, strokes) =>
     gesture.kind === 'erase' && gesture.erased.size > 0

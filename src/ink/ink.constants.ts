@@ -88,6 +88,7 @@ export const DEFAULT_INK_SETTINGS: InkSettings = {
 export const INK_ICON = {
   background: 'rows-3',
   clear: 'trash-2',
+  compass: 'drafting-compass',
   eraser: 'eraser',
   freeze: 'snowflake',
   // The instruments' menu; each instrument has its own picture in it.

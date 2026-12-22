@@ -1,5 +1,6 @@
 import { getStroke } from 'perfect-freehand';
 
+import { arcCircle, arcOutline } from './arc-outline';
 import { INK_ZOOM, INK_ZOOM_STEP_TOLERANCE, INK_ZOOM_STEPS, SAME_SHAPE_TOLERANCE, STROKE_SHAPE } from './ink.constants';
 
 import type {
@@ -322,17 +323,33 @@ export const cutStroke = (stroke: Stroke, path: EraserPath): readonly Stroke[] =
   }));
 };
 
-/** The polygon around a stroke. A stroke still being drawn keeps its end open to more points. */
-export const strokeOutline = (stroke: Stroke, isComplete: boolean): number[][] =>
-  getStroke(
+/**
+ * The polygon around a stroke: an arc the compass drew, even all along; any other as its tool shapes it. A stroke still
+ * being drawn keeps its end open to more points.
+ */
+export const strokeOutline = (stroke: Stroke, isComplete: boolean): (readonly number[])[] => {
+  const circle = arcCircle(stroke.points);
+  if (circle) {
+    return arcOutline(stroke, circle);
+  }
+  return getStroke(
     stroke.points.map(([x, y]) => [x, y]),
     { ...STROKE_SHAPE[stroke.tool], last: isComplete, size: stroke.size },
   );
+};
+
+/**
+ * The decimals a path is written with. Each of its curves bends from the last one's, mirrored: what rounding takes adds
+ * up from one to the next, and two decimals bent a long circle by a quarter of a unit.
+ */
+const PATH_DECIMALS = 6;
+
+const pathPair = (x: number, y: number): string => `${x.toFixed(PATH_DECIMALS)},${y.toFixed(PATH_DECIMALS)}`;
 
 const midpoint = (a: readonly number[], b: readonly number[]): string =>
-  `${(((a[0] ?? 0) + (b[0] ?? 0)) / 2).toFixed(2)},${(((a[1] ?? 0) + (b[1] ?? 0)) / 2).toFixed(2)}`;
+  pathPair(((a[0] ?? 0) + (b[0] ?? 0)) / 2, ((a[1] ?? 0) + (b[1] ?? 0)) / 2);
 
-const pointText = (point: readonly number[]): string => `${(point[0] ?? 0).toFixed(2)},${(point[1] ?? 0).toFixed(2)}`;
+const pointText = (point: readonly number[]): string => pathPair(point[0] ?? 0, point[1] ?? 0);
 
 /** The outline as SVG path data, its corners smoothed with quadratic curves (perfect-freehand's own recipe). */
 export const outlinePath = (outline: readonly (readonly number[])[]): string => {

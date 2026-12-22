@@ -1,5 +1,6 @@
 import { Jadis } from '@jadis/core';
 
+import { i18n } from '../i18n/i18n';
 import { followGestures } from '../services/touch-gesture/touch-gesture.service';
 import { BLANK_PAPER, DEFAULT_INK_SETTINGS } from './ink.constants';
 import { composeViewports, fitContain, fitWidth, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
@@ -8,6 +9,7 @@ import {
   finishGesture,
   isErasing,
   showsChange,
+  startArcGesture,
   startGesture,
   startRuledGesture,
   visibleStrokes,
@@ -21,11 +23,13 @@ import {
   moveInstrument,
   raiseInstrument,
   readInstrument,
+  replaceInstrument,
   toggleInstrument,
 } from './instruments';
 import { paintInstruments } from './instruments-render';
 
 import type {
+  GestureStart,
   InkBackground,
   InkGesture,
   InkHistory,
@@ -46,8 +50,8 @@ import type { InstrumentName } from './instruments.constants';
  * The canvas ink is drawn on, with a finger or the board's pointer. Four canvases: the page's pattern under the ink,
  * drawn again only when the view moves; the finished strokes, drawn again only when they change; the instruments over
  * them, those that show; and the stroke under way on top, drawn again at each point. A finger that lands on an
- * instrument slides or turns it and draws nothing; a pen or highlighter stroke started beside one of its edges is ruled
- * along it. A zoomable surface, as the whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the
+ * instrument slides, turns or opens it and draws nothing, but on the compass's pencil, which draws an arc as it turns; a
+ * pen or highlighter stroke started beside an instrument's edge is ruled along it. A zoomable surface, as the whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the
  * strokes keep their own units, and one drawn zoomed in is finer, as the pen's width is a width on the screen.
  */
 export class WbInkSurface extends Jadis {
@@ -86,7 +90,7 @@ export class WbInkSurface extends Jadis {
 
   private _gesture: InkGesture | undefined = undefined;
 
-  /** A finger sliding or turning an instrument. */
+  /** A finger sliding, turning or opening an instrument. */
   private _hold: InstrumentHold | undefined = undefined;
 
   private _origin: InkPoint = [0, 0];
@@ -279,8 +283,8 @@ export class WbInkSurface extends Jadis {
   }
 
   /**
-   * One stroke at a time: the gestures say which pointer draws it. On an instrument, the finger moves it instead, and
-   * brings it on top; beside an edge, the stroke is ruled along it.
+   * One stroke at a time: the gestures say which pointer draws it. On an instrument, the finger moves it instead, or
+   * draws with it, and brings it on top; beside an edge, the stroke is ruled along it.
    */
   private down(event: PointerEvent): void {
     if (this._gesture || this._hold) {
@@ -292,15 +296,24 @@ export class WbInkSurface extends Jadis {
     const instruments = this.instruments.get();
     const touch = { point, scale: this._viewport.scale };
     const hold = holdInstrument(instruments, touch);
+    const start = { ...touch, settings: this.settings, strokes: this.strokes() };
     if (hold) {
-      this._hold = hold;
+      this.takeHold(hold, start);
       this.instruments.set(raiseInstrument(instruments, hold.name));
       return;
     }
-    const start = { ...touch, settings: this.settings, strokes: this.strokes() };
     const edge = instrumentEdgeNear(instruments, touch);
     this._gesture = edge ? startRuledGesture(start, edge) : startGesture(start);
     this.paintGesture();
+  }
+
+  /** The finger moves the instrument it holds; on the compass's pencil, it draws an arc that turns it. */
+  private takeHold(hold: InstrumentHold, start: GestureStart): void {
+    if (hold.name === 'compass' && hold.gesture.kind === 'draw') {
+      this._gesture = startArcGesture(start, hold.gesture.start);
+      return;
+    }
+    this._hold = hold;
   }
 
   private move(event: PointerEvent): void {
@@ -318,7 +331,17 @@ export class WbInkSurface extends Jadis {
     if (!showsChange(gesture, next)) {
       return;
     }
+    this.turnCompass(next);
     this.paintGesture();
+  }
+
+  /** The compass's arm goes with the arc it draws. */
+  private turnCompass(gesture: InkGesture): void {
+    if (gesture.kind !== 'arc') {
+      return;
+    }
+    const { compass } = gesture.sweep;
+    this.instruments.set((instruments) => replaceInstrument(instruments, { name: 'compass', place: compass }));
   }
 
   private up(): void {
@@ -364,12 +387,13 @@ export class WbInkSurface extends Jadis {
     this._gesture = undefined;
   }
 
-  /** The instrument about to go is held no more. */
+  /** The instrument about to go is held no more: the arc the compass was drawing goes with it. */
   private letGo(name: InstrumentName): void {
-    if (this._hold?.name !== name) {
+    const isDrawing = name === 'compass' && this._gesture?.kind === 'arc';
+    if (this._hold?.name !== name && !isDrawing) {
       return;
     }
-    this._hold = undefined;
+    this.cancel();
   }
 
   private endHold(): void {
@@ -404,7 +428,7 @@ export class WbInkSurface extends Jadis {
     paintInstruments(context, {
       instruments,
       pixelRatio: this._pixelRatio,
-      reading: this._hold && readInstrument(instruments, this._hold),
+      reading: this._hold && readInstrument(instruments, { hold: this._hold, locale: i18n.locale }),
       viewport: this._viewport,
     });
   }

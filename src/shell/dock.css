@@ -373,8 +373,9 @@ fieldset {
   color: var(--jl-on-accent);
 }
 
-/* The backgrounds' menu is wider than jl-popover's 360 pixels: four pictures to a row. */
-.background-picker::part(base) {
+/* The backgrounds' and the instruments' menus are wider than jl-popover's 360 pixels: four pictures to a row, or three. */
+.background-picker::part(base),
+.geometry-picker::part(base) {
   max-width: calc(100vw - 2 * var(--jl-space-4));
 }
 

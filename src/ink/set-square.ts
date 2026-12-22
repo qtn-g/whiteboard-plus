@@ -10,12 +10,16 @@ const toRadians = (degrees: number): number => (degrees * Math.PI) / HALF_TURN;
 
 const toDegrees = (radians: number): number => (radians * HALF_TURN) / Math.PI;
 
-/** A point of the set square's own drawing, its long edge's middle at 0, 0, onto the board. */
+/** A point of an instrument's own drawing onto the board: the set square's, its long edge's middle at 0, 0. */
 export const onBoard = (square: SetSquare, [x, y]: InkPoint): InkPoint => {
   const angle = toRadians(square.angle);
   const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
   return [square.origin[0] + x * cos - y * sin, square.origin[1] + x * sin + y * cos];
 };
+
+/** A point of the board in the drawing of an instrument that lies there: what `onBoard` undoes. */
+export const offBoard = ({ angle, origin }: SetSquare, [x, y]: InkPoint): InkPoint =>
+  onBoard({ angle: -angle, origin: [0, 0] }, [x - origin[0], y - origin[1]]);
 
 /** Its three corners on the board: the long edge's left and right ends, and the right angle. */
 export const setSquareCorners = (square: SetSquare): readonly [InkPoint, InkPoint, InkPoint] => {
@@ -144,7 +148,8 @@ export const startSetSquareGesture = ({
   readonly square: SetSquare;
 }): SetSquareGesture => ({ from: point, kind: part === 'handle' ? 'turn' : 'slide', start: square });
 
-const bearing = (origin: InkPoint, point: InkPoint): number =>
+/** The direction of a point from another, in degrees, clockwise on the screen from the right. */
+export const bearing = (origin: InkPoint, point: InkPoint): number =>
   toDegrees(Math.atan2(point[1] - origin[1], point[0] - origin[0]));
 
 const MOVES: Readonly<Record<SetSquareGesture['kind'], (gesture: SetSquareGesture, point: InkPoint) => SetSquare>> = {

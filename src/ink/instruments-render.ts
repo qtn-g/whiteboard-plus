@@ -1,3 +1,4 @@
+import { drawCompass } from './compass-render';
 import { drawReading } from './instrument-parts-render';
 import { drawRuler } from './ruler-render';
 import { drawSetSquare } from './set-square-render';
@@ -14,6 +15,7 @@ const DRAWINGS: {
     view: InstrumentView,
   ) => void;
 } = {
+  compass: drawCompass,
   ruler: drawRuler,
   setSquare: drawSetSquare,
 };

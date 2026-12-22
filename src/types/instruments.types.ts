@@ -1,16 +1,19 @@
 import type { InstrumentName } from '../ink/instruments.constants';
+import type { Compass, CompassGesture } from './compass.types';
 import type { InkPoint, InkViewport } from './ink.types';
 import type { Ruler } from './ruler.types';
 import type { GuideEdge, SetSquare, SetSquareGesture } from './set-square.types';
 
 /** How each instrument lies on the board. */
 export interface InstrumentPlaces {
+  readonly compass: Compass;
   readonly ruler: Ruler;
   readonly setSquare: SetSquare;
 }
 
 /** What a finger that took an instrument does with it. */
 export interface InstrumentGestures {
+  readonly compass: CompassGesture;
   readonly ruler: SetSquareGesture;
   readonly setSquare: SetSquareGesture;
 }
@@ -31,7 +34,7 @@ export interface InstrumentTouch {
   readonly scale: number;
 }
 
-/** What an instrument shows in a black pill while a finger turns it, and where, in the ink's own units. */
+/** What an instrument shows in a black pill while a finger turns or opens it, and where, in the ink's own units. */
 export interface InstrumentReading {
   readonly at: InkPoint;
   readonly text: string;
@@ -57,5 +60,9 @@ export interface InstrumentRules<Name extends InstrumentName> {
   /** How it lies as the finger holding it moves: nothing while the finger means no move. */
   readonly move: (gesture: InstrumentGestures[Name], point: InkPoint) => InstrumentPlaces[Name] | undefined;
   readonly edges: (place: InstrumentPlaces[Name], point: InkPoint) => readonly GuideEdge[];
-  readonly read: (gesture: InstrumentGestures[Name], place: InstrumentPlaces[Name]) => InstrumentReading | undefined;
+  /** What it reads while held so, in the app's language: nothing while it only slides. */
+  readonly read: (
+    gesture: InstrumentGestures[Name],
+    held: { readonly place: InstrumentPlaces[Name]; readonly locale: string },
+  ) => InstrumentReading | undefined;
 }

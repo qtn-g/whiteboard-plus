@@ -342,10 +342,11 @@ describe('wb-whiteboard-app boards', () => {
 
     app.runInk('setSquare');
     app.runInk('ruler');
+    app.runInk('compass');
     // Far from the instruments, laid in the middle of a pane jsdom gives no size.
     draw([10, 400]);
     const instruments = surface.instruments.get();
-    expect(app.inkState().page?.instruments).toEqual(['setSquare', 'ruler']);
+    expect(app.inkState().page?.instruments).toEqual(['setSquare', 'ruler', 'compass']);
     await vi.waitFor(async () => expect(await keptStrokeCounts(boards)).toEqual([1]));
     const listed = await boards.list();
     expect(listed.ok && Object.keys(listed.value[0] ?? {}).sort()).toEqual([
@@ -361,7 +362,7 @@ describe('wb-whiteboard-app boards', () => {
     expect(surface.strokes()).toEqual([]);
     expect(surface.instruments.get()).toBe(instruments);
     app.runInk('setSquare');
-    expect(app.inkState().page?.instruments).toEqual(['ruler']);
+    expect(app.inkState().page?.instruments).toEqual(['ruler', 'compass']);
   });
 });
 

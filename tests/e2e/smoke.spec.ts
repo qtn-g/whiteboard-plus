@@ -81,7 +81,7 @@ const expectDockOnScreen = async (page: Page): Promise<void> => {
 };
 
 /** One tap on "Géométrie", one on an instrument: it is laid, or taken off, and the menu closes. */
-const tapInstrument = async (page: Page, name: 'Règle' | 'Équerre'): Promise<void> => {
+const tapInstrument = async (page: Page, name: 'Règle' | 'Équerre' | 'Compas'): Promise<void> => {
   await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Géométrie' }).click();
   const menu = page.locator('wb-dock .instrument-choices');
   await menu.getByRole('button', { exact: true, name }).click();
@@ -313,6 +313,68 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await page.reload();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
+});
+
+test('draws a circle with one turn of the compass, kept across a reload, and saved without the instruments', async ({
+  page,
+}) => {
+  await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  const dock = page.getByRole('toolbar', { name: 'Actions' });
+  await dock.getByRole('button', { name: 'Fond' }).click();
+  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Blanc' }).click();
+  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
+  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
+  if (!board) {
+    throw new Error('No board.');
+  }
+  const center = [board.width / 2, board.height / 2] as const;
+  const around = (degrees: number, reach: number): [number, number] => [
+    center[0] + reach * Math.cos((degrees * Math.PI) / 180),
+    center[1] + reach * Math.sin((degrees * Math.PI) / 180),
+  ];
+  await tapInstrument(page, 'Compas');
+
+  // One turn of its pencil's grip, 40 pixels beyond the pencil, by a finger that does not keep its distance.
+  await drawStroke(
+    page,
+    Array.from({ length: 16 }, (_, index) => around(index * 24, index % 2 === 0 ? 240 : 225)).map(
+      ([x, y]) => [board.x + x, board.y + y] as const,
+    ),
+  );
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect.poll(() => keptStrokeCounts(page)).toEqual([1]);
+  await page.reload();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  await expect(dock.getByRole('button', { name: 'Géométrie' })).toHaveAttribute('aria-pressed', 'false');
+
+  await tapInstrument(page, 'Règle');
+  await tapInstrument(page, 'Compas');
+  const requests = recordRequests(page);
+  const download = page.waitForEvent('download');
+  await dock.getByRole('button', { name: 'Enregistrer' }).click();
+  const inPicture = ([x, y]: readonly [number, number]): [number, number] => [
+    Math.round(x * PICTURE_SCALE),
+    Math.round(y * PICTURE_SCALE),
+  ];
+  // The seam, at 0°, and on either side of it, then all round.
+  const onCircle = [0, -3, -1, 1, 3, 45, 90, 135, 180, 225, 270, 315].map((degrees) => around(degrees, 200));
+  // The compass's point, its arm and its pencil's grip, and the ruler's body.
+  const underInstruments = [around(0, 0), around(0, 100), around(0, 240), around(180, 300)];
+  const picture = await readPicture(page, {
+    at: [...onCircle, ...underInstruments].map(inPicture),
+    download: await download,
+  });
+  onCircle.forEach((_, index) => {
+    expectPixel(picture.pixels[index], RED);
+  });
+  underInstruments.forEach((_, index) => {
+    expectPixel(picture.pixels[onCircle.length + index], PAPER);
+  });
+  expect(requests).toEqual([]);
 });
 
 test('rules a line along the ruler, which one finger slides', async ({ page }) => {

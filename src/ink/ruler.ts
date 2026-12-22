@@ -1,6 +1,6 @@
 import { distance } from './ink-geometry';
 import { RULER_SIZE } from './ruler.constants';
-import { moveSetSquare, nearestEdge, onBoard, startSetSquareGesture } from './set-square';
+import { moveSetSquare, nearestEdge, offBoard, onBoard, startSetSquareGesture } from './set-square';
 import { SET_SQUARE_TOUCH } from './set-square.constants';
 
 import type { InkPoint } from '../types/ink.types';
@@ -26,10 +26,6 @@ export const placeRuler = (center: InkPoint): Ruler => ({
 /** Where its rotate handle is in its own drawing: in the middle of its right end. */
 export const RULER_HANDLE: InkPoint = [BODY.right, BODY.bottom / 2];
 
-/** A point of the board in the ruler's own drawing, its 0 at 0, 0. */
-const inRuler = ({ angle, origin }: Ruler, [x, y]: InkPoint): InkPoint =>
-  onBoard({ angle: -angle, origin: [0, 0] }, [x - origin[0], y - origin[1]]);
-
 const isAcross = (x: number): boolean => x >= BODY.left && x <= BODY.right;
 
 const isBetweenLongEdges = (y: number): boolean => y >= 0 && y <= BODY.bottom;
@@ -39,7 +35,7 @@ export const rulerPartAt = ({ point, ruler, scale }: RulerTouch): SetSquarePart 
   if (distance(point, onBoard(ruler, RULER_HANDLE)) <= SET_SQUARE_TOUCH.handleReach / scale) {
     return 'handle';
   }
-  const [x, y] = inRuler(ruler, point);
+  const [x, y] = offBoard(ruler, point);
   return isAcross(x) && isBetweenLongEdges(y) ? 'body' : undefined;
 };
 
@@ -48,7 +44,7 @@ export const rulerPartAt = ({ point, ruler, scale }: RulerTouch): SetSquarePart 
  * its short ends, which rule nothing, though zoomed out a finger there reaches the long ones' corners.
  */
 export const rulerEdgesBeside = ({ point, ruler }: Omit<RulerTouch, 'scale'>): readonly GuideEdge[] => {
-  const [x, y] = inRuler(ruler, point);
+  const [x, y] = offBoard(ruler, point);
   if (isBetweenLongEdges(y) && !isAcross(x)) {
     return [];
   }

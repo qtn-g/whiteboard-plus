@@ -266,6 +266,7 @@ export default defineTranslations(fr, {
     home: 'Startseite',
     inkIn: 'Die Werkzeuge zeichnen in: {name}, {side}',
     instruments: {
+      compass: 'Zirkel',
       ruler: 'Lineal',
       setSquare: 'Geodreieck',
     },

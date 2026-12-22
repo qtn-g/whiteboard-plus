@@ -555,16 +555,201 @@ describe('wb-ink-surface', () => {
     });
   });
 
+  describe('with the compass on it', () => {
+    const at = (degrees: number, reach: number): readonly [number, number] => [
+      400 + reach * Math.cos((degrees * Math.PI) / 180),
+      400 + reach * Math.sin((degrees * Math.PI) / 180),
+    ];
+
+    /** Its point at 400, 400, open to 5 cm, its pencil to the right; its grips behind the point and beyond the tip. */
+    const withCompass = async () => {
+      const rendered = await renderSurface();
+      rendered.surface.zoomable = true;
+      rendered.surface.instruments.set([{ name: 'compass', place: { angle: 0, opening: 200, origin: [400, 400] } }]);
+      return rendered;
+    };
+
+    const PENCIL_REACH = 240;
+
+    /** One turn of the pencil's grip by a finger, 15° at a time, its distance from the point changing on the way. */
+    const turn = (canvas: HTMLCanvasElement, degrees: number): void => {
+      const finger = pointer(canvas);
+      finger.down(at(0, PENCIL_REACH));
+      Array.from({ length: Math.abs(degrees) / 15 }, (_, index) => {
+        const direction = Math.sign(degrees) * 15 * (index + 1);
+        finger.move(at(direction, PENCIL_REACH + (index % 2 === 0 ? 60 : -90)));
+        return direction;
+      });
+      finger.up(at(degrees, PENCIL_REACH));
+    };
+
+    it('lays it with its point in the middle of the view, open to 5 cm, its pencil to the right; and takes it off', async () => {
+      const { surface } = await renderSurface();
+      Object.defineProperty(surface, 'clientWidth', { configurable: true, value: 1000 });
+      Object.defineProperty(surface, 'clientHeight', { configurable: true, value: 800 });
+
+      surface.toggleInstrument('compass');
+      expect(placeOf(surface, 'compass')).toEqual({ angle: 0, opening: 200, origin: [500, 400] });
+      surface.toggleInstrument('compass');
+
+      expect(surface.instruments.get()).toEqual([]);
+    });
+
+    it('slides by its first grip or by its arm, and draws nothing', async () => {
+      const { canvas, changes, surface } = await withCompass();
+      const finger = pointer(canvas);
+
+      finger.down([360, 400]);
+      finger.move([370, 420]);
+      finger.up([370, 420]);
+      expect(placeOf(surface, 'compass')).toEqual({ angle: 0, opening: 200, origin: [410, 420] });
+      finger.down([500, 425]);
+      finger.move([490, 405]);
+      finger.up([490, 405]);
+
+      expect(placeOf(surface, 'compass')).toEqual({ angle: 0, opening: 200, origin: [400, 400] });
+      expect(changes).toEqual([]);
+    });
+
+    it('opens and turns by its last grip, its point unmoved, and draws nothing', async () => {
+      const { canvas, changes, surface } = await withCompass();
+      const finger = pointer(canvas);
+
+      finger.down(at(0, 294));
+      finger.move(at(90, 294 + 41));
+      finger.up(at(90, 294 + 41));
+
+      expect(placeOf(surface, 'compass')).toEqual({ angle: 90, opening: 240, origin: [400, 400] });
+      expect(changes).toEqual([]);
+    });
+
+    it('draws an arc at its opening, whatever the finger’s distance, as one step, and stays where it was left', async () => {
+      const { canvas, changes, surface } = await withCompass();
+      surface.settings = { ...surface.settings, color: 'red', width: 'thick' };
+
+      turn(canvas, 120);
+
+      const [stroke] = surface.strokes();
+      expect(changes).toHaveLength(1);
+      expect(stroke).toMatchObject({ color: '#dc2626', size: 12, tool: 'pen' });
+      expect(stroke?.points.every(([x, y]) => Math.abs(Math.hypot(x - 400, y - 400) - 200) < 0.01)).toBe(true);
+      expect(stroke?.points[0]).toEqual([600, 400]);
+      expect(stroke?.points.at(-1)?.[0]).toBeCloseTo(300);
+      expect(placeOf(surface, 'compass')).toMatchObject({ angle: expect.closeTo(120), opening: 200 });
+      surface.undo();
+      expect(surface.strokes()).toEqual([]);
+      expect(namesOn(surface)).toEqual(['compass']);
+    });
+
+    it('closes a circle on its first point', async () => {
+      const { canvas, surface } = await withCompass();
+
+      turn(canvas, -360);
+
+      const [stroke] = surface.strokes();
+      expect(stroke?.points.at(-1)).toEqual(stroke?.points[0]);
+      expect(stroke?.points.length).toBeGreaterThan(300);
+    });
+
+    it('draws nothing, and adds no step, for a tap on its pencil', async () => {
+      const { canvas, changes, surface } = await withCompass();
+
+      turn(canvas, 0);
+
+      expect(surface.strokes()).toEqual([]);
+      expect(changes).toEqual([]);
+    });
+
+    it('draws with the highlighter at its width, and with the pen while the eraser is chosen, erasing nothing', async () => {
+      const { canvas, surface } = await withCompass();
+      surface.settings = { ...surface.settings, tool: 'highlighter' };
+      turn(canvas, 360);
+      const eraser = { ...surface.settings, tool: 'eraser' } as const;
+      surface.settings = eraser;
+      turn(canvas, 360);
+
+      expect(surface.strokes().map(({ size, tool }) => ({ size, tool }))).toEqual([
+        { size: 24, tool: 'highlighter' },
+        { size: 6, tool: 'pen' },
+      ]);
+      expect(surface.settings).toBe(eraser);
+    });
+
+    it('leaves free a stroke inside its circle', async () => {
+      const { canvas, surface } = await withCompass();
+      const finger = pointer(canvas);
+
+      finger.down([450, 480]);
+      finger.move([470, 480]);
+      finger.up([470, 480]);
+
+      expect(surface.strokes().map((stroke) => stroke.points)).toEqual([
+        [
+          [450, 480],
+          [470, 480],
+        ],
+      ]);
+    });
+
+    it('leaves no arc when a second finger comes to move the view, and stays as the first had turned it', async () => {
+      const { canvas, changes, surface } = await withCompass();
+      const first = pointer(canvas);
+      const second = pointer(canvas, { id: 2, primary: false });
+
+      first.down(at(0, PENCIL_REACH));
+      first.move(at(45, PENCIL_REACH));
+      second.down([100, 100]);
+      second.move([50, 50]);
+      second.up([50, 50]);
+      first.up(at(45, PENCIL_REACH));
+
+      expect(surface.strokes()).toEqual([]);
+      expect(changes).toEqual([]);
+      expect(surface.zoom()).not.toBe(1);
+      expect(placeOf(surface, 'compass')).toMatchObject({ angle: expect.closeTo(45), origin: [400, 400] });
+    });
+
+    it('moves the view with two fingers on it', async () => {
+      const { canvas, surface } = await withCompass();
+      const first = pointer(canvas);
+      const second = pointer(canvas, { id: 2, primary: false });
+
+      first.down([450, 400]);
+      second.down([550, 400]);
+      second.move([650, 400]);
+      second.up([650, 400]);
+      first.up([450, 400]);
+
+      expect(surface.zoom()).toBe(2);
+      expect(placeOf(surface, 'compass')).toEqual({ angle: 0, opening: 200, origin: [400, 400] });
+    });
+
+    it('leaves no arc when it is taken off as it draws', async () => {
+      const { canvas, changes, surface } = await withCompass();
+      const finger = pointer(canvas);
+
+      finger.down(at(0, PENCIL_REACH));
+      finger.move(at(45, PENCIL_REACH));
+      surface.toggleInstrument('compass');
+      finger.move(at(90, PENCIL_REACH));
+      finger.up(at(90, PENCIL_REACH));
+
+      expect(changes).toEqual([]);
+      expect(surface.instruments.get()).toEqual([]);
+    });
+  });
+
   describe('with several instruments on it', () => {
     it('lays one beside the others, and takes it off alone', async () => {
       const { surface } = await renderSurface();
 
       surface.toggleInstrument('setSquare');
       surface.toggleInstrument('ruler');
-      expect(namesOn(surface)).toEqual(['setSquare', 'ruler']);
-      surface.toggleInstrument('setSquare');
+      surface.toggleInstrument('compass');
+      expect(namesOn(surface)).toEqual(['setSquare', 'ruler', 'compass']);
+      surface.toggleInstrument('ruler');
 
-      expect(namesOn(surface)).toEqual(['ruler']);
+      expect(namesOn(surface)).toEqual(['setSquare', 'compass']);
     });
 
     it('takes the one on top where two overlap: the last laid, or the last taken', async () => {
@@ -614,6 +799,7 @@ describe('wb-ink-surface', () => {
       const { canvas, surface } = await renderSurface();
       surface.toggleInstrument('ruler');
       surface.toggleInstrument('setSquare');
+      surface.toggleInstrument('compass');
       const instruments = surface.instruments.get();
       pointer(canvas).down([10, 900]);
       pointer(canvas).up([10, 900]);

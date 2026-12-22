@@ -53,6 +53,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   /** A board has no picture under its ink: nothing to freeze. It saves as a picture of the whole board. */
   private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
     clear: () => this._refs.surface.clear(),
+    compass: () => this.toggleInstrument('compass'),
     freeze: () => undefined,
     redo: () => this._refs.surface.redo(),
     ruler: () => this.toggleInstrument('ruler'),

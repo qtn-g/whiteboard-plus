@@ -686,10 +686,11 @@ describe('wb-dock', () => {
       expect(toggle.mock.contexts).toEqual([find(dock, '.geometry-picker')]);
       expect(geometry?.textContent).toBe('Géométrie');
       expect(find<JlPopover>(dock, '.geometry-picker')?.heading.get()).toBe('Géométrie');
-      expect(choicesOf(dock).map((choice) => choice.textContent)).toEqual(['Règle', 'Équerre']);
+      expect(choicesOf(dock).map((choice) => choice.textContent)).toEqual(['Règle', 'Équerre', 'Compas']);
       expect(choicesOf(dock).map((choice) => choice.querySelector<JlIcon>('jl-icon')?.name.get())).toEqual([
         'ruler',
         'triangle-right',
+        'drafting-compass',
       ]);
       expect(ink.commands).toEqual([]);
     });
@@ -704,8 +705,8 @@ describe('wb-dock', () => {
         choice.click();
       });
 
-      expect(ink.commands).toEqual(['ruler', 'setSquare']);
-      expect(hide).toHaveBeenCalledTimes(2);
+      expect(ink.commands).toEqual(['ruler', 'setSquare', 'compass']);
+      expect(hide).toHaveBeenCalledTimes(3);
     });
 
     it('is pressed while any instrument lies on the board, each choice while its own does', async () => {
@@ -713,15 +714,15 @@ describe('wb-dock', () => {
       const dock = await renderDock();
       const geometry = find(dock, '.geometry');
       expect(geometry?.getAttribute('aria-pressed')).toBe('true');
-      expect(pressedOf(dock)).toEqual(['false', 'true']);
+      expect(pressedOf(dock)).toEqual(['false', 'true', 'false']);
 
-      inkTargets.attach(fakeInk(page(['setSquare', 'ruler'])).target, { signal: attachment.signal });
+      inkTargets.attach(fakeInk(page(['compass', 'ruler'])).target, { signal: attachment.signal });
       expect(geometry?.getAttribute('aria-pressed')).toBe('true');
-      expect(pressedOf(dock)).toEqual(['true', 'true']);
+      expect(pressedOf(dock)).toEqual(['true', 'false', 'true']);
 
       inkTargets.attach(fakeInk(page([])).target, { signal: attachment.signal });
       expect(geometry?.getAttribute('aria-pressed')).toBe('false');
-      expect(pressedOf(dock)).toEqual(['false', 'false']);
+      expect(pressedOf(dock)).toEqual(['false', 'false', 'false']);
     });
 
     it('names the instruments in German', async () => {
@@ -731,7 +732,7 @@ describe('wb-dock', () => {
       await i18n.setLocale('de');
 
       expect(find(dock, '.geometry')?.textContent).toBe('Geometrie');
-      expect(choicesOf(dock).map((choice) => choice.textContent)).toEqual(['Lineal', 'Geodreieck']);
+      expect(choicesOf(dock).map((choice) => choice.textContent)).toEqual(['Lineal', 'Geodreieck', 'Zirkel']);
     });
   });
 

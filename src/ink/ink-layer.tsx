@@ -36,9 +36,10 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
 
   private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
     clear: () => this._refs.surface.clear(),
+    // The ink over a picture has no page: no instruments on it.
+    compass: () => undefined,
     freeze: () => this.freeze(),
     redo: () => this._refs.surface.redo(),
-    // The ink over a picture has no page: no instruments on it.
     ruler: () => undefined,
     save: () => this.save(),
     setSquare: () => undefined,

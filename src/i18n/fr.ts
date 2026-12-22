@@ -256,6 +256,7 @@ export default defineTranslations({
     inkIn: 'Les outils dessinent dans : {name}, {side}',
     // The whiteboard's instruments, in the menu of "Géométrie".
     instruments: {
+      compass: 'Compas',
       ruler: 'Règle',
       setSquare: 'Équerre',
     },

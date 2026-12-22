@@ -1,3 +1,4 @@
+import { compassPartAt, moveCompass, openingText, placeCompass, startCompassGesture } from './compass';
 import { moveRuler, placeRuler, rulerEdgesBeside, rulerPartAt, startRulerGesture } from './ruler';
 import {
   moveSetSquare,
@@ -26,11 +27,24 @@ import type { InstrumentName } from './instruments.constants';
 const angleText = (angle: number): string => `${Math.round(Math.abs(normalizeAngle(angle)))}°`;
 
 const RULES: { readonly [Name in InstrumentName]: InstrumentRules<Name> } = {
+  compass: {
+    // Its arm rules nothing: it draws with its own pencil.
+    edges: () => [],
+    move: moveCompass,
+    place: placeCompass,
+    read: ({ kind }, { locale, place: { opening, origin } }) =>
+      kind === 'open' ? { at: origin, text: openingText(opening, locale) } : undefined,
+    take: (compass, touch) => {
+      const part = compassPartAt({ ...touch, compass });
+      return part && startCompassGesture({ ...touch, compass, part });
+    },
+  },
   ruler: {
     edges: (ruler, point) => rulerEdgesBeside({ point, ruler }),
     move: moveRuler,
     place: placeRuler,
-    read: ({ kind }, { angle, origin }) => (kind === 'turn' ? { at: origin, text: angleText(angle) } : undefined),
+    read: ({ kind }, { place: { angle, origin } }) =>
+      kind === 'turn' ? { at: origin, text: angleText(angle) } : undefined,
     take: (ruler, touch) => {
       const part = rulerPartAt({ ...touch, ruler });
       return part && startRulerGesture({ part, point: touch.point, ruler });
@@ -40,7 +54,7 @@ const RULES: { readonly [Name in InstrumentName]: InstrumentRules<Name> } = {
     edges: (square) => setSquareEdges(square),
     move: moveSetSquare,
     place: placeSetSquare,
-    read: ({ kind }, square) =>
+    read: ({ kind }, { place: square }) =>
       kind === 'turn' ? { at: setSquareCorners(square)[2], text: angleText(square.angle) } : undefined,
     take: (square, touch) => {
       const part = setSquarePartAt({ ...touch, square });
@@ -100,13 +114,17 @@ const placeHeld = <Name extends InstrumentName>(
   return place && { name, place };
 };
 
+/** The instruments with one of them lying otherwise, each as high as it was. */
+export const replaceInstrument = (instruments: readonly Instrument[], moved: Instrument): readonly Instrument[] =>
+  instruments.map((instrument) => (instrument.name === moved.name ? moved : instrument));
+
 /** The instruments as the finger holding one of them moves: the same ones when it changes nothing. */
 export const moveInstrument = (
   instruments: readonly Instrument[],
   { hold, point }: { readonly hold: InstrumentHold; readonly point: InkPoint },
 ): readonly Instrument[] => {
   const moved = placeHeld(hold, point);
-  return moved ? instruments.map((instrument) => (instrument.name === moved.name ? moved : instrument)) : instruments;
+  return moved ? replaceInstrument(instruments, moved) : instruments;
 };
 
 const edgesOf = <Name extends InstrumentName>(
@@ -121,11 +139,11 @@ export const instrumentEdgeNear = (instruments: readonly Instrument[], touch: In
     touch,
   );
 
-/** What the instrument held reads, for its black pill: its angle while it turns. */
+/** What the instrument held reads, for its black pill: its angle while it turns, its opening while it opens. */
 export const readInstrument = <Name extends InstrumentName>(
   instruments: readonly Instrument[],
-  { gesture, name }: InstrumentHold<Name>,
+  { hold: { gesture, name }, locale }: { readonly hold: InstrumentHold<Name>; readonly locale: string },
 ): InstrumentReading | undefined => {
   const held = instrumentNamed(instruments, name);
-  return held && RULES[name].read(gesture, held.place);
+  return held && RULES[name].read(gesture, { locale, place: held.place });
 };
