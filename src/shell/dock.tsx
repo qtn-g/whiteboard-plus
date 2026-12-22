@@ -53,11 +53,12 @@ import type { LayoutState } from '../types/layout.types';
  * The one floating bar at the bottom of the board, with every action within a child's reach, in two zones. On grey,
  * the ink it drives, named at its start by its app, as the pane's header shows it, and by its side once split: tool,
  * colour, width, undo, redo, clear, the whiteboard's zoom, background and instruments, and freeze and save over a
- * picture. Then, on white, what acts on the focused pane and the board: the cover over a pane, sharing the screen, the
- * split, and the way home to the apps. The colour and the width are menus that show the one chosen. It shows only
- * what applies now: the colour greyed for the eraser, and the eraser's way in the width's place, no ink zone without
- * ink, swap and full screen once split, "share" while nothing is shared; the share's own actions are in its window.
- * Drawing on the shared screen, its layout buttons show their icon alone.
+ * picture. The tools are the pen, the highlighter, the eraser and "Sélection", whose colour recolours what it
+ * selected. Then, on white, what acts on the focused pane and the board: the cover over a pane, sharing the screen,
+ * the split, and the way home to the apps. The colour and the width are menus that show the one chosen. It shows only
+ * what applies now: the colour greyed for the eraser, and the eraser's way in the width's place, the width greyed for
+ * "Sélection", no ink zone without ink, swap and full screen once split, "share" while nothing is shared; the share's
+ * own actions are in its window. Drawing on the shared screen, its layout buttons show their icon alone.
  *
  * The tool, colour, width, eraser's way, background, instruments and cover are native toggle buttons: jl-button says
  * nothing of being pressed, and these must (`aria-pressed`). The other buttons are jl-buttons whose icon is slotted, so that it takes the dock's size.
@@ -542,7 +543,9 @@ export class WbDock extends Jadis {
     this.drawCover(state);
     this.drawContext();
     const isSplit = state.mode === 'split';
-    const { home, split, swap, unsplit: toSingle } = this._refs;
+    const { dock, home, split, swap, unsplit: toSingle } = this._refs;
+    // Split, the dock needs more room: its styles bring its separators and its names closer where it has less.
+    dock.classList.toggle('two-panes', isSplit);
     split.hidden = isSplit;
     swap.hidden = !isSplit;
     toSingle.hidden = !isSplit;
@@ -555,7 +558,7 @@ export class WbDock extends Jadis {
   }
 
   private drawInk({ settings: chosen, target }: InkDockView): void {
-    const { colorTrigger, dock, eraserPicker, inkControls, inkZone, widthPicker } = this._refs;
+    const { colorTrigger, dock, eraserPicker, inkControls, inkZone, widthPicker, widthTrigger } = this._refs;
     const isOnScreen = target !== undefined && target.frame !== 'none';
     dock.classList.toggle('on-screen', isOnScreen);
     // A whiteboard's page: its background and instruments take the room the shared screen's freeze takes.
@@ -570,9 +573,11 @@ export class WbDock extends Jadis {
     this.drawPickers(chosen);
     // The eraser takes no colour: its menu stays in its place, greyed, so that the buttons after it do not move under
     // the finger that goes back to the pen. It takes no width either: its own menu takes the width's place.
+    // "Sélection" takes a colour, which recolours what is selected, but no width: the width's menu is greyed in place.
     const isEraser = chosen.tool === 'eraser';
     colorTrigger.disabled = isEraser;
     widthPicker.hidden = isEraser;
+    widthTrigger.disabled = chosen.tool === 'select';
     eraserPicker.hidden = !isEraser;
     // No ink at all, the launcher alone: nothing to draw with.
     inkZone.hidden = !target;

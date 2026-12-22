@@ -56,6 +56,15 @@ export const DOCK_WIDTH_LINE: Readonly<Record<InkWidth, number>> = {
  */
 export const DOCK_BACKGROUND_THUMBNAIL = { height: 72, scale: 0.4, width: 112 } as const;
 
+/**
+ * The CSS custom properties that say what floats over an app, measured in CSS pixels: how tall the dock is, and where
+ * the pane's header ends. An app that goes under them reads them in its styles.
+ */
+export const SHELL_COVER_PROPERTY = {
+  dockHeight: '--wb-dock-height',
+  headerBottom: '--wb-header-bottom',
+} as const;
+
 /** The split view's slots, left to right; a pane past them is kept but not shown. */
 export const PANE_SLOTS = ['start', 'end'] as const;
 

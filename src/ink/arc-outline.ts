@@ -1,5 +1,5 @@
 import { ARC_OUTLINE_CAP_STEPS, ARC_OUTLINE_TOLERANCE } from './arc-outline.constants';
-import { COMPASS_ARC, COMPASS_OPENING } from './compass.constants';
+import { COMPASS_ARC } from './compass.constants';
 
 import type { ArcCircle } from '../types/arc-outline.types';
 import type { InkPoint, Stroke } from '../types/ink.types';
@@ -21,9 +21,16 @@ const circleThrough = ([a, b, c]: readonly [InkPoint, InkPoint, InkPoint]): ArcC
   return { center: [a[0] + offset[0], a[1] + offset[1]], radius: Math.hypot(...offset) };
 };
 
+/** How far the middle one of three points lies from the straight line through the two others. */
+const bendOf = ([a, b, c]: readonly [InkPoint, InkPoint, InkPoint]): number => {
+  const [u, v] = [minus(b, a), minus(c, a)];
+  return Math.abs(cross(u, v)) / Math.hypot(...v);
+};
+
 /**
- * The circle a stroke's points follow, when the compass drew it: none for a hand's stroke, a ruled line, or a piece too
- * short to say. Its two ends are left out: the eraser cuts between two points, a hair inside the circle.
+ * The circle a stroke's points follow, when the compass drew it, however much it was enlarged since: none for a hand's
+ * stroke, a ruled line, which bends nowhere, or a piece too short to say. Its two ends are left out: the eraser cuts
+ * between two points, a hair inside the circle.
  */
 export const arcCircle = (points: readonly InkPoint[]): ArcCircle | undefined => {
   if (points.length <= COMPASS_ARC.minSegments) {
@@ -36,10 +43,10 @@ export const arcCircle = (points: readonly InkPoint[]): ArcCircle | undefined =>
   }
   const circle = circleThrough([a, b, c]);
   const { center, radius } = circle;
-  const isOpening = radius <= COMPASS_OPENING.max + ARC_OUTLINE_TOLERANCE;
+  const isBent = bendOf([a, b, c]) > ARC_OUTLINE_TOLERANCE;
   const follows = ([x, y]: InkPoint): boolean =>
     Math.abs(Math.hypot(x - center[0], y - center[1]) - radius) <= ARC_OUTLINE_TOLERANCE;
-  return isOpening && inner.every(follows) ? circle : undefined;
+  return isBent && inner.every(follows) ? circle : undefined;
 };
 
 /** Half a circle round an arc's end, from one of its sides to the other, by way of `ahead`. */

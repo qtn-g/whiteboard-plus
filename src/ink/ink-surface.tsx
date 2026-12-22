@@ -1,21 +1,39 @@
 import { Jadis } from '@jadis/core';
+import { JlButton, JlIcon } from '@syware/jlib';
 
 import { i18n } from '../i18n/i18n';
 import { followGestures } from '../services/touch-gesture/touch-gesture.service';
-import { BLANK_PAPER, DEFAULT_INK_SETTINGS } from './ink.constants';
+import { nameButton } from '../shell/button-name';
+import { BLANK_PAPER, DEFAULT_INK_SETTINGS, INK_COLORS, INK_ICON } from './ink.constants';
 import { composeViewports, fitContain, fitWidth, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
 import {
   extendGesture,
   finishGesture,
   isErasing,
+  isSelectionGesture,
+  selectedAfter,
   showsChange,
   startArcGesture,
   startGesture,
   startRuledGesture,
+  startSelectionGesture,
   visibleStrokes,
 } from './ink-gesture';
-import { clear, createHistory, redo, scaleHistory, undo } from './ink-history';
-import { paintLiveStroke, paintPaper, paintScene } from './ink-render';
+import { clear, commit, createHistory, redo, scaleHistory, undo } from './ink-history';
+import { paintLiveStroke, paintLoop, paintPaper, paintScene } from './ink-render';
+import {
+  barPlace,
+  copyOffset,
+  copySelection,
+  recolorSelection,
+  removeSelection,
+  selectionFrame,
+  selectionLimits,
+  selectionOnScreen,
+  selectionPartAt,
+  transformViewport,
+} from './ink-selection';
+import { INK_SELECTION } from './ink-selection.constants';
 import styles from './ink-surface.css?inline';
 import {
   holdInstrument,
@@ -31,17 +49,21 @@ import { paintInstruments } from './instruments-render';
 import type {
   GestureStart,
   InkBackground,
+  InkBounds,
+  InkColor,
   InkGesture,
   InkHistory,
   InkPageMargin,
   InkPaper,
   InkPoint,
+  InkScene,
   InkSettings,
   InkSize,
   InkViewport,
   Stroke,
   ZoomDirection,
 } from '../types/ink.types';
+import type { SelectionEdit, SelectionPart } from '../types/ink-selection.types';
 import type { Instrument, InstrumentHold } from '../types/instruments.types';
 import type { ViewChange } from '../types/touch-gesture.types';
 import type { InstrumentName } from './instruments.constants';
@@ -54,14 +76,18 @@ import type { InstrumentName } from './instruments.constants';
  * pen or highlighter stroke started beside an instrument's edge is ruled along it. A zoomable surface, as the
  * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the strokes keep their own units, and
  * one drawn zoomed in is finer, as the pen's width is a width on the screen.
+ *
+ * With "Sélection", a finger draws a loop round some ink, or taps a stroke, to select it: a dashed frame goes round
+ * it, a handle at its corner, and a bar above it to copy or remove it. A finger in the frame moves it, on the handle
+ * resizes it; a colour chosen in the dock recolours it. None of them is ink: the selection goes with another tool, a
+ * step undone or redone, other ink, and is never kept.
  */
 export class WbInkSurface extends Jadis {
   static readonly selector = 'wb-ink-surface';
 
   readonly events = this.useEvents<{ change: InkHistory; view: InkViewport }>();
 
-  /** The tool, colour and width the next stroke takes: nothing shows them, so nothing draws when they change. */
-  settings: InkSettings = DEFAULT_INK_SETTINGS;
+  private _settings: InkSettings = DEFAULT_INK_SETTINGS;
 
   /** Whether the view zooms and slides: the whiteboard's does; the ink over the shared screen stays on its picture. */
   zoomable = false;
@@ -91,6 +117,9 @@ export class WbInkSurface extends Jadis {
 
   private _gesture: InkGesture | undefined = undefined;
 
+  /** The strokes selected with "Sélection", among the ink's, in its order. */
+  private _selection: readonly Stroke[] = [];
+
   /** A finger sliding, turning or opening an instrument. */
   private _hold: InstrumentHold | undefined = undefined;
 
@@ -107,20 +136,79 @@ export class WbInkSurface extends Jadis {
 
   private _pixelRatio = 1;
 
+  /** What the live canvas shows of each gesture under way: its stroke, its loop, or the selection it moves. */
+  private readonly _livePainters: Readonly<
+    Record<InkGesture['kind'], (context: CanvasRenderingContext2D, scene: InkScene) => void>
+  > = {
+    arc: (context, scene) => this.paintGestureStroke(context, scene),
+    draw: (context, scene) => this.paintGestureStroke(context, scene),
+    erase: (context, scene) => paintScene(context, scene),
+    loop: (context, scene) => this.paintGestureLoop(context, scene),
+    move: (context, scene) => this.paintMovedSelection(context, scene),
+    resize: (context, scene) => this.paintMovedSelection(context, scene),
+    rub: (context, scene) => paintScene(context, scene),
+    rule: (context, scene) => this.paintGestureStroke(context, scene),
+  };
+
   private readonly _refs = this.useRefs((ref) => ({
+    bar: ref<HTMLDivElement>('.selection-bar'),
+    board: ref<HTMLDivElement>('.board'),
+    copy: ref<JlButton>('.copy'),
     finished: ref<HTMLCanvasElement>('.finished'),
+    frame: ref<HTMLDivElement>('.selection-frame'),
+    handle: ref<HTMLDivElement>('.selection-handle'),
     instruments: ref<HTMLCanvasElement>('.instruments'),
     live: ref<HTMLCanvasElement>('.live'),
     paper: ref<HTMLCanvasElement>('.paper'),
+    remove: ref<JlButton>('.remove'),
+    room: ref<HTMLDivElement>('.selection-room'),
+    sides: ref<HTMLDivElement>('.selection-sides'),
   }));
+
+  constructor() {
+    super();
+    this.useTranslation(i18n, () => this.writeTexts());
+  }
+
+  /** The tool, colour, width and eraser's way the next gesture takes. Another tool than "Sélection" lets go of it. */
+  get settings(): InkSettings {
+    return this._settings;
+  }
+
+  set settings(settings: InkSettings) {
+    this._settings = settings;
+    if (settings.tool === 'select') {
+      return;
+    }
+    this.deselect();
+  }
 
   templateHtml(): Node {
     return (
       <>
-        <canvas class="paper" />
-        <canvas class="finished" />
-        <canvas class="instruments" />
-        <canvas class="live" />
+        {/* What a finger acts on: the canvases, and the selection's frame and handle over them. */}
+        <div class="board">
+          <canvas class="paper" />
+          <canvas class="finished" />
+          <canvas class="instruments" />
+          <canvas class="live" />
+          <div class="selection-frame" hidden={true} />
+          <div class="selection-handle" role="img" hidden={true} />
+        </div>
+        {/* Never seen: where the bar may go, clear of the pane's header and of the dock; and between a page's buttons. */}
+        <div class="selection-room" />
+        <div class="selection-sides" />
+        {/* Beside the board, not in it: a tap on its buttons draws nothing. */}
+        <div class="selection-bar" role="toolbar" hidden={true}>
+          <JlButton class="copy" variant="ghost" onPress={() => this.duplicateSelected()}>
+            <JlIcon name={INK_ICON.copy} size={INK_SELECTION.iconSize} />
+            <span class="name" />
+          </JlButton>
+          <JlButton class="remove" variant="ghost" onPress={() => this.removeSelected()}>
+            <JlIcon name={INK_ICON.remove} size={INK_SELECTION.iconSize} />
+            <span class="name" />
+          </JlButton>
+        </div>
       </>
     );
   }
@@ -130,10 +218,11 @@ export class WbInkSurface extends Jadis {
   }
 
   onConnect(): void {
-    followGestures(this._refs.live, {
+    followGestures(this._refs.board, {
       handlers: {
         strokeCancel: () => this.cancel(),
         strokeEnd: () => this.up(),
+        strokeLost: () => this.lose(),
         strokeMove: (event) => this.move(event),
         strokeStart: (event) => this.down(event),
         view: (change) => this.changeView(change),
@@ -147,7 +236,15 @@ export class WbInkSurface extends Jadis {
     }
     const observer = new ResizeObserver(() => this.resize());
     observer.observe(this);
-    this.killSignal.addEventListener('abort', () => observer.disconnect());
+    // The header or the dock on more rows, or fewer: the bar keeps clear of them.
+    const roomObserver = new ResizeObserver(() => this.drawSelection());
+    [this._refs.room, this._refs.sides].forEach((room) => {
+      roomObserver.observe(room);
+    });
+    this.killSignal.addEventListener('abort', () => {
+      observer.disconnect();
+      roomObserver.disconnect();
+    });
   }
 
   strokes(): readonly Stroke[] {
@@ -159,23 +256,50 @@ export class WbInkSurface extends Jadis {
     return this._history.get();
   }
 
+  /** The strokes selected with "Sélection": none when nothing is. */
+  selectedStrokes(): readonly Stroke[] {
+    return this._selection;
+  }
+
   undo(): void {
+    this.deselect();
     this._history.set(undo(this._history.get()));
   }
 
   redo(): void {
+    this.deselect();
     this._history.set(redo(this._history.get()));
   }
 
   clear(): void {
+    this.deselect();
     this._history.set(clear(this._history.get()));
   }
 
   /** Shows other ink, such as another board's, with nothing to undo yet, from its top left corner at 100 %. */
   load(strokes: readonly Stroke[]): void {
+    this.deselect();
     this.endGesture();
     this._history.set(createHistory(strokes));
     this.applyView(IDENTITY_VIEWPORT);
+  }
+
+  /**
+   * A colour chosen in the dock: every selected stroke takes it, as one step to undo, a highlighter's still
+   * see-through. Strokes that all have it already, or nothing selected, change nothing.
+   */
+  recolor(color: InkColor): void {
+    this.applySelectionEdit((current) => recolorSelection(current, INK_COLORS[color]));
+  }
+
+  /** Lets go of the selection, and of a loop, a move or a resize under way: the ink stays where it was. */
+  deselect(): void {
+    if (this._selection.length === 0 && !this.isSelecting()) {
+      return;
+    }
+    this._selection = [];
+    this.dropSelectingGesture();
+    this.drawSelection();
   }
 
   /** How many CSS pixels one of the ink's units takes with the view at 100 %: the content fitted to the canvas. */
@@ -212,8 +336,25 @@ export class WbInkSurface extends Jadis {
 
   /** The ink's units change size, such as a shared screen captured at twice its pixels: the ink stays where it was. */
   rescale(factor: number): void {
+    this.deselect();
     this.endGesture();
     this._history.set(scaleHistory(this._history.get(), factor));
+    this.paintLive();
+  }
+
+  /** Whether a loop, a move or a resize is under way. */
+  private isSelecting(): boolean {
+    const gesture = this._gesture;
+    return gesture !== undefined && (gesture.kind === 'loop' || isSelectionGesture(gesture));
+  }
+
+  /** Drops a loop, a move or a resize under way, the ink painted again without it; any other gesture goes on. */
+  private dropSelectingGesture(): void {
+    if (!this.isSelecting()) {
+      return;
+    }
+    this.endGesture();
+    this.paintFinished();
     this.paintLive();
   }
 
@@ -250,6 +391,7 @@ export class WbInkSurface extends Jadis {
     this.paintFinished();
     this.paintInstruments();
     this.paintLive();
+    this.drawSelection();
     this.events.emit('view', view);
   }
 
@@ -271,6 +413,7 @@ export class WbInkSurface extends Jadis {
     this.paintFinished();
     this.paintInstruments();
     this.paintLive();
+    this.drawSelection();
   }
 
   /** Where the content lands without the teacher's view: contained, or fitted to the width within its margins. */
@@ -284,16 +427,22 @@ export class WbInkSurface extends Jadis {
   }
 
   /**
-   * One stroke at a time: the gestures say which pointer draws it. On an instrument, the finger moves it instead, or
-   * draws with it, and brings it on top; beside an edge, the stroke is ruled along it.
+   * One stroke at a time: the gestures say which pointer draws it. On a selection's handle or in its frame, the finger
+   * resizes or moves it; on an instrument, elsewhere, it moves the instrument instead, or draws with it, and brings it
+   * on top; beside an edge, the stroke is ruled along it. A loop started elsewhere lets go of the selection at once.
    */
   private down(event: PointerEvent): void {
     if (this._gesture || this._hold) {
       return;
     }
-    const rect = this._refs.live.getBoundingClientRect();
+    const rect = this._refs.board.getBoundingClientRect();
     this._origin = [rect.left, rect.top];
     const point = this.toInk(event);
+    const selected = this.selectionPartAt(point);
+    if (selected) {
+      this.startSelectionGesture({ part: selected, point });
+      return;
+    }
     const instruments = this.instruments.get();
     const touch = { point, scale: this._viewport.scale };
     const hold = holdInstrument(instruments, touch);
@@ -303,6 +452,7 @@ export class WbInkSurface extends Jadis {
       this.instruments.set(raiseInstrument(instruments, hold.name));
       return;
     }
+    this.deselect();
     const edge = instrumentEdgeNear(instruments, touch);
     this._gesture = edge ? startRuledGesture(start, edge) : startGesture(start);
     this.paintGesture();
@@ -315,6 +465,35 @@ export class WbInkSurface extends Jadis {
       return;
     }
     this._hold = hold;
+  }
+
+  /** The part of the selection under a finger, if anything is selected. */
+  private selectionPartAt(point: InkPoint): SelectionPart | undefined {
+    const selection = this._selection;
+    if (selection.length === 0) {
+      return undefined;
+    }
+    const scale = this._viewport.scale;
+    return selectionPartAt({ frame: selectionFrame({ scale, selection }), point, scale });
+  }
+
+  /** The selected strokes leave the finished ink, and follow the finger on the live canvas, the bar hidden meanwhile. */
+  private startSelectionGesture({ part, point }: { readonly part: SelectionPart; readonly point: InkPoint }): void {
+    this._gesture = startSelectionGesture({
+      limits: this.limits(),
+      part,
+      point,
+      scale: this._viewport.scale,
+      selection: this._selection,
+    });
+    this.paintFinished();
+    this.paintLive();
+    this.drawSelection();
+  }
+
+  /** Where a selection may go: within the page or the picture, or past the whiteboard's top and left edges never. */
+  private limits(): InkBounds {
+    return selectionLimits(this.content.get());
   }
 
   private move(event: PointerEvent): void {
@@ -355,21 +534,75 @@ export class WbInkSurface extends Jadis {
       return;
     }
     this.endGesture();
+    const before = this._history.get();
+    const history = finishGesture(gesture, before);
+    this._selection = selectedAfter(gesture, {
+      before: before.strokes,
+      history,
+      scale: this._viewport.scale,
+      selection: this._selection,
+    });
     this.paintLive();
-    this.commit(finishGesture(gesture, this._history.get()));
+    this.commit(history);
+    this.drawSelection();
   }
 
-  /** The ink after a gesture: an eraser that touched nothing changed nothing, and says no change. */
+  /**
+   * The pointer went to another app with no finger lifted, as with Cmd-Tab: a loop, a move or a resize is cancelled,
+   * as the teacher never let go of it; what a pen, a highlighter or an eraser did so far stays.
+   */
+  private lose(): void {
+    if (this.isSelecting()) {
+      this.cancel();
+      return;
+    }
+    this.up();
+  }
+
+  /**
+   * The ink after a gesture: an eraser that touched nothing, a loop, or a selection let go where it was changed
+   * nothing, and say no change; the strokes a move took from the finished ink go back to it.
+   */
   private commit(history: InkHistory): void {
     if (history === this._history.get()) {
+      this.paintFinished();
       return;
     }
     this._history.set(history);
   }
 
+  /** An edit of the selection from its bar or the dock, as one step to undo: none when it changes nothing. */
+  private applySelectionEdit(edit: (current: SelectionEdit) => SelectionEdit): void {
+    const history = this._history.get();
+    if (this._selection.length === 0 || this._gesture) {
+      return;
+    }
+    const edited = edit({ selection: this._selection, strokes: history.strokes });
+    if (edited.strokes === history.strokes) {
+      return;
+    }
+    this._selection = edited.selection;
+    this._history.set(commit(history, edited.strokes));
+    this.drawSelection();
+  }
+
+  /** "Dupliquer": a copy lands 32 CSS pixels lower and to the right, within the edges, and is the selection. */
+  private duplicateSelected(): void {
+    const scale = this._viewport.scale;
+    const frame = selectionFrame({ scale, selection: this._selection });
+    const offset = copyOffset({ frame, limits: this.limits(), scale });
+    this.applySelectionEdit((current) => copySelection(current, offset));
+  }
+
+  /** "Supprimer": the selected strokes go, and the selection with them. */
+  private removeSelected(): void {
+    this.applySelectionEdit(removeSelection);
+  }
+
   /**
-   * The system took the pointer back, or a second finger came to move the view: the stroke leaves nothing, and the
-   * instrument stays where it was moved to.
+   * The system took the pointer back, or a second finger came to move the view: the stroke leaves nothing, a loop
+   * selects nothing, a move or a resize puts the selection back where it was, and the instrument stays where it was
+   * moved to.
    */
   private cancel(): void {
     if (this._hold) {
@@ -382,6 +615,7 @@ export class WbInkSurface extends Jadis {
     this.endGesture();
     this.paintFinished();
     this.paintLive();
+    this.drawSelection();
   }
 
   private endGesture(): void {
@@ -413,11 +647,16 @@ export class WbInkSurface extends Jadis {
   }
 
   private paintGesture(): void {
-    if (this._gesture && isErasing(this._gesture)) {
+    const gesture = this._gesture;
+    if (gesture && isErasing(gesture)) {
       this.paintFinished();
       return;
     }
     this.paintLive();
+    if (!(gesture && isSelectionGesture(gesture))) {
+      return;
+    }
+    this.drawSelection();
   }
 
   private paintInstruments(): void {
@@ -467,12 +706,124 @@ export class WbInkSurface extends Jadis {
     }
     const scene = { background: undefined, pixelRatio: this._pixelRatio, strokes: [], viewport: this._viewport };
     const gesture = this._gesture;
-    if (!gesture || isErasing(gesture)) {
+    if (!gesture) {
       paintScene(context, scene);
+      return;
+    }
+    this._livePainters[gesture.kind](context, scene);
+  }
+
+  private paintGestureStroke(context: CanvasRenderingContext2D, scene: InkScene): void {
+    const gesture = this._gesture;
+    if (!(gesture?.kind === 'draw' || gesture?.kind === 'rule' || gesture?.kind === 'arc')) {
       return;
     }
     paintLiveStroke(context, { ...scene, live: gesture.stroke });
   }
+
+  private paintGestureLoop(context: CanvasRenderingContext2D, { pixelRatio, viewport }: InkScene): void {
+    if (this._gesture?.kind !== 'loop') {
+      return;
+    }
+    paintLoop(context, { pixelRatio, points: this._gesture.points, viewport });
+  }
+
+  /** The selection where a move or a resize takes it, drawn as it is, seen through a viewport that moves it. */
+  private paintMovedSelection(context: CanvasRenderingContext2D, scene: InkScene): void {
+    const gesture = this._gesture;
+    if (!(gesture && isSelectionGesture(gesture))) {
+      return;
+    }
+    paintScene(context, {
+      ...scene,
+      strokes: gesture.selection,
+      viewport: transformViewport(scene.viewport, gesture.transform),
+    });
+  }
+
+  /**
+   * The selection's frame, handle and bar, in CSS pixels over the view: they keep their size at any zoom. The frame
+   * and the handle follow a move or a resize under way; the bar hides meanwhile.
+   */
+  private drawSelection(): void {
+    const { bar, frame, handle } = this._refs;
+    const selection = this._selection;
+    const gesture = this._gesture;
+    const moving = gesture && isSelectionGesture(gesture) ? gesture : undefined;
+    frame.hidden = selection.length === 0;
+    handle.hidden = selection.length === 0;
+    bar.hidden = selection.length === 0 || moving !== undefined;
+    if (selection.length === 0) {
+      return;
+    }
+    const onScreen = selectionOnScreen({ selection, transform: moving?.transform, viewport: this._viewport });
+    placeAt(frame, { height: onScreen.bottom - onScreen.top, width: onScreen.right - onScreen.left, ...onScreen });
+    placeAt(handle, { left: onScreen.right, top: onScreen.bottom });
+    if (moving) {
+      return;
+    }
+    this.stackBar();
+    placeAt(
+      bar,
+      barPlace({
+        bar: { height: bar.offsetHeight, width: bar.offsetWidth },
+        frame: onScreen,
+        room: boxOf(this._refs.room),
+        sides: boxOf(this._refs.sides),
+      }),
+    );
+  }
+
+  /**
+   * The bar's buttons side by side, or one under the other in a pane too narrow for that: between a page's buttons
+   * wherever the frame is, so the bar keeps its shape as the view moves. In one narrower still, each icon goes over
+   * its name.
+   */
+  private stackBar(): void {
+    const { bar, room, sides } = this._refs;
+    bar.classList.remove('stacked', 'narrow');
+    bar.classList.toggle('stacked', bar.offsetWidth > Math.min(room.offsetWidth, sides.offsetWidth));
+    bar.classList.toggle('narrow', bar.offsetWidth > room.offsetWidth);
+  }
+
+  private writeTexts(): void {
+    const { bar, copy, handle, remove } = this._refs;
+    bar.setAttribute('aria-label', i18n.t('ink.tools.select'));
+    nameButton(copy, i18n.t('ink.selection.copy'));
+    nameButton(remove, i18n.t('ink.selection.remove'));
+    const resize = i18n.t('ink.selection.resize');
+    handle.setAttribute('aria-label', resize);
+    handle.title = resize;
+    // Its names longer or shorter, the bar is centred again.
+    this.drawSelection();
+  }
 }
+
+/** An element's box, in CSS pixels from the surface's top left corner. */
+const boxOf = ({ offsetHeight, offsetLeft, offsetTop, offsetWidth }: HTMLElement): InkBounds => ({
+  bottom: offsetTop + offsetHeight,
+  left: offsetLeft,
+  right: offsetLeft + offsetWidth,
+  top: offsetTop,
+});
+
+/** Places an element of the selection over the board, in CSS pixels from its top left corner. */
+const placeAt = (
+  element: HTMLElement,
+  {
+    height,
+    left,
+    top,
+    width,
+  }: { readonly left: number; readonly top: number; readonly width?: number; readonly height?: number },
+): void => {
+  element.style.left = `${left}px`;
+  element.style.top = `${top}px`;
+  if (width === undefined || height === undefined) {
+    return;
+  }
+  element.style.width = `${width}px`;
+  element.style.height = `${height}px`;
+};
 
 WbInkSurface.register();

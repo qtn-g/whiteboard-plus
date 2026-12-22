@@ -24,6 +24,12 @@
 /* The page and its ink: the surface fits the page to its width, under the pane's header, and draws the ground's margins clear. */
 .surface {
   grid-area: 1 / 1;
+  /* A selection's bar keeps clear of the header, the dock and, at their height, the pages' buttons, a space round them. */
+  --wb-covered-top: calc(var(--wb-header-bottom, 0px) + var(--jl-space-2));
+  --wb-covered-bottom: calc(var(--wb-dock-height, 0px) + var(--wb-dock-gap) + var(--jl-space-2));
+  --wb-sides-width: calc(var(--jl-space-2) + var(--jl-control-lg) + var(--jl-space-2));
+  --wb-sides-height: calc(var(--jl-space-2) + var(--jl-control-lg) + var(--jl-space-2));
+  --wb-sides-top: calc((100% - var(--wb-dock-clearance) - var(--wb-sides-height)) / 2);
 }
 
 /*

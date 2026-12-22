@@ -298,5 +298,7 @@ In **5. Drawing over the shared screen**, after "The cover over a shared slide�
   hand.
 - The circle shown dotted before it is drawn, filled circles, and other shapes.
 - Keeping the instruments on the board across a reload.
-- "Sélection" (R5), which is not on `master` yet: once both are there, a finger on an instrument still takes the
-  instrument first, and the compass draws with the pen, as with the eraser.
+- Anything more with "Sélection" (R5) than this: a finger on an instrument takes the instrument, but where a selection's
+  frame, handle or bar lies over it, which take the finger first; a loop is never ruled along an edge; the compass draws
+  with the pen, as with the eraser, and what is selected stays selected. A circle moved, enlarged or copied stays even
+  all round, whatever its size.

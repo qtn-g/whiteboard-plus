@@ -3,12 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { createInkTargetService } from '../../src/services/ink-target/ink-target.service';
 
-import type { InkSettings } from '../../src/types/ink.types';
+import type { InkColor, InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkDockView, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
+  /** The colours chosen as a choice, which recolour what the ink has selected; and each time it let go of it. */
+  const recolored: InkColor[] = [];
+  const released: number[] = [];
   const target: InkTarget = {
     inkState: () => ({
       canRedo: false,
@@ -18,10 +21,12 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
       zoom: undefined,
       ...state,
     }),
+    recolorInk: (color) => recolored.push(color),
+    releaseInk: () => released.push(released.length),
     runInk: (command) => commands.push(command),
     useInkSettings: (each) => chosen.push(each),
   };
-  return { chosen, commands, target };
+  return { chosen, commands, recolored, released, target };
 };
 
 const createService = (kept?: InkSettings) => {
@@ -190,5 +195,34 @@ describe('inkTargets', () => {
     service.run('clear');
 
     expect(driven.commands).toEqual(['clear']);
+  });
+
+  it('gives a colour chosen to the ink driven as a choice, the one chosen already too; attaching gives none', () => {
+    const { service } = createService({ ...DEFAULT_INK_SETTINGS, color: 'blue' });
+    const ink = fakeInk();
+    service.attach(ink.target, { signal: new AbortController().signal });
+    expect(ink.recolored).toEqual([]);
+
+    service.choose({ color: 'blue' });
+    service.choose({ color: 'red' });
+    service.choose({ tool: 'select' });
+    service.attach(fakeInk().target, { signal: new AbortController().signal });
+    service.attach(ink.target, { signal: new AbortController().signal });
+
+    expect(ink.recolored).toEqual(['blue', 'red']);
+  });
+
+  it('lets go of what the ink driven selected once the dock drives another, not when it drives it again', () => {
+    const { service } = createService();
+    const left = fakeInk();
+    const right = fakeInk();
+    service.attach(left.target, { paneId: 'pane-1', signal: new AbortController().signal });
+    service.attach(left.target, { paneId: 'pane-1', signal: new AbortController().signal });
+    expect(left.released).toEqual([]);
+
+    service.attach(right.target, { paneId: 'pane-2', signal: new AbortController().signal });
+
+    expect(left.released).toHaveLength(1);
+    expect(right.released).toEqual([]);
   });
 });

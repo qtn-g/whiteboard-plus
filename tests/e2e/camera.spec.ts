@@ -5,9 +5,13 @@ import {
   cameraMissing,
   DOCUMENT_CAMERA,
   drawStroke,
+  expectBarInNarrowPane,
+  expectBarWithinReach,
   fakeCameras,
   MAC_CAMERA,
+  NARROWEST_PANE,
   setCameraGround,
+  splitAt,
   strokeCounts,
 } from './support';
 
@@ -229,4 +233,42 @@ test('turns the camera on, draws and saves with no network once opened online', 
   const picture = await readPng(page, { download, spots: [MIDDLE] });
   expect([picture.width, picture.height]).toEqual([DOCUMENT_CAMERA.width, DOCUMENT_CAMERA.height]);
   expect(isRed(picture.colors[0])).toBe(true);
+});
+
+test("keeps the selection's buttons clear of the header on two rows, in a narrow pane", async ({ page }) => {
+  await page.setViewportSize({ height: 800, width: 1440 });
+  await openCamera(page);
+  await turnOn(page);
+  await splitAt(page, NARROWEST_PANE);
+
+  await expectBarWithinReach(page, {
+    app: 'wb-camera-app',
+    stroke: [
+      [70, 150],
+      [110, 150],
+    ],
+  });
+});
+
+test("keeps the selection's buttons clear of the dock on two rows", async ({ page }) => {
+  await page.setViewportSize({ height: 768, width: 1024 });
+  await openCamera(page);
+  await turnOn(page);
+
+  await expectBarWithinReach(page, {
+    app: 'wb-camera-app',
+    stroke: [
+      [480, 40],
+      [500, 420],
+    ],
+  });
+});
+
+test("keeps the selection's buttons whole in the narrowest pane, 1024 pixels wide", async ({ page }) => {
+  await page.setViewportSize({ height: 768, width: 1024 });
+  await openCamera(page);
+  await turnOn(page);
+  await splitAt(page, NARROWEST_PANE);
+
+  await expectBarInNarrowPane(page, 'wb-camera-app');
 });

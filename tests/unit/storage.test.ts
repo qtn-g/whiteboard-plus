@@ -173,6 +173,17 @@ describe('settings repository', () => {
       { color: 'blue', eraser: 'stroke', tool: 'pen', width: 'thick' },
     ]);
   });
+  it('keeps the tool "Sélection" with the ink settings, read back after a reload; an unknown tool is still refused', async () => {
+    const database = openDatabase();
+    const selecting = { color: 'red', eraser: 'part', tool: 'select', width: 'thin' } as const;
+    await createSettingsRepository(database).write({ key: 'ink', value: selecting });
+
+    const read = await createSettingsRepository(database).readAll();
+
+    expect(read.ok && read.value.ink).toEqual(selecting);
+    expect(isInkSettings(selecting)).toBe(true);
+    expect(isInkSettings({ ...selecting, tool: 'lasso' })).toBe(false);
+  });
 });
 
 describe('setting guards', () => {

@@ -16,6 +16,7 @@ import { stopShareWithItsWindow } from './share-window';
 import {
   PANE_HIDDEN_SLOT,
   PANE_SLOTS,
+  SHELL_COVER_PROPERTY,
   SPLIT_DIVIDER_PART,
   SPLIT_DRAGGING_ATTRIBUTE,
   SPLIT_KEY_DIRECTION,
@@ -108,6 +109,20 @@ export class WbShell extends Jadis {
     // Captured before the split view's own keys, which move the divider by 2 % with no input to change it: the
     // arrows move it by 5 %.
     split.addEventListener('keydown', (event) => this.stepDivider(event), { capture: true, signal: this.killSignal });
+    this.watchDock();
+  }
+
+  /** How tall the dock is, on two rows in a narrow window: what an app floats over its content keeps clear of it. */
+  private watchDock(): void {
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const { dock, shell } = this._refs;
+    const observer = new ResizeObserver(() =>
+      shell.style.setProperty(SHELL_COVER_PROPERTY.dockHeight, `${dock.offsetHeight}px`),
+    );
+    observer.observe(dock);
+    this.killSignal.addEventListener('abort', () => observer.disconnect());
   }
 
   /** Says once that the share stopped with its window, and offers it again: from the toast's tap, as browsers ask. */
