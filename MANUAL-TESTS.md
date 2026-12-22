@@ -209,6 +209,7 @@ The instruments, on the whiteboard only:
       the sheet, drawing on the screen, does nothing. The share window, on the other screen, shows the slide whole.
       "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its header; on
       the apps, "Rideau" is not offered. Open another app in a covered pane, or reload: the cover is gone.
+- [ ] "Rideau" pressed, on the MacBook's screen: leave the mouse over it: it stays white on black, easy to read.
 
 ## 6. The document camera
 

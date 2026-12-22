@@ -22,7 +22,9 @@ and I want a pupil to come and use them with one finger."
 3. The three are independent: any of them can lie on the board together, one of each at most.
 4. "Géométrie" is pressed (black) while at least one instrument lies on the board, as it was for the set square. Its
    name and its icon stay readable while its menu is open, pressed or not. Its icon becomes a pencil and a ruler
-   (`pencil-ruler`), as it now stands for all three; the set square keeps its triangle in the menu.
+   (`pencil-ruler`), as it now stands for all three; the set square keeps its triangle in the menu. "Rideau", a
+   button of the same kind, gets the same: pressed, it now stays white on black under the mouse, where it turned white
+   on pale grey and could not be read.
 
 Decided here: a menu, rather than two more buttons. The whiteboard's dock is full at 1920 pixels, and a button that
 stays in place at the same width moves nothing under the finger. The set square takes two taps instead of one, each a
@@ -279,6 +281,10 @@ After "Open another board from "Tableaux": the set square stays where it was…"
       they are gone.
 - [ ] The same in Safari. At 1920 pixels, split, the dock stays on one row, as before; in German, "Geometrie", "Lineal",
       "Geodreieck", "Zirkel".
+
+In **5. Drawing over the shared screen**, after "The cover over a shared slide…":
+
+- [ ] "Rideau" pressed, on the MacBook's screen: leave the mouse over it: it stays white on black, easy to read.
 
 ## Out of scope
 
