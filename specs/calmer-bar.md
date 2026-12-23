@@ -43,7 +43,8 @@ Decided here:
 
 ### The strip
 
-1. It opens just above the bar, in the tab's place, near its button, and always whole inside the window.
+1. It opens just above the bar, in the tab's place, and always whole inside the window. The strips of colours, the pen's
+   and the highlighter's, start at the bar's left edge; the eraser's is centred over its button.
 2. **Stylo**: Noir, Bleu, Rouge, Vert, Orange, Violet, then Fin, Moyen, Épais. **Surligneur**: Jaune, Vert, Rose, Bleu,
    then the same three widths. **Gomme**: "Par endroits" and "Trait entier", with today's pictures. Colours are 46 dots
    in 92 × 100 targets, their names under them, the current one ringed; the current width or way is on grey. On a narrow
@@ -192,6 +193,8 @@ The tab and the strip:
 - **AC8** — A tap on the tab, or on the active tool, opens its strip with the choices listed above, named, the current
   one pressed; a tap on an inactive tool chooses it and opens nothing. `aria-expanded` follows. Checked in
   `tests/unit/dock.test.ts` and, with the mouse, in `tests/e2e/dock.spec.ts`.
+- **AC8b** — The pen's and the highlighter's strips start at the bar's left edge. Checked in
+  `tests/unit/dock-place.test.ts` and end to end in `tests/e2e/dock.spec.ts`.
 - **AC9** — A tap on a colour, a width or an eraser's way applies it, closes the strip and brings the tab back; the next
   stroke has it. Checked in `tests/unit/dock.test.ts` and `tests/e2e/dock.spec.ts`.
 - **AC10** — Holding the button or the tab 380 ms without moving opens the strip, and releasing leaves it open with

@@ -78,7 +78,7 @@ export interface DockChoice {
   readonly name: () => string;
 }
 
-/** Where something the bar opens may go across: over its button, whole within the bar's room. */
+/** Where something the bar opens may go across: what it is placed by, its button or the bar, and the room it has. */
 export interface DockOverlayRoom {
   readonly anchor: DockSpan;
   readonly room: DockSpan;

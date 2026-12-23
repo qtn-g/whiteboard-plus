@@ -231,6 +231,25 @@ test('chooses a colour in two taps from the tab, its next stroke in it, and clos
   await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
 });
 
+for (const { height, width } of [
+  { height: 1080, width: 1920 },
+  { height: 768, width: 1024 },
+]) {
+  test(`starts the strips of colours at the bar's left edge, ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    await openBoard(page);
+    const barLeft = Math.round((await boxOf(dockOf(page))).x);
+
+    for (const tool of ['pen', 'highlighter']) {
+      await barButton(page, 'move').click();
+      await barButton(page, tool).click();
+      await barButton(page, tool).click();
+      await expect.poll(async () => Math.round((await boxOf(openOverlay(page))).x)).toBe(barLeft);
+      await page.keyboard.press('Escape');
+    }
+  });
+}
+
 test('opens the strip of a tool held, its tab too, and changes nothing on release', async ({ page }) => {
   await openBoard(page);
   await pressAt(page, await middleOf(barButton(page, 'highlighter')));

@@ -32,7 +32,7 @@ import { DOCK_ACTION_ICON, DOCK_ACTION_NAME, DOCK_BOARD_ACTIONS, DOCK_SCREEN_ACT
 import { DOCK_HIGHLIGHT_TEXT, DOCK_PEN_TEXT } from './dock-colors.constants';
 import { inkContextOf } from './dock-context';
 import { nextFocusIndex } from './dock-focus';
-import { overlayLeft } from './dock-place';
+import { colorStripLeft, overlayLeft } from './dock-place';
 import { followToolPresses, isFromKeyboard } from './dock-press';
 import { swallowOutsidePresses } from './outside-press';
 import {
@@ -915,7 +915,7 @@ export class WbDock extends Jadis {
     this.paintBackgrounds();
   }
 
-  /** What shows goes over its button, whole on the screen. */
+  /** What shows goes over its button, a strip of colours from the bar's left edge, whole on the screen. */
   private placeAbove(): void {
     this.placeOverlay();
     this.placeZoom();
@@ -927,7 +927,7 @@ export class WbDock extends Jadis {
     if (!(open && overlay)) {
       return;
     }
-    this.place(overlay, this.openerOf(open));
+    this.place(overlay, this.leftOf(open, overlay));
   }
 
   private placeZoom(): void {
@@ -935,7 +935,8 @@ export class WbDock extends Jadis {
     if (!move || this._refs.zoom.hidden) {
       return;
     }
-    this.place(this._refs.zoom, move);
+    const { zoom } = this._refs;
+    this.place(zoom, overlayLeft({ anchor: spanOf(move), room: spanOf(this), width: zoom.offsetWidth }));
   }
 
   /** A message just came over what shows above the bar: it goes back on top, so that no tap on it is lost. */
@@ -943,9 +944,15 @@ export class WbDock extends Jadis {
     [this._refs.zoom, ...this._overlays.values()].forEach(raiseAbove);
   }
 
-  private place(element: HTMLElement, button: HTMLElement): void {
+  private leftOf(open: DockOverlay, { offsetWidth: width }: HTMLElement): number {
+    const room = spanOf(this);
+    return DOCK_INKED_TOOLS.some((tool) => tool === open)
+      ? colorStripLeft({ anchor: spanOf(this._refs.bar), room, width })
+      : overlayLeft({ anchor: spanOf(this.openerOf(open)), room, width });
+  }
+
+  private place(element: HTMLElement, left: number): void {
     const bar = this._refs.bar.getBoundingClientRect();
-    const left = overlayLeft({ anchor: spanOf(button), room: spanOf(this), width: element.offsetWidth });
     element.style.left = `${left}px`;
     element.style.bottom = `${window.innerHeight - bar.top + DOCK_OVERLAY_GAP}px`;
   }
