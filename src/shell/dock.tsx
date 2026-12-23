@@ -299,8 +299,14 @@ export class WbDock extends Jadis {
       icon: INK_ICON[tool],
       onPress: () => this.chooseTool(tool),
     });
-    this._tools.set(tool, button);
+    this.keepTool(tool, button);
     return button;
+  }
+
+  /** A tool shows no context menu: a finger that rests on one asks for none. */
+  private keepTool(tool: InkTool, button: HTMLButtonElement): void {
+    button.addEventListener('contextmenu', (event) => event.preventDefault());
+    this._tools.set(tool, button);
   }
 
   /** A tool with choices: its tab rises from it, one target with it, and a hold or a swipe up opens its strip. */
@@ -312,8 +318,7 @@ export class WbDock extends Jadis {
     });
     button.setAttribute('aria-describedby', `${tool}-text`);
     button.append(this.createTab(tool));
-    button.addEventListener('contextmenu', (event) => event.preventDefault());
-    this._tools.set(tool, button);
+    this.keepTool(tool, button);
     return button;
   }
 

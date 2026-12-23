@@ -369,10 +369,15 @@ describe('wb-dock', () => {
         element?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })) === false;
 
       expect(
-        ['.dock .pen', '.dock .pen .tab', '.dock .highlighter', '.dock .eraser', '.pen-strip .choice'].map((selector) =>
-          isPrevented(find(dock, selector)),
-        ),
-      ).toEqual([true, true, true, true, true]);
+        [
+          '.dock .pen',
+          '.dock .pen .tab',
+          '.dock .highlighter',
+          '.dock .eraser',
+          '.dock .move',
+          '.pen-strip .choice',
+        ].filter((selector) => !isPrevented(find(dock, selector))),
+      ).toEqual([]);
     });
 
     it('closes the strip of a tool once another is chosen elsewhere, and all of it once the ink goes', async () => {
