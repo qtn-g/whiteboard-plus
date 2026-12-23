@@ -60,7 +60,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
 });
 
-test('shows seven buttons 128 by 100, their icons 34 and their names 18, at 1920 pixels', async ({ page }) => {
+test('shows seven buttons 104 by 80, their icons 28 and their names 16, at 1920 pixels', async ({ page }) => {
   await page.setViewportSize({ height: 1080, width: 1920 });
   await openBoard(page);
 
@@ -79,15 +79,15 @@ test('shows seven buttons 128 by 100, their icons 34 and their names 18, at 1920
   expect(buttons).toEqual(
     ['Stylo', 'Surligneur', 'Gomme', 'Déplacer', 'Annuler', 'Rétablir', 'Plus'].map((name) => [
       name,
-      128,
-      100,
-      34,
-      '18px',
+      104,
+      80,
+      28,
+      '16px',
       '600',
     ]),
   );
   const tab = await boxOf(page.locator('wb-dock .pen .tab'));
-  expect([Math.round(tab.width), tab.height]).toEqual([146, 52]);
+  expect([Math.round(tab.width), tab.height]).toEqual([119, 42]);
 });
 
 for (const { actions, language } of [

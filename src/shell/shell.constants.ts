@@ -20,7 +20,7 @@ export const DOCK_SIDE_ICON: Readonly<Record<SplitSide, string>> = {
 };
 
 /** An icon in the bar and in what "Plus" opens, in CSS pixels, over its name: read from the back of the room. */
-export const DOCK_ICON_SIZE = 34;
+export const DOCK_ICON_SIZE = 28;
 
 /** An icon in a pane's header. */
 export const PANE_ICON_SIZE = 22;
@@ -29,16 +29,16 @@ export const PANE_ICON_SIZE = 22;
 export const DOCK_LABEL_ICON_SIZE = 22;
 
 /** The arrow of the tab over the active tool: it says the choices open upwards. */
-export const DOCK_TAB_ARROW_SIZE = 20;
+export const DOCK_TAB_ARROW_SIZE = 16;
 
 /** A colour's dot in the tab over the active tool, in CSS pixels: the current one stands out. */
-export const DOCK_TAB_DOT = { current: 22, other: 13 } as const;
+export const DOCK_TAB_DOT = { current: 18, other: 11 } as const;
 
 /** How far over the bar what it opens shows, in CSS pixels. */
 export const DOCK_OVERLAY_GAP = 12;
 
 /** An instrument's picture in the choices of "Géométrie": read from the back of the room. */
-export const DOCK_INSTRUMENT_ICON_SIZE = 36;
+export const DOCK_INSTRUMENT_ICON_SIZE = 30;
 
 /**
  * Each width's line in the dock, its thickness in CSS pixels: about the pen's own, the thin one a little thicker
