@@ -30,7 +30,7 @@ const pathOf = (stroke: Stroke): Path2D => {
   if (cached) {
     return cached;
   }
-  const path = new Path2D(outlinePath(strokeOutline(stroke, true)));
+  const path = new Path2D(outlinePath(strokeOutline(stroke)));
   paths.set(stroke, path);
   return path;
 };
@@ -129,10 +129,41 @@ export const paintScene = (context: CanvasRenderingContext2D, scene: InkScene): 
   drawScene(context, scene);
 };
 
+/**
+ * The strokes a scene adds over one already painted, when that is all that changed: none when anything else did, and the
+ * scene must be painted whole.
+ */
+export const strokesAdded = (painted: InkScene, scene: InkScene): readonly Stroke[] | undefined => {
+  const isSameView =
+    painted.background === scene.background &&
+    painted.pixelRatio === scene.pixelRatio &&
+    painted.viewport === scene.viewport;
+  const isLonger = scene.strokes.length > painted.strokes.length;
+  return isSameView && isLonger && painted.strokes.every((stroke, index) => stroke === scene.strokes[index])
+    ? scene.strokes.slice(painted.strokes.length)
+    : undefined;
+};
+
+/**
+ * Paints a scene on a canvas that shows another: a stroke just finished is drawn over the others, which stay as they
+ * are, so lifting the finger costs the same on a full board as on an empty one.
+ */
+export const updateScene = (
+  context: CanvasRenderingContext2D,
+  { painted, scene }: { readonly painted: InkScene | undefined; readonly scene: InkScene },
+): void => {
+  const added = painted && strokesAdded(painted, scene);
+  if (added) {
+    drawScene(context, { ...scene, background: undefined, strokes: added });
+    return;
+  }
+  paintScene(context, scene);
+};
+
 /** Draws a stroke still under way: its outline changes with each point, so it is not kept. */
 export const paintLiveStroke = (context: CanvasRenderingContext2D, scene: InkScene & { live: Stroke }): void => {
   paintScene(context, { ...scene, strokes: [] });
-  paintPath(context, { path: new Path2D(outlinePath(strokeOutline(scene.live, false))), stroke: scene.live });
+  paintPath(context, { path: new Path2D(outlinePath(strokeOutline(scene.live))), stroke: scene.live });
 };
 
 /**

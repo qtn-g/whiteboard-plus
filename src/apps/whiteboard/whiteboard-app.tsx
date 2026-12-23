@@ -4,6 +4,7 @@ import { i18n } from '../../i18n/i18n';
 import { platformWords } from '../../i18n/platform-words';
 import { downloadCanvas, fileStamp } from '../../ink/ink-download';
 import { renderBoardPicture } from '../../ink/ink-render';
+import { createInkSaver } from '../../ink/ink-save';
 import { WbInkSurface } from '../../ink/ink-surface';
 import { inkStateOf } from '../../ink/ink-target';
 import { inkTargets } from '../../services/ink-target/ink-target.service';
@@ -24,8 +25,8 @@ import type { Result } from '../../types/result.types';
 import type { Board, BoardId, StorageError } from '../../types/storage.types';
 
 /**
- * A board as big as its pane, drawn with the dock's tools, kept on the Mac as it is drawn: each stroke is written as
- * it ends, and its background as it is chosen, so a reload, or another app in the pane, loses nothing. Its background
+ * A board as big as its pane, drawn with the dock's tools, kept on the Mac as it is drawn: its strokes are
+ * written as the hand rests, and its background as it is chosen, so a reload, or another app in the pane, loses nothing. Its background
  * (dots, lines, squares, staves) moves and zooms with the ink. Its ink is in CSS pixels: a narrower pane hides,
  * not shrinks. Two fingers, a trackpad or the dock zoom and slide it; each board opens at 100 %, on its first
  * screen, with room to slide and write on every side of it. Its pane's header names the board, says it is kept, and
@@ -50,6 +51,9 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
 
   /** Whether the Mac cannot keep boards: the database did not answer, or a write failed. Leaving then loses ink. */
   private _isStorageBroken = false;
+
+  /** Saves the ink once the hand rests: set as the app connects. */
+  private _saveSoon: () => void = () => undefined;
 
   /** A board has no picture under its ink: nothing to freeze. It saves as a picture of the whole board. */
   private readonly _commands: Readonly<Record<InkCommand, () => void>> = {
@@ -106,8 +110,15 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     }
     // Nothing draws until the board is read: what was drawn before would be replaced by it.
     this.toggleClass('ready', Boolean(this._board));
+    this._saveSoon = createInkSaver({
+      isDrawing: () => this._refs.surface.isDrawing(),
+      save: () => this.saveNow(),
+      signal: this.killSignal,
+    });
     // Leaving the page, or the pane showing another app: whatever is not written yet is, at once.
     this.on(document, 'visibilitychange', () => this.saveNow());
+    // A write begun as the page hides may not end: one begun before it unloads does.
+    this.on(window, 'beforeunload', () => this.saveNow());
     this.on(window, 'pagehide', () => this.saveNow());
     this.killSignal.addEventListener('abort', () => {
       this.saveNow();
@@ -137,7 +148,7 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   }
 
   /**
-   * The page on another background: written at once, as a stroke is, so a new board with only a background chosen is
+   * The page on another background: written at once, so a new board with only a background chosen is
    * kept. Undo and redo do not go back to the one before: they are the ink's.
    */
   useBackground(background: BoardBackground): void {
@@ -194,9 +205,9 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     inkTargets.refresh(this);
   }
 
-  /** A stroke ended, or was undone: it is written, and the dock shows what undo, redo and clear can do now. */
+  /** A stroke ended, or was undone: it is written once the hand rests, and the dock shows what undo, redo and clear can do now. */
   private inkChanged(): void {
-    this.saveNow();
+    this._saveSoon();
     inkTargets.refresh(this);
   }
 
@@ -309,6 +320,8 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   }
 
   private async openBoard(boardId: BoardId): Promise<void> {
+    // Written first: the board read may be the one shown.
+    this.saveNow();
     const read = await this.appContext?.boards.get(boardId);
     const board = read?.ok ? read.value : undefined;
     if (!(board && this.isConnected)) {
@@ -323,6 +336,8 @@ export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
     if (!context) {
       return;
     }
+    // Written first: a save still to come would bring the board back.
+    this.saveNow();
     const removed = await context.boards.remove(boardId);
     if (!removed.ok) {
       warnStorageFailed();

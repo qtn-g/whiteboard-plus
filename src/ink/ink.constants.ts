@@ -93,6 +93,12 @@ export const EMPTY_BOUNDS: InkBounds = { bottom: -Infinity, left: Infinity, righ
 
 export const INK_HISTORY_LIMIT = 100;
 
+/**
+ * How long the hand rests before the ink is saved: longer than between two letters, shorter than it takes to close the
+ * page.
+ */
+export const INK_SAVE_REST_MS = 300;
+
 /** How far the whiteboard zooms: out to a quarter, to see a whole lesson; in to four times, to write small. */
 export const INK_ZOOM = { max: 4, min: 0.25 } as const;
 

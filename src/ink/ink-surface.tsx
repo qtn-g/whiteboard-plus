@@ -31,7 +31,7 @@ import {
   visibleStrokes,
 } from './ink-gesture';
 import { clear, commit, createHistory, redo, scaleHistory, undo } from './ink-history';
-import { paintLiveStroke, paintLoop, paintPaper, paintScene } from './ink-render';
+import { paintLiveStroke, paintLoop, paintPaper, paintScene, updateScene } from './ink-render';
 import {
   barPlace,
   copyOffset,
@@ -121,7 +121,10 @@ export class WbInkSurface extends Jadis {
   readonly instruments = this.useChange<readonly Instrument[]>([], () => this.paintInstruments());
 
   /** An image under the ink, such as the frozen frame of the shared screen. */
-  readonly background = this.useChange<InkBackground | undefined>(undefined, () => this.paintFinished());
+  readonly background = this.useChange<InkBackground | undefined>(undefined, () => {
+    this._painted = undefined;
+    this.paintFinished();
+  });
 
   private readonly _history = this.useChange<InkHistory>(createHistory(), (history) => {
     this.paintFinished();
@@ -151,6 +154,9 @@ export class WbInkSurface extends Jadis {
   private _viewport: InkViewport = IDENTITY_VIEWPORT;
 
   private _pixelRatio = 1;
+
+  /** What the finished canvas shows: none once it is emptied, or its background may have changed. */
+  private _painted: InkScene | undefined = undefined;
 
   /** What the live canvas shows of each gesture under way: its stroke, its loop, or the selection it moves. */
   private readonly _livePainters: Readonly<
@@ -274,6 +280,11 @@ export class WbInkSurface extends Jadis {
 
   strokes(): readonly Stroke[] {
     return this._history.get().strokes;
+  }
+
+  /** Whether a finger is on the ink: drawing, erasing, selecting, or moving an instrument or the page. */
+  isDrawing(): boolean {
+    return Boolean(this._gesture || this._hold || this._slide);
   }
 
   /** The strokes, with what undo and redo go back and forth to. */
@@ -439,6 +450,8 @@ export class WbInkSurface extends Jadis {
       canvas.width = Math.round(box.width * this._pixelRatio);
       canvas.height = Math.round(box.height * this._pixelRatio);
     });
+    // A canvas given a size, even its own, is emptied.
+    this._painted = undefined;
     this.paintPaper();
     this.paintFinished();
     this.paintInstruments();
@@ -755,12 +768,14 @@ export class WbInkSurface extends Jadis {
     if (!context) {
       return;
     }
-    paintScene(context, {
+    const scene: InkScene = {
       background: this.background.get(),
       pixelRatio: this._pixelRatio,
       strokes: visibleStrokes(this._gesture, this.strokes()),
       viewport: this._viewport,
-    });
+    };
+    updateScene(context, { painted: this._painted, scene });
+    this._painted = scene;
   }
 
   private paintLive(): void {
