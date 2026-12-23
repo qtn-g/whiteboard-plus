@@ -179,7 +179,7 @@ The bar:
   screen too. Checked end to end in `tests/e2e/dock.spec.ts`.
 - **AC4** — The active Stylo or Surligneur is filled with its own colour; the other is tinted with a line of its own;
   active Gomme and Déplacer are black; the tools' `aria-pressed` says the one active. Checked in
-  `tests/unit/dock.test.ts`.
+  `tests/unit/dock.test.ts`, the colours end to end in `tests/e2e/dock.spec.ts`.
 - **AC5** — Each of the ten colours with the text colour written on it has a contrast of at least 4.5:1. Checked by a
   unit test over the colour tables in `tests/unit/dock-colors.test.ts`.
 - **AC6** — No app's button, the page's turn, nor a message lies under the bar at 1920 × 1080 and 1024 × 768. Checked end

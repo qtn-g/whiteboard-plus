@@ -250,6 +250,33 @@ for (const { height, width } of [
   });
 }
 
+test('fills the tool in use with its colour, black for the others, and tints the pen and the highlighter not in use', async ({
+  page,
+}) => {
+  await openBoard(page);
+  const fillOf = (tool: string): Promise<string> =>
+    barButton(page, tool).evaluate((button) => getComputedStyle(button).backgroundColor);
+  const lineOf = (tool: string): Promise<string> =>
+    barButton(page, tool).evaluate((button) => {
+      const { backgroundColor, content } = getComputedStyle(button, '::before');
+      return content === 'none' ? 'none' : backgroundColor;
+    });
+  const [ink, yellow, black] = ['rgb(31, 35, 40)', 'rgb(250, 204, 21)', 'rgb(10, 10, 10)'];
+
+  await expect.poll(() => fillOf('pen')).toBe(ink);
+  expect([await lineOf('pen'), await lineOf('highlighter')]).toEqual(['none', yellow]);
+  expect(await fillOf('highlighter')).not.toBe(yellow);
+
+  await barButton(page, 'highlighter').click();
+  await expect.poll(() => fillOf('highlighter')).toBe(yellow);
+  expect([await lineOf('pen'), await lineOf('highlighter')]).toEqual([ink, 'none']);
+
+  for (const tool of ['eraser', 'move']) {
+    await barButton(page, tool).click();
+    await expect.poll(() => fillOf(tool)).toBe(black);
+  }
+});
+
 test('opens the strip of a tool held, its tab too, and changes nothing on release', async ({ page }) => {
   await openBoard(page);
   await pressAt(page, await middleOf(barButton(page, 'highlighter')));
