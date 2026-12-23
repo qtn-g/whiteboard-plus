@@ -60,12 +60,17 @@ describe('wb-ink-surface', () => {
 
   it('draws with the settings it is given', async () => {
     const { canvas, surface } = await renderSurface();
-    surface.settings = { color: 'red', eraser: 'part', tool: 'highlighter', width: 'thick' };
+    surface.settings = { color: 'red', eraser: 'part', highlight: 'pink', tool: 'highlighter', width: 'thick' };
 
     pointer(canvas).down([5, 5]);
     pointer(canvas).up([5, 5]);
 
-    expect(surface.strokes()[0]).toMatchObject({ color: '#dc2626', tool: 'highlighter' });
+    expect(surface.strokes()[0]).toMatchObject({ color: '#f472b6', tool: 'highlighter' });
+    surface.settings = { ...surface.settings, tool: 'pen' };
+    pointer(canvas).down([50, 50]);
+    pointer(canvas).up([50, 50]);
+
+    expect(surface.strokes()[1]).toMatchObject({ color: '#dc2626', tool: 'pen' });
   });
 
   it('leaves nothing when the system cancels the gesture', async () => {
@@ -409,7 +414,7 @@ describe('wb-ink-surface', () => {
       const { canvas, surface } = await withSetSquare();
       pointer(canvas).down([100, 315]);
       pointer(canvas).up([100, 315]);
-      surface.settings = { color: 'black', eraser: 'stroke', tool: 'eraser', width: 'medium' };
+      surface.settings = { ...DEFAULT_INK_SETTINGS, eraser: 'stroke', tool: 'eraser' };
 
       pointer(canvas).down([100, 310]);
       pointer(canvas).up([100, 310]);

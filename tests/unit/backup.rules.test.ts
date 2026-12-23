@@ -46,6 +46,20 @@ describe('planRestore', () => {
     expect(plan.counts).toEqual({ added: 2, open: 0, unchanged: 0, updated: 0 });
   });
 
+  it('restores a red highlighter stroke, drawn before the highlighter had its own colours, as it was', () => {
+    const stroke = { color: '#dc2626', points: [[5, 5] as const], size: 24, tool: 'highlighter' } as const;
+
+    const plan = planRestore({
+      backup: backupOf({ boards: [{ ...boardAt('b', 5), strokes: [stroke] }] }),
+      kept: NOTHING_KEPT,
+      shown: BACKUP_NOTHING_SHOWN,
+    });
+
+    expect(plan.boards[0]?.board.strokes).toEqual([
+      { color: '#dc2626', points: [[5, 5]], size: 24, tool: 'highlighter' },
+    ]);
+  });
+
   it('replaces what was changed here before the file’s, and keeps what was changed here at the same time or since', () => {
     const plan = planRestore({
       backup: backupOf({

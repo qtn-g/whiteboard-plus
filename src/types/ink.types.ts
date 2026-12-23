@@ -11,6 +11,9 @@ export type StrokeTool = Exclude<InkTool, 'eraser' | 'select'>;
 
 export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple';
 
+/** The highlighter's own colours: bright, for the words to read through them. */
+export type InkHighlight = 'yellow' | 'green' | 'pink' | 'blue';
+
 export type InkWidth = 'thin' | 'medium' | 'thick';
 
 /** How the eraser rubs out: only the ink it passes over ("Par endroits"), or every stroke it touches, whole. */
@@ -43,7 +46,10 @@ export interface StrokeShape {
 
 export interface InkSettings {
   readonly tool: InkTool;
+  /** The pen's colour. */
   readonly color: InkColor;
+  /** The highlighter's colour: each tool remembers its own. */
+  readonly highlight: InkHighlight;
   readonly width: InkWidth;
   readonly eraser: InkEraser;
 }

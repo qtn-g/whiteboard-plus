@@ -299,6 +299,12 @@ export default defineTranslations(fr, {
     },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Einfrieren',
+    highlights: {
+      blue: 'Blau',
+      green: 'Grün',
+      pink: 'Rosa',
+      yellow: 'Gelb',
+    },
     redo: 'Wiederholen',
     save: 'Speichern',
     selection: {

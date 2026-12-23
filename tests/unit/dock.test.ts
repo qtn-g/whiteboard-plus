@@ -345,7 +345,13 @@ describe('wb-dock', () => {
 
     toggleNamed(dock, 'Rouge')?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'red', eraser: 'part', tool: 'pen', width: 'medium' });
+    expect(ink.chosen.at(-1)).toEqual({
+      color: 'red',
+      eraser: 'part',
+      highlight: 'yellow',
+      tool: 'pen',
+      width: 'medium',
+    });
     expect(toggleNamed(dock, 'Rouge')?.getAttribute('aria-pressed')).toBe('true');
     expect(toggleNamed(dock, 'Noir')?.getAttribute('aria-pressed')).toBe('false');
   });
@@ -365,7 +371,13 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Vert')?.click();
     toggleNamed(dock, 'Épais')?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'green', eraser: 'part', tool: 'pen', width: 'thick' });
+    expect(ink.chosen.at(-1)).toEqual({
+      color: 'green',
+      eraser: 'part',
+      highlight: 'yellow',
+      tool: 'pen',
+      width: 'thick',
+    });
     expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Vert');
     expect(find(dock, '.width-trigger')?.getAttribute('aria-label')).toBe('Épaisseur : Épais');
     expect([hideColors, hideWidths].map((hide) => hide.mock.calls.length)).toEqual([1, 1]);
@@ -442,7 +454,13 @@ describe('wb-dock', () => {
     toggleNamed(dock, 'Rouge')?.click();
 
     expect(ink.recolored).toEqual(['black', 'red']);
-    expect(ink.chosen.at(-1)).toEqual({ color: 'red', eraser: 'part', tool: 'select', width: 'medium' });
+    expect(ink.chosen.at(-1)).toEqual({
+      color: 'red',
+      eraser: 'part',
+      highlight: 'yellow',
+      tool: 'select',
+      width: 'medium',
+    });
     expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Rouge');
   });
 
@@ -481,7 +499,13 @@ describe('wb-dock', () => {
 
     choices()[1]?.click();
 
-    expect(ink.chosen.at(-1)).toEqual({ color: 'black', eraser: 'stroke', tool: 'eraser', width: 'thick' });
+    expect(ink.chosen.at(-1)).toEqual({
+      color: 'black',
+      eraser: 'stroke',
+      highlight: 'yellow',
+      tool: 'eraser',
+      width: 'thick',
+    });
     expect(choices().map((choice) => choice.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     expect(hide).toHaveBeenCalledOnce();
     expect(find(dock, '.eraser-trigger')?.getAttribute('aria-label')).toBe('Gomme : Trait entier');

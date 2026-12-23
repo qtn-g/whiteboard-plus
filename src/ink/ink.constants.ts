@@ -4,6 +4,7 @@ import type {
   InkBounds,
   InkColor,
   InkEraser,
+  InkHighlight,
   InkPaper,
   InkSettings,
   InkSize,
@@ -15,7 +16,7 @@ import type {
   StrokeTool,
 } from '../types/ink.types';
 
-/** Strong colours a class reads from the back of the room: the only colours on the board. */
+/** The pen's strong colours, that a class reads from the back of the room. */
 export const INK_COLORS: Record<InkColor, string> = {
   black: '#1f2328',
   blue: '#1d4ed8',
@@ -26,6 +27,16 @@ export const INK_COLORS: Record<InkColor, string> = {
 };
 
 export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
+
+/** The highlighter's colours: its strokes let the words read through them, at 40 %. */
+export const INK_HIGHLIGHTS: Record<InkHighlight, string> = {
+  blue: '#38bdf8',
+  green: '#4ade80',
+  pink: '#f472b6',
+  yellow: '#facc15',
+};
+
+export const INK_HIGHLIGHT_ORDER: readonly InkHighlight[] = ['yellow', 'green', 'pink', 'blue'];
 
 export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser', 'select'];
 
@@ -93,6 +104,7 @@ export const INK_ZOOM_STEP_TOLERANCE = 0.02;
 export const DEFAULT_INK_SETTINGS: InkSettings = {
   color: 'black',
   eraser: 'part',
+  highlight: 'yellow',
   tool: 'pen',
   width: 'medium',
 };

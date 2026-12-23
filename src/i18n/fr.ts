@@ -289,6 +289,13 @@ export default defineTranslations({
     },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Figer',
+    // The highlighter's own colours; the pen's are `colors`.
+    highlights: {
+      blue: 'Bleu',
+      green: 'Vert',
+      pink: 'Rose',
+      yellow: 'Jaune',
+    },
     redo: 'Rétablir',
     save: 'Enregistrer',
     selection: {
