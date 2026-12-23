@@ -101,16 +101,16 @@ nothing there. Older versions also keep reading the settings.
      replace Diviser.
 2. Each shows only where it applies today, with the same behaviour and the same confirmations:
 
-   | Action                                | Shows                                    | Greyed                           |
-   | ------------------------------------- | ---------------------------------------- | -------------------------------- |
-   | Sélection                             | with ink                                 | never                            |
-   | Fond, Géométrie                       | on the whiteboard                        | never                            |
-   | Enregistrer                           | shared screen, camera, worksheet, board  | nothing to save yet              |
-   | Tout effacer                          | with ink                                 | no ink drawn                     |
-   | Rideau                                | the focused pane shows an app            | never                            |
-   | Partager l'écran                      | nothing is shared                        | never                            |
-   | Diviser / Inverser, Plein écran       | one pane / two panes                     | never                            |
-   | Accueil                               | always                                   | the focused pane shows the apps  |
+   | Action                          | Shows                                   | Greyed                          |
+   | ------------------------------- | --------------------------------------- | ------------------------------- |
+   | Sélection                       | with ink                                | never                           |
+   | Fond, Géométrie                 | on the whiteboard                       | never                           |
+   | Enregistrer                     | shared screen, camera, worksheet, board | nothing to save yet             |
+   | Tout effacer                    | with ink                                | no ink drawn                    |
+   | Rideau                          | the focused pane shows an app           | never                           |
+   | Partager l'écran                | nothing is shared                       | never                           |
+   | Diviser / Inverser, Plein écran | one pane / two panes                    | never                           |
+   | Accueil                         | always                                  | the focused pane shows the apps |
 
    Tout effacer asks nothing, as today: "Annuler" brings the ink back.
 3. A tap on an action does it and closes the panel. **Fond** and **Géométrie** show their choices in the panel's place
@@ -276,17 +276,17 @@ The other cases:
 
 ## Texts
 
-| Key                      | French          | German             |
-| ------------------------ | --------------- | ------------------ |
-| `ink.tools.move`         | Déplacer        | Verschieben        |
-| `ink.highlights.yellow`  | Jaune           | Gelb               |
-| `ink.highlights.green`   | Vert            | Grün               |
-| `ink.highlights.pink`    | Rose            | Rosa               |
-| `ink.highlights.blue`    | Bleu            | Blau               |
-| `dock.more`              | Plus            | Mehr               |
-| `dock.moreActive`        | Plus : {name}   | Mehr: {name}       |
-| `dock.groups.board`      | Sur le tableau  | Auf der Tafel      |
-| `dock.groups.screen`     | À l'écran       | Auf dem Bildschirm |
+| Key                     | French         | German             |
+| ----------------------- | -------------- | ------------------ |
+| `ink.tools.move`        | Déplacer       | Verschieben        |
+| `ink.highlights.yellow` | Jaune          | Gelb               |
+| `ink.highlights.green`  | Vert           | Grün               |
+| `ink.highlights.pink`   | Rose           | Rosa               |
+| `ink.highlights.blue`   | Bleu           | Blau               |
+| `dock.more`             | Plus           | Mehr               |
+| `dock.moreActive`       | Plus : {name}  | Mehr: {name}       |
+| `dock.groups.board`     | Sur le tableau | Auf der Tafel      |
+| `dock.groups.screen`    | À l'écran      | Auf dem Bildschirm |
 
 The French texts use the typographic apostrophe, as the rest of `src/i18n/fr.ts`. Everything else reuses today's texts.
 The strips are named by their tool. A tool's description for screen readers says its choices with today's
