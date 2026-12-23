@@ -146,6 +146,7 @@ canvas {
 /* A pane too narrow for the buttons side by side: one under the other, the colours on two rows. */
 .selection-bar.stacked {
   flex-direction: column;
+  padding: var(--jl-space-1);
 }
 
 .selection-bar.stacked .colors {
@@ -161,10 +162,6 @@ canvas {
 }
 
 /* Narrower still: each button's icon over its name. */
-.selection-bar.narrow {
-  padding: var(--jl-space-1);
-}
-
 .selection-bar.narrow .colors {
   grid-template-columns: repeat(2, 48px);
 }
@@ -174,6 +171,31 @@ canvas {
   gap: 0;
   height: auto;
   padding: var(--jl-space-1);
+}
+
+/* Too tall as well, over and under a page's buttons: the icons alone, side by side, their names still read. */
+.selection-bar.compact {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  justify-items: center;
+}
+
+.selection-bar.compact .colors {
+  grid-column: 1 / -1;
+}
+
+.selection-bar.compact jl-button::part(base) {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+}
+
+.selection-bar.compact .name {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .selection-bar jl-button:not([disabled])::part(base):active {

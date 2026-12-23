@@ -846,13 +846,16 @@ export class WbInkSurface extends Jadis {
   /**
    * The bar's buttons side by side, or one under the other in a pane too narrow for that: between a page's buttons
    * wherever the frame is, so the bar keeps its shape as the view moves. In one narrower still, each icon goes over
-   * its name.
+   * its name; and where that is too tall to go over or under the page's buttons, the icons stay alone.
    */
   private stackBar(): void {
     const { bar, room, sides } = this._refs;
-    bar.classList.remove('stacked', 'narrow');
+    bar.classList.remove('stacked', 'narrow', 'compact');
     bar.classList.toggle('stacked', bar.offsetWidth > Math.min(room.offsetWidth, sides.offsetWidth));
     bar.classList.toggle('narrow', bar.offsetWidth > room.offsetWidth);
+    const [whole, between] = [boxOf(room), boxOf(sides)];
+    const tallest = Math.max(between.top - whole.top, whole.bottom - between.bottom);
+    bar.classList.toggle('compact', bar.offsetWidth > sides.offsetWidth && bar.offsetHeight > tallest);
   }
 
   // A native button: jl-button has no swatch.
