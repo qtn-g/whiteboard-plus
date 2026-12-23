@@ -89,8 +89,8 @@ export interface InkTargetService {
   readonly bus: Bus<InkTargetEvents>;
   current(): InkDockView;
   /**
-   * Chooses a tool, a colour or a width, for the ink driven now and every ink driven after. A colour, even the one
-   * chosen already, also recolours what the ink driven has selected.
+   * Chooses a tool, a colour or a width, for the ink driven now and every ink driven after. The pen and the
+   * highlighter each keep their own colour.
    */
   choose(change: Partial<InkSettings>): void;
   /** Runs a command on the ink driven, if there is one. */

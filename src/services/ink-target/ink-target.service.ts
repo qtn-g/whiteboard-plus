@@ -19,8 +19,8 @@ const DEFAULT_KEPT_TOOL: InkKeptTool = 'pen';
 /**
  * One dock drives the ink of one pane at a time: the one focused last that has ink. Each pane attaches its ink when
  * it gains focus, or offers it behind the others while not focused; an ink that goes gives the dock back to the one
- * before it. The dock's tool, colour and width go to the ink driven, and to each ink as it is driven; a colour tapped
- * recolours what the ink driven has selected, and the ink the dock no longer drives lets go of its selection.
+ * before it. The dock's tool, colour and width go to the ink driven, and to each ink as it is driven; the ink
+ * the dock no longer drives lets go of its selection.
  */
 export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): InkTargetService => {
   const bus = new Bus<InkTargetEvents>();

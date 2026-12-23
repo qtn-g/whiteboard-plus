@@ -121,7 +121,8 @@ nothing there. Older versions also keep reading the settings.
 6. **Recolouring a selection**: the selection's own bar gains the six pen colours beside "Dupliquer" and "Supprimer".
    One tap recolours every selected stroke as one step to undo, the selection kept; a highlighter stroke stays
    see-through. Strokes that all have that colour already change nothing. In a narrow pane the colours go on more rows,
-   each still 48.
+   each still 48. Where that is still too tall, between a worksheet's page buttons, "Dupliquer" and "Supprimer" show
+   their icon alone, their names still read by screen readers.
 
 Decided here: a colour tapped in the selection's bar no longer changes the pen's colour. Each tool keeps its own, and
 the pen button would otherwise change colour while the teacher looks elsewhere.
