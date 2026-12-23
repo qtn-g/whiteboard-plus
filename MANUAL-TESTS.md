@@ -19,16 +19,16 @@ Note for each line: ✅ works, ❌ fails (what happened), or — not tried.
 macOS reports the board's touch as one mouse pointer.
 
 - [ ] Every button works with one tap of a finger: no double tap, no long press, no hover needed.
-- [ ] The dock sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
+- [ ] The bar sits at the bottom, in the middle, within reach of a child standing at the board. Each pane's
       "Accueil" (a house), its app's name beside it, and its close button sit at the top of the pane.
 - [ ] Tap "Accueil" at the top left of the whiteboard: the apps show in that pane, alone or split. A tap on the name
       beside it does nothing. On the apps, "Accueil" is not there, and nothing covers the heading "Applications".
 - [ ] The cog at the top right of the apps: one tap opens its menu, "Sauvegarde" then "Langue", readable at the board;
       a tap outside closes it. Split, the cog sits beside the close button, and the menu is whole on the screen.
-- [ ] The house at the end of the dock: the apps show in the focused pane (a pane with ink asks first). On the apps,
-      the house is greyed.
-- [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the dock stays on one row,
-      whole on the screen, its buttons showing their icon alone. A message ("Écran partagé"…) shows above the dock,
+- [ ] "Accueil", with "Plus" on a board or in the bar of the timer: the apps show in the focused pane (a pane with
+      ink asks first). On the apps, it is greyed in the bar.
+- [ ] Move the window to the MacBook's own screen, split, share and draw over the screen: the bar stays on one row,
+      whole on the screen, its buttons smaller but still named. A message ("Écran partagé"…) shows above the bar,
       never over it.
 - [ ] The divider moves under a finger, between 15 % and 85 %, showing "42 / 58" while it moves. A double tap puts
       it back at 50 / 50. "Inverser les panneaux" works with one tap.
@@ -36,31 +36,48 @@ macOS reports the board's touch as one mouse pointer.
       greyed, "Lâcher pour fermer" in red. Let go: the right pane closes (a pane with ink asks first). Come back
       before letting go: it springs back to 85 / 15, both panes kept. The same towards the left edge.
 - [ ] With a keyboard: Tab to the divider; the arrows move it by 5 %, Home and End to either end.
-- [ ] With a keyboard: Tab into the dock; the arrows go from button to button, past hidden or greyed ones, Home and
-      End to the first and the last.
-- [ ] Split: the pane last tapped has a black outline, and the dock's tools draw in that pane only.
-- [ ] The dock's drawing tools sit on a grey zone, named at its start by their app ("Tableau blanc", "Écran
-      partagé"…). Split, an icon before the name shows the side of its pane. Whiteboard on the left, timer on the
-      right: tap the timer, and the zone still says "Tableau blanc" with the left side, since the tools still draw there.
-- [ ] At 1920 pixels, the dock on one row: the grey zone keeps "Tableau blanc", "Fond" and "Géométrie"; "Rideau" and
-      the layout's buttons show their icon alone. The same in German.
+- [ ] With a keyboard: Tab into the bar; the arrows go from button to button, past hidden or greyed ones, Home and
+      End to the first and the last. Enter on the pen in use opens its strip on the current colour, the arrows go along
+      it, and Escape closes it and comes back to the pen.
+- [ ] Split: the pane last tapped has a black outline, and the bar's tools draw in that pane only.
+- [ ] Split, a small label above the end of the bar says where the tools draw: the side of the pane as an icon, then its
+      app's icon and name ("Tableau blanc", "Écran partagé"…). Whiteboard on the left, timer on the right: tap the
+      timer, and the label still says "Tableau blanc" with the left side, since the tools still draw there. A tap on the
+      label does nothing; it goes while a strip or "Plus" is open, and there is none with one pane.
+- [ ] At 1920 pixels, the bar on one row: "Stylo", "Surligneur", "Gomme", "Déplacer", "Annuler", "Rétablir", "Plus". On
+      the apps, "Partager l'écran", "Diviser" and "Accueil" alone; on the timer, "Rideau" too. The same in German, the
+      long names on two lines, never cut.
 - [ ] A narrow pane (the divider near an end): the header buttons shrink to their icons, "Accueil" too; the
       app's name stays.
 - [ ] The apps, from the back of the room: each tile's name and its line under it ("Écrire, dessiner, garder chaque
       tableau.") read without stepping closer; the grey square of its icon shows on the board's white.
 - [ ] The apps on the whole board: four tiles to a row, a second row with "Minuteur" alone, the heading and the tiles
-      in the middle, between the top and the dock. Split, the apps in a pane: two to a row; the divider near an end:
+      in the middle, between the top and the bar. Split, the apps in a pane: two to a row; the divider near an end:
       one to a row, nothing cut and no scrolling sideways.
 - [ ] A tile opens its app in its own pane with one tap anywhere on it, its icon, its name or its line. With a
       keyboard, Tab reaches each tile, a black ring shows round it, and Enter opens it.
+- [ ] From the back of the room, with the lights on: the seven names read, and the active tool and its colour are clear,
+      with a black, a red and an orange pen, the yellow highlighter and the eraser.
+- [ ] A child of six standing at the board reaches every button of the bar, the tab, a strip and Plus's top row.
+- [ ] Tap the tab above "Stylo": the strip opens in its place. Tap "Rouge": it closes, the button is red. Tap "Stylo"
+      twice: it opens, then closes. No tap leaves a dot on the board.
+- [ ] Swipe up from "Stylo" and slide to "Bleu": it grows under the finger, and is taken on release. Ten times, by the
+      teacher and by a child: the swipe (25) neither opens by accident on a tap nor needs a second try.
+- [ ] Hold "Surligneur": its strip opens before one thinks the board froze (380 ms), and never on an ordinary slow tap.
+- [ ] Flick up quickly and release: the strip stays open, the colour unchanged.
+- [ ] With a strip open, tap then drag on the board: it closes and nothing is drawn; the next stroke draws.
+- [ ] "Déplacer": one finger moves the board, with no lag on a full board. Push it as far as it goes each way, at 25 %,
+      100 % and 400 %: some of the page always shows.
+- [ ] All of these again in Safari: no context menu, no text selected, no magnifier on a hold, no page swiped back.
 
 ## 3. Screen sharing
 
-- [ ] "Partager l'écran" in the dock the first time: the tip to share a window shows, then the browser's picker.
+- [ ] "Partager l'écran", with "Plus" on a board or in the bar of the apps, the first time: the tip to share a window
+      shows, then the browser's picker.
 - [ ] Share the Keynote, PowerPoint or PDF window: it shows on the left in a framed window, the app in use stays on
       the right. The window's bar shows a red dot, the window's name (or "Fenêtre", "Écran entier", "Onglet"),
       "En direct" under it, then "Dessiner", "Autre fenêtre" and "Arrêter"; the pane shows no header of its own.
-- [ ] While it shares, the dock has no "Partager l'écran": the window's bar stops the share.
+- [ ] While it shares, neither the bar nor "Plus" has "Partager l'écran": the window's bar stops the share.
 - [ ] "Autre fenêtre", then pick another window: the bar says "Choix d'une fenêtre…" and the picture dims while the
       picker is open; the new window shows, and the share never stopped.
 - [ ] "Autre fenêtre", then "Annuler" in the picker: the same window shows again, with no message.
@@ -79,14 +96,16 @@ macOS reports the board's touch as one mouse pointer.
 ## 4. Drawing
 
 - [ ] Whiteboard: draw fast circles and writing. The line follows the finger, with no lag and no gaps.
-- [ ] In the dock: pen, highlighter, eraser, "Sélection"; the colour's menu (the colour chosen ⌃), no colour beside it;
-      the width's menu (its line, as thick as the pen ⌃); undo, redo, "Tout effacer" then undo.
-- [ ] Tap the colour's menu: the 6 colours, the chosen one ringed; tap one: the menu closes and its button shows it.
-- [ ] Tap the width's menu: the 3 widths in the colour chosen; tap one: the menu closes and its button shows it. A
-      tap outside a menu, or Escape, closes it.
-- [ ] The eraser greys the colour's menu, in its place; the width's place shows the eraser's menu, "Gomme : Par
-      endroits", with a line broken in its middle ⌃: nothing else in the dock moves. The pen gives back the width's
-      menu, with the pen's width.
+- [ ] In the bar: pen, highlighter, eraser, "Déplacer"; undo, redo, greyed when they can do nothing. "Plus", "Tout
+      effacer" in red, then undo: the ink is back. The pen and the highlighter show their own colour, filled when in
+      use, a line of it when not; the eraser and "Déplacer" are black when in use.
+- [ ] Tap the pen in use, or the tab above it: a strip opens with the 6 colours, named, the chosen one ringed, and the 3
+      widths. Tap a colour: the strip closes and the pen shows it. The highlighter's strip has yellow, green, pink and
+      blue, and keeps its own colour when the pen's changes.
+- [ ] In the same strip, tap a width: it closes, and the pen and the highlighter both draw with it. A tap outside, a
+      second tap on the tool, or Escape, closes a strip and changes nothing.
+- [ ] The eraser in use: the tab above it shows a line, not dots, and nothing else in the bar moves. The pen again: its
+      tab shows its 6 colours, the current one bigger.
 - [ ] Write "maison" in one stroke with the pen, medium. The eraser, then rub over the "n" only: the "n" goes under the
       finger as it moves, "maiso" stays, sharp, its ends round, nothing else of it moving. "Annuler": the whole word is
       back; "Rétablir": the "n" goes again.
@@ -96,38 +115,43 @@ macOS reports the board's touch as one mouse pointer.
       the rest stays see-through, the writing under it untouched.
 - [ ] Rub out the dot of an "i" and a full stop: they go whole, no crumb left.
 - [ ] Zoomed to 200 % then to 50 %: the eraser rubs a band as wide as a finger on the screen.
-- [ ] The eraser's menu: "Gomme" with two choices, each as big as a finger with its picture and its name, "Par
-      endroits" pressed. "Trait entier": the menu closes, the button shows a dashed line. Touch a word once: the whole
-      stroke goes at once. Reload: the eraser still says "Trait entier". Choose "Par endroits" again.
-- [ ] At 1920 pixels, the whiteboard's dock with the eraser chosen stays on one row; in German, "Radierer:
-      Stellenweise", "Ganzer Strich".
+- [ ] The eraser's strip, one tap on the eraser in use: two choices, each as big as a finger with its picture and its
+      name, "Par endroits" pressed. "Trait entier": the strip closes. Touch a word once: the whole stroke goes at once.
+      Reload: the eraser's strip still has "Trait entier" pressed. Choose "Par endroits" again.
+- [ ] In German, the eraser's strip says "Stellenweise" and "Ganzer Strich", nothing cut.
 - [ ] Rub a word in half, then "Tableaux": the board's picture shows the half left. Back it up, restore it on another
       browser: the half is there.
 - [ ] A second finger on the board draws nothing: the stroke under way goes, and the two fingers move the view.
 - [ ] Lines are sharp on the board, and on the MacBook's screen after moving the window there.
 - [ ] Draw, then let go outside the window, or press Cmd-Tab mid-stroke: the stroke ends; the next tap draws normally.
 - [ ] Highlighter over a slide: the text shows through.
+- [ ] Highlight printed words on a worksheet and writing on the board in yellow, green, pink and blue: the words read
+      through, and each colour is told apart from the back of the room.
+- [ ] A board with highlighter strokes made before this version looks the same, on the board, in its PNG and restored
+      from an older backup.
 
 Selecting the ink:
 
-- [ ] "Sélection" (a lasso) in the dock: it shows pressed, the black sliding under it; the colour's menu stays on, the
-      width's is greyed in its place: nothing else in the dock moves.
+- [ ] "Plus", then "Sélection" (a lasso): "Plus" goes black with the lasso and "Sélection", and no tab shows. A tap on
+      it opens the actions again; the pen gives "Plus" back.
 - [ ] Write "chat" and "chien" apart. Draw a rough loop round "chat", a letter poking out: a dashed line follows the
       finger, then a dashed frame goes round the whole word, the round handle at its bottom right corner, the bar
-      "Dupliquer", "Supprimer" above it. From the back of the room, the frame and the bar's names read.
+      "Dupliquer", "Supprimer" and the 6 colours above it. From the back of the room, the frame and the bar's names
+      read.
 - [ ] Drag "chat" from inside its frame: it follows the finger with no lag, the bar hidden while it moves. "Annuler":
       it is back; "Rétablir": moved again.
 - [ ] Drag the handle away: "chat" grows, its lines bolder, proportions kept; drag it back in: it shrinks, and stops
       before the handle is out of reach. "Annuler" once: the size before.
-- [ ] Tap red in the colour's menu: "chat" turns red; the next stroke with the pen is red too. A highlighter stroke
-      selected and turned green stays see-through.
+- [ ] Tap red in the bar above "chat": it turns red, still framed; "Annuler" once gives its colour back. The pen keeps
+      its own colour, and so does the next stroke. A highlighter stroke selected and turned green stays see-through.
 - [ ] "Dupliquer": a second "chat" lands just below and to the right, framed; drag it away. "Supprimer": it goes.
 - [ ] Tap on "chien" with "Sélection": the stroke tapped is framed alone. Tap on the empty board: the frame goes.
-- [ ] Write the date at the very top, beside the pane's name, and select it; then select writing from the top of the board
-      down to the dock: each time the bar shows whole, clear of the pane's name and of the dock, and both buttons take
-      the finger.
+- [ ] Write the date at the very top, beside the pane's name, and select it; then select writing from the top of the
+      board down to the tools: each time the selection's bar shows whole, clear of the pane's name and of the tools,
+      and its buttons and colours take the finger.
 - [ ] Split, the divider near an end, then the same with a worksheet: select a word in the narrow pane. The bar's two
-      buttons go one under the other, whole, both names readable, and both take the finger.
+      buttons go one under the other, the colours on two or three rows, whole, and all take the finger. Between a
+      worksheet's ‹ and ›, in the narrowest pane, the two buttons may show their icon alone.
 - [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere
@@ -139,28 +163,29 @@ Selecting the ink:
       picture. Reload: no frame, the words where they were moved.
 - [ ] On a board full of writing, select half of it with one loop, and move and enlarge it: it follows the finger with
       no lag, in Chrome and in Safari.
-- [ ] At 1920 pixels, split, the whiteboard focused, the dock with four tools stays on one row, in French and in
-      German ("Auswahl", "Duplizieren", "Löschen"). On the MacBook's own screen, it stays on one row or two, never off
-      the screen.
+- [ ] In German, the selection's bar says "Duplizieren" and "Löschen", and "Mehr" says "Auswahl" while it is on. The
+      tools stay on one row at 1920 pixels and on the MacBook's own screen, split.
 
-Zoom, on the whiteboard only:
+Zoom, on the whiteboard and on a worksheet:
 
 - [ ] On the board, if it reports more than one finger: spread two fingers apart, the board zooms in around them;
       move them together, it slides. Lift them: one finger draws again.
 - [ ] On the MacBook's trackpad: pinch zooms around the pointer, two fingers slide the board. A mouse's wheel slides
       it, with Ctrl it zooms. The page itself never zooms or scrolls.
-- [ ] In the dock, on the board: "−", the zoom ("100 %"), "+". Each tap goes one step, from 25 % to 400 %; a tap on
-      the zoom goes back to 100 %, at the board's top left corner. On the MacBook's screen, the zoom alone shows.
+- [ ] "Déplacer": "−", the zoom ("100 %"), "+" show above it, and with no other tool. Each tap goes one step, from
+      25 % to 400 %, "−" and "+" greyed at the ends; a tap on the zoom goes back to 100 %, at the board's top left
+      corner. Reload: the tool used before "Déplacer" is on.
 - [ ] Zoomed in, write small: the pen keeps its width on the screen. Back at 100 %, the writing is small and sharp.
 - [ ] The grid of dots moves and grows with the ink. The board never slides past its top left corner.
 - [ ] Open another board from "Tableaux": it shows at 100 %, from its top left corner.
-- [ ] Over the shared screen, the dock shows no zoom, and two fingers or the trackpad move nothing.
+- [ ] Over the shared screen, "Figer" is in the place of "Déplacer": no zoom shows, and two fingers or the trackpad
+      move nothing.
 
 Backgrounds, on the whiteboard only:
 
-- [ ] "Fond" in the dock (its icon alone on the MacBook's screen): "Fond de page" opens with 7 pictures, four to a
-      row, each as big as a finger with its name: Blanc, Points, Lignes 1P–2P, Lignes, Carreaux 5 mm, Carreaux 1 cm,
-      Portée. The board's own is ringed in black. One tap on another: the menu closes and the board shows it.
+- [ ] "Plus", then "Fond": "Fond de page" opens in its place with 7 pictures, each as big as a finger with its name:
+      Blanc, Points, Lignes 1P–2P, Lignes, Carreaux 5 mm, Carreaux 1 cm, Portée. The board's own is ringed in black. One
+      tap on another: it closes and the board shows it.
 - [ ] Writing on the lines with a finger: "Lignes 1P–2P", then write "Le chat dort." on the board with a finger.
       Each row has its four lines, the baseline darker, the band between the x-height and the baseline lightly
       shaded; a child's letters fit between them, read from the back of the room, and the ink reads above the lines.
@@ -171,13 +196,13 @@ Backgrounds, on the whiteboard only:
 - [ ] Undo and "Tout effacer" leave the background as it is. Reload: each board shows its own background again. A new
       board with only a background chosen is kept. A board kept before this version shows the dots.
 - [ ] "Tableaux": each board's picture shows its background behind its ink.
-- [ ] Over the shared screen, the dock shows no "Fond".
+- [ ] Over the shared screen, "Plus" shows no "Fond" and no "Géométrie".
 
 The instruments, on the whiteboard only:
 
-- [ ] "Géométrie" in the dock: its menu opens with "Règle", "Équerre", "Compas", each as big as a finger with its picture
-      and its name. One tap on "Équerre": the menu closes, "Géométrie" shows pressed. Open the menu again: "Équerre" is
-      pressed, and "Géométrie" stays readable on the dock. One tap on "Équerre": it goes, "Géométrie" no longer pressed.
+- [ ] "Plus", then "Géométrie": "Règle", "Équerre", "Compas" open in its place, each as big as a finger with its picture
+      and its name. One tap on "Équerre": it closes. "Plus" again: "Géométrie" shows pressed, still readable, and in it
+      "Équerre" is pressed. One tap on "Équerre": it goes, "Géométrie" no longer pressed.
 - [ ] The set square lies in the middle of the board, level: a pale triangle, its centimetres from 6 to 0 to 6 along its
       long edge, the protractor's arc with its ticks every 10° and 30°, 60°, 90°, and the round handle on its right
       corner.
@@ -192,8 +217,8 @@ The instruments, on the whiteboard only:
       eraser erases beside it as anywhere. Undo, the eraser and "Tableaux" treat the line as any stroke.
 - [ ] Open another board from "Tableaux": the set square stays where it was. It is in no board's picture and in no
       PNG; after a reload, it is gone.
-- [ ] "Règle": a pale ruler in the middle, level, 0 to 20 along its top edge, its figures read from the back of the room;
-      1 cm on it is one square of "Carreaux 1 cm". Split in two halves, the whole ruler fits in the pane.
+- [ ] "Règle": a pale ruler in the middle, level, 0 to 20 along its top edge, its figures read from the back of the
+      room; 1 cm on it is one square of "Carreaux 1 cm". Split in two halves, the whole ruler fits in the pane.
 - [ ] With one finger, slide the ruler to put its 0 on a dot, then drag its handle until its edge meets another dot: it
       turns about its 0, its angle showing. Draw along the edge: a straight line joins the dots. The same along its
       bottom edge, and with the highlighter.
@@ -202,8 +227,8 @@ The instruments, on the whiteboard only:
 - [ ] A pupil turns the black grip once round with one finger, not carefully: the ink follows with no lag, the circle is
       round, closes by itself, and shows no gap, bump or thin place where it closes. The same with the thick
       highlighter: no darker patch at the seam. "Annuler": the circle goes at once.
-- [ ] Drag the outer grip: the pencil follows, the opening shows in a black pill, lands on 4 cm, 4,5 cm, 5 cm; nothing is
-      drawn. Put the pencil on a dot already drawn: the arc then goes through it.
+- [ ] Drag the outer grip: the pencil follows, the opening shows in a black pill, lands on 4 cm, 4,5 cm, 5 cm; nothing
+      is drawn. Put the pencil on a dot already drawn: the arc then goes through it.
 - [ ] Build an equilateral triangle: a segment with the ruler, the compass's point on one end and its pencil on the
       other, an arc, the compass moved to the other end with the same opening, an arc: they cross; join them with the
       ruler.
@@ -213,25 +238,25 @@ The instruments, on the whiteboard only:
       circle and between them: free writing. Zoomed to 25 % and 400 %, each grip still takes a finger.
 - [ ] Open another board: the ruler and the compass stay. They are in no board's picture and in no PNG; after a reload,
       they are gone.
-- [ ] The same in Safari. At 1920 pixels, split, the dock stays on one row, as before; in German, "Geometrie", "Lineal",
-      "Geodreieck", "Zirkel".
-- [ ] Whiteboard: the dock shows "Enregistrer" after "Géométrie", greyed on an empty board. Draw across the whole board,
-      zoom in to 200 % and slide to a corner, then "Enregistrer": a PNG lands in Downloads at once, named
-      `Whiteboard+ <date> <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's
-      off-white paper and its background, sharp; no set square, even shown.
+- [ ] The same in Safari. In German, "Geometrie", "Lineal", "Geodreieck", "Zirkel".
+- [ ] Whiteboard: "Plus" shows "Enregistrer", greyed on an empty board. Draw across the whole board, zoom in to 200 %
+      and slide to a corner, then "Plus" and "Enregistrer": a PNG lands in Downloads at once, named `Whiteboard+ <date>
+      <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's off-white paper and
+      its background, sharp; no set square, even shown.
 - [ ] Print that PNG on the school's printer: the writing and the lines read as on the board.
-- [ ] At 1920 pixels, the dock with "Enregistrer" on the whiteboard stays on one row; on the MacBook's screen, it shows
-      its icon alone. The same in German ("Speichern").
+- [ ] What "Plus" opens is whole on the screen at 1920 pixels and on the MacBook's screen, every action with its icon
+      and its name, in two groups. The same in German ("Auf der Tafel", "Auf dem Bildschirm", "Speichern").
 
 ## 5. Drawing over the shared screen
 
-- [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The dock starts with a black "Écran" chip, shows
-      "Figer" and "Enregistrer", and its layout buttons show their icon alone; draw around a word of the slide.
-- [ ] Tap the whiteboard: the dock draws on the board again, the chip goes, and the ink on the screen stays. Tap
-      the screen while not drawing on it: the dock keeps drawing on the board.
+- [ ] "Dessiner" in the window's bar: it reads "Terminer", pressed. The label above the bar says "Écran partagé",
+      "Figer" takes the place of "Déplacer", and "Plus" has "Enregistrer"; draw around a word of the slide.
+- [ ] Tap the whiteboard: the tools draw on the board again, the label says "Tableau blanc", and the ink on the screen
+      stays. Tap the screen while not drawing on it: the tools keep drawing on the board.
 - [ ] Drag the divider to 30 % then 70 %: the ink stays on the word.
 - [ ] Move the shared window between the MacBook's screen and the board: the ink stays on the word.
-- [ ] "Figer", then scroll the document: the frozen slide stays under the ink. "Reprendre": the live screen again.
+- [ ] "Figer", then scroll the document: the frozen slide stays under the ink, and the button reads "Reprendre",
+      black, the pen still in use. "Reprendre": the live screen again.
 - [ ] Over the live and the frozen slide, rub out part of a circle: the circle is cut, the slide under it untouched;
       "Enregistrer" shows the slide where the ink was.
 - [ ] Over the live and the frozen slide, select a circle and move it onto another word: the slide stays still under
@@ -243,13 +268,13 @@ The instruments, on the whiteboard only:
       chosen, the ink is gone. Cancelled in the picker, the ink stays.
 - [ ] "Arrêter" with ink over the screen: it asks "Arrêter le partage ?"; "Continuer le partage" keeps both,
       "Arrêter et effacer" stops the share and says so. The same with "Plein écran" on the other pane.
-- [ ] The cover over a shared slide: split, the whiteboard beside a shared slide, the screen's pane focused. "Rideau"
-      in the dock: it shows pressed, and an opaque sheet hides the slide under the window's bar, which stays in reach.
-      Drag its edge down with one finger: the slide shows line by line, the rest stays hidden. A tap or a stroke on
-      the sheet, drawing on the screen, does nothing. The share window, on the other screen, shows the slide whole.
-      "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its header; on
-      the apps, "Rideau" is not offered. Open another app in a covered pane, or reload: the cover is gone.
-- [ ] "Rideau" pressed, on the MacBook's screen: leave the mouse over it: it stays white on black, easy to read.
+- [ ] The cover over a shared slide: split, the whiteboard beside a shared slide, the screen's pane focused. "Plus",
+      then "Rideau": it shows pressed in "Plus", and an opaque sheet hides the slide under the window's bar, which
+      stays in reach. Drag its edge down with one finger: the slide shows line by line, the rest stays hidden. A tap or
+      a stroke on the sheet, drawing on the screen, does nothing. The share window, on the other screen, shows the
+      slide whole. "Rideau" again: the slide shows whole. Focus the whiteboard: "Rideau" covers it the same, under its
+      header; on the apps, there is no "Rideau". Open another app in a covered pane, or reload: the cover is gone.
+- [ ] "Rideau" pressed, on the timer, on the MacBook's screen: leave the mouse over it: it stays easy to read.
 
 ## 6. The document camera
 
@@ -268,16 +293,17 @@ The instruments, on the whiteboard only:
 - [ ] Circle a word with the pen, highlight a line: the ink stays on the words when the divider moves and when the
       window moves to the MacBook's screen and back.
 - [ ] Rub out part of a circle over the camera's picture: the circle is cut, the sheet under it untouched.
-- [ ] Over the camera's picture, select an arrow, enlarge it and turn it red: the sheet under it untouched.
+- [ ] Over the camera's picture, select an arrow, enlarge it and turn it red from the bar above it: the sheet under it
+      untouched.
 - [ ] "Figer", take the book away: the class still sees it, the ink on it; write more. "Reprendre": the desk again,
-      the ink there. "Enregistrer": a PNG of the picture and the ink lands in Downloads, named
+      the ink there. "Plus", "Enregistrer": a PNG of the picture and the ink lands in Downloads, named
       `Whiteboard+ <date> <time>.png`.
 - [ ] "Autre caméra" with ink: "Effacer le dessin ?"; "Garder le dessin" keeps it all.
 - [ ] Pull the document camera's cable out while it shows: "La caméra s’est arrêtée" and "Rallumer la caméra". Plug
       it in, tap it: the picture and the ink are back. The same while frozen: the frozen picture stays and saves, the
       header says "Caméra arrêtée".
 - [ ] Close the pane with ink: it asks first; confirmed, the pane goes and the camera's light goes out at once. The
-      same with the house (another app in the pane).
+      same with "Accueil".
 - [ ] Split, a camera in each pane, the document camera on the left, the Mac's own on the right: both live, each with
       its own ink.
 - [ ] Camera blocked in macOS (System Settings → Privacy & Security → Camera, browser off): "La caméra n’a pas
@@ -287,7 +313,7 @@ The instruments, on the whiteboard only:
       utilisée" shows; either is right.
 - [ ] No camera at all (the MacBook's lid closed on an external screen, the document camera unplugged): "Aucune caméra
       trouvée".
-- [ ] "Rideau" over the camera's pane: it covers the picture under the header, as on a board.
+- [ ] "Plus", "Rideau" over the camera's pane: it covers the picture under the header, as on a board.
 - [ ] Safari: the same, from "Allumer la caméra" (Safari asks, and asks again after a reload unless allowed for good in
       Safari → Settings → Websites → Camera) to "Enregistrer", which downloads.
 - [ ] "Deutsch": "Dokumentenkamera", "Kamera ausgeschaltet", "Kamera einschalten", "Andere Kamera".
@@ -350,8 +376,8 @@ and a photo.
 - [ ] Drag a PDF from the Finder onto the pane, on the button or anywhere else in it, also while a worksheet shows:
       the pane says "Déposez le PDF pour l’ouvrir", and the PDF opens. Dropped beside the pane, nothing opens in its
       place.
-- [ ] The scanned page is sharp on the board: its small print reads from the front row, not blurred. Zoom in from
-      the dock or with two fingers: after a moment, the page is drawn sharp again at that zoom.
+- [ ] The scanned page is sharp on the board: its small print reads from the front row, not blurred. Zoom in with
+      "Déplacer" or with two fingers: after a moment, the page is drawn sharp again at that zoom.
 - [ ] The worksheet scanned in black and white on the copier opens with its print, not as a white page; also with the
       Wi-Fi off.
 - [ ] The large ‹ and › on the page's edges, one tap each, turn the pages quickly; ‹ is greyed on the first page and
@@ -362,14 +388,15 @@ and a photo.
 - [ ] Write a note over the printed text, select it and move it into the margin: the printed text shows again. Turn to
       page 3 and back: no frame, the note in the margin. "Toute la fiche en PDF": the note in the margin.
 - [ ] The ink stays on the words: split the screen, drag the divider to 30 % then 70 %, zoom in and out, move the
-      window to the MacBook's screen and back. Two fingers slide the page down to its last lines.
-- [ ] "Enregistrer" in the dock on a worksheet: the dialog "Enregistrer « … »" opens, readable from the back of the
+      window to the MacBook's screen and back. "Déplacer", or two fingers, slides the page down to its last lines, never
+      out of view.
+- [ ] "Plus", "Enregistrer" on a worksheet: the dialog "Enregistrer « … »" opens, readable from the back of the
       room, "Toute la fiche en PDF" greyed with "Préparation du PDF…" for a moment, then on. "Cette page en image": a
       PNG of the page shown with its ink lands in Downloads, the whole page, even zoomed in; the dialog closes.
-- [ ] Chrome: write on pages 1 and 3 of the scanned 10 MB worksheet, with the pen and the highlighter, then
+- [ ] Chrome: write on pages 1 and 3 of the scanned 10 MB worksheet, with the pen and the highlighter, then "Plus" →
       "Enregistrer" → "Toute la fiche en PDF": the PDF is ready within 10 seconds; the Mac's save window opens on
-      "<name> annotée <date> <time>.pdf"; pick a USB key. "PDF enregistré" shows. Open the file in Preview: every
-      page, the ink on pages 1 and 3 on the same words, the highlighted words showing through, page 2 as in the file.
+      "<name> annotée <date> <time>.pdf"; pick a USB key. "PDF enregistré" shows. Open the file in Preview: every page,
+      the ink on pages 1 and 3 on the same words, the highlighted words showing through, page 2 as in the file.
 - [ ] Print that PDF: the worksheet exported from Word or Pages prints its text as sharp as the original, the ink over
       it; in Preview, its text can still be selected.
 - [ ] Cancel the save window: the dialog stays, nothing is said. Pull the USB key out while it writes: "PDF non
@@ -425,7 +452,7 @@ and a photo.
 
 ## 11. Languages
 
-- [ ] On the apps (the dock's house), the cog, "Langue", then "Deutsch": every text in German, the menu's too, and the
+- [ ] On the apps ("Accueil"), the cog, "Langue", then "Deutsch": every text in German, the menu's too, and the
       browser's own texts too (dialogs, toasts). The tiles too: "Wandtafel", "Schreiben, zeichnen, jede Tafel
       behalten."; in a split pane, the longer German lines wrap inside their tiles.
 - [ ] Reload: still German. The cog, "Sprache", then "Français": French again.

@@ -263,6 +263,10 @@ export default defineTranslations(fr, {
     },
     cover: 'Vorhang',
     geometry: 'Geometrie',
+    groups: {
+      board: 'Auf der Tafel',
+      screen: 'Auf dem Bildschirm',
+    },
     home: 'Startseite',
     inkIn: 'Die Werkzeuge zeichnen in: {name}, {side}',
     instruments: {
@@ -271,6 +275,8 @@ export default defineTranslations(fr, {
       setSquare: 'Geodreieck',
     },
     label: 'Aktionen',
+    more: 'Mehr',
+    moreActive: 'Mehr: {name}',
     share: 'Bildschirm freigeben',
     side: {
       end: 'rechter Bereich',

@@ -12,6 +12,7 @@ import {
   CopyPlus,
   Download,
   DraftingCompass,
+  Ellipsis,
   Eraser,
   FileDown,
   Files,
@@ -19,6 +20,7 @@ import {
   FileUp,
   Folder,
   FolderOpen,
+  Hand,
   HardDriveDownload,
   Highlighter,
   House,
@@ -50,8 +52,6 @@ import {
   TriangleRight,
   Undo2,
   X,
-  ZoomIn,
-  ZoomOut,
 } from 'lucide';
 
 import { CAMERA_ICON, CAMERA_SWITCH_ICON } from '../apps/camera/camera.constants';
@@ -83,6 +83,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
   {
     [SHELL_ICON.close]: X,
     [SHELL_ICON.home]: House,
+    [SHELL_ICON.more]: Ellipsis,
     [SHELL_ICON.share]: ScreenShare,
     [SHELL_ICON.split]: Columns2,
     [SHELL_ICON.swap]: ArrowLeftRight,
@@ -136,6 +137,7 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [INK_ICON.freeze]: Snowflake,
     [INK_ICON.geometry]: PencilRuler,
     [INK_ICON.highlighter]: Highlighter,
+    [INK_ICON.move]: Hand,
     [INK_ICON.openPicker]: ChevronUp,
     [INK_ICON.pen]: Pen,
     [INK_ICON.redo]: Redo2,
@@ -145,8 +147,8 @@ const ICON_GROUPS: readonly Parameters<typeof registerIcons>[0][] = [
     [INK_ICON.setSquare]: TriangleRight,
     [INK_ICON.undo]: Undo2,
     [INK_ICON.unfreeze]: Play,
-    [INK_ICON.zoomIn]: ZoomIn,
-    [INK_ICON.zoomOut]: ZoomOut,
+    [INK_ICON.zoomIn]: Plus,
+    [INK_ICON.zoomOut]: Minus,
   },
 ];
 

@@ -125,7 +125,8 @@ export const INK_ICON = {
   // The instruments' menu; each instrument has its own picture in it.
   geometry: 'pencil-ruler',
   highlighter: 'highlighter',
-  // The colour's and the width's menus open upwards, over the dock.
+  move: 'hand',
+  // The tab over the active tool: its choices open upwards.
   openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
@@ -136,8 +137,8 @@ export const INK_ICON = {
   setSquare: 'triangle-right',
   undo: 'undo-2',
   unfreeze: 'play',
-  zoomIn: 'zoom-in',
-  zoomOut: 'zoom-out',
+  zoomIn: 'plus',
+  zoomOut: 'minus',
 } as const;
 
 /**

@@ -88,6 +88,27 @@ h2 {
   }
 }
 
+/* A window as low as 768 pixels: the tiles come closer, so two rows of them stay whole above the bar. */
+@media (max-height: 800px) {
+  .launcher {
+    gap: var(--jl-space-2);
+    padding-top: calc(var(--wb-header-bottom, 0px) + var(--jl-space-2));
+  }
+
+  .grid {
+    gap: var(--jl-space-3);
+  }
+
+  .media {
+    padding-top: var(--jl-space-3);
+  }
+
+  .app-icon {
+    width: var(--jl-control-sm);
+    height: var(--jl-control-sm);
+  }
+}
+
 [hidden] {
   display: none;
 }

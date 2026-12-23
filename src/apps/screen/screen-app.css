@@ -47,7 +47,7 @@
 /* The button sits low in the pane, just above the dock: children and short adults cannot reach the top of a board. */
 .empty {
   align-self: end;
-  padding-bottom: var(--wb-dock-clearance);
+  padding-bottom: var(--wb-dock-clearance-tab);
 }
 
 /*

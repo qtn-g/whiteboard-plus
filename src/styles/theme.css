@@ -64,12 +64,20 @@
   --wb-dot-size: 10px;
   /* A movement that goes a little past its end and comes back: a choice made, the divider snapped to an edge. */
   --wb-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-  /* What the dock covers at the bottom of the board: its height and its gap to the edge. */
+  /*
+   * The bar at the bottom of the board: its buttons, its gap to the edge, and its height, their padding and its edge
+   * with them. What it covers, for the apps to stay clear of; and, for their buttons, what the tab over the active tool
+   * covers too.
+   */
+  --wb-dock-button-width: 128px;
+  --wb-dock-button-height: 100px;
   --wb-dock-gap: var(--jl-space-8);
-  --wb-dock-clearance: calc(var(--jl-control-md) + var(--jl-space-5) + var(--wb-dock-gap) + var(--jl-space-4));
+  --wb-bar-height: calc(var(--wb-dock-button-height) + 2 * var(--jl-space-2) + 2px);
+  --wb-dock-clearance: calc(var(--wb-dock-gap) + var(--wb-bar-height) + var(--jl-space-4));
+  --wb-dock-clearance-tab: calc(var(--wb-dock-clearance) + 44px);
   /*
    * jlib's toasts keep above a bar at the bottom of the window by this: the dock is one. Without it, a toast in the
-   * bottom corner covers the dock's last buttons ("Enregistrer", the language) for its five seconds.
+   * bottom corner covers the bar's last buttons ("Plus") for its five seconds.
    */
-  --jl-shell-bottom: calc(var(--wb-dock-gap) + var(--jl-control-md) + 2 * var(--jl-space-2));
+  --jl-shell-bottom: calc(var(--wb-dock-gap) + var(--wb-bar-height));
 }

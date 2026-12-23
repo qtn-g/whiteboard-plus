@@ -11,7 +11,7 @@
   gap: var(--jl-space-8);
   max-width: 72rem;
   margin: 0 auto;
-  padding: calc(var(--wb-header-height) + 2 * var(--jl-space-6)) var(--jl-space-8) var(--wb-dock-clearance);
+  padding: calc(var(--wb-header-height) + 2 * var(--jl-space-6)) var(--jl-space-8) var(--wb-dock-clearance-tab);
 }
 
 /* A sheet waiting for its PDF: dashed, as a place to drop a file onto. */

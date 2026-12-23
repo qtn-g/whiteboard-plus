@@ -2,7 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import {
+  actionsOf,
+  barButton,
   cameraMissing,
+  chooseInStrip,
   DOCUMENT_CAMERA,
   drawStroke,
   expectBarInNarrowPane,
@@ -13,6 +16,7 @@ import {
   setCameraGround,
   splitAt,
   strokeCounts,
+  tapAction,
 } from './support';
 
 import type { Download, Locator, Page } from '@playwright/test';
@@ -101,15 +105,13 @@ const waitForSheet = async (page: Page, { browserName, ground }: SheetWait): Pro
 
 const save = async (page: Page): Promise<Download> => {
   const download = page.waitForEvent('download');
-  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Enregistrer' }).click();
+  await tapAction(page, 'Enregistrer');
   return download;
 };
 
 /** A red stroke across the middle of the picture, which is centred in the video's box. */
 const drawRedAcross = async (page: Page): Promise<void> => {
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { name: /^Couleur : / }).click();
-  await dock.getByRole('button', { exact: true, name: RED }).click();
+  await chooseInStrip(page, RED);
   const box = await page.locator('wb-camera-app video').boundingBox();
   if (!box) {
     throw new Error('No video.');
@@ -165,12 +167,15 @@ test('shows the sheet under the camera, goes to the other camera, writes, freeze
   await expect(subjectOf(page)).toHaveText('IPEVO V4K');
   expect(await video.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
   const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await expect(page.locator('wb-dock .context-chip .name')).toHaveText('Visualiseur');
   await expect(dock.getByRole('button', { name: 'Figer' })).toBeVisible();
-  await expect(dock.getByRole('button', { name: 'Enregistrer' })).toBeVisible();
-  await expect(dock.getByRole('button', { name: 'Zoom avant' })).toBeHidden();
-  await expect(dock.getByRole('button', { name: 'Fond' })).toBeHidden();
-  await expect(dock.getByRole('button', { name: 'Géométrie' })).toBeHidden();
+  await expect(barButton(page, 'move')).toBeHidden();
+  await barButton(page, 'more').click();
+  await expect(actionsOf(page).locator('.board-group').getByRole('button')).toHaveText([
+    'Sélection',
+    'Enregistrer',
+    'Tout effacer',
+  ]);
+  await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: 'Autre caméra' }).click();
   await expect(subjectOf(page)).toHaveText('FaceTime HD Camera');
@@ -181,7 +186,8 @@ test('shows the sheet under the camera, goes to the other camera, writes, freeze
 
   await drawRedAcross(page);
   // The pane narrower, then the divider moved: the stroke stays on the picture's middle.
-  await dock.getByRole('button', { name: 'Diviser' }).click();
+  await tapAction(page, 'Diviser');
+  await expect(page.locator('wb-dock .context-label .name')).toHaveText('Visualiseur');
   const divider = page.getByRole('separator');
   await divider.focus();
   await page.keyboard.press('ArrowLeft');
@@ -250,7 +256,7 @@ test("keeps the selection's buttons clear of the header on two rows, in a narrow
   });
 });
 
-test("keeps the selection's buttons clear of the dock on two rows", async ({ page }) => {
+test("keeps the selection's buttons clear of the bar in a low window", async ({ page }) => {
   await page.setViewportSize({ height: 768, width: 1024 });
   await openCamera(page);
   await turnOn(page);

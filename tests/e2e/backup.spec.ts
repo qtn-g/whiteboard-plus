@@ -1,12 +1,14 @@
 import { expect, test } from '@playwright/test';
 
 import {
+  chooseBackground,
   controlBySw,
   drawStroke,
   KEEPS_NOTHING_TEXT,
   KEEPS_TWO_BOARDS_AND_A_WORKSHEET_TEXT,
   keptBoardCount,
   strokeCounts,
+  tapAction,
 } from './support';
 
 import type { BrowserContext, Locator, Page } from '@playwright/test';
@@ -124,9 +126,7 @@ const prepareBoards = async (page: Page): Promise<void> => {
   await openBoardList(page);
   await page.locator('wb-board-list .board:not(.here) .open').click();
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { name: 'Fond' }).click();
-  await page.locator('wb-dock .background-choices').getByRole('button', { name: 'Carreaux 1 cm' }).click();
+  await chooseBackground(page, 'Carreaux 1 cm');
   await expect.poll(() => lastChangedBackground(page)).toBe('squares');
   await goHome(page);
 };
@@ -216,8 +216,7 @@ test('backs up the boards and worksheets, and restores them in a browser that ke
   await openApp(other, 'Tableau blanc');
   await expect(other.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect.poll(() => strokeCounts(other)).toEqual([1]);
-  const dock = other.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { name: 'Fond' }).click();
+  await tapAction(other, 'Fond');
   await expect(
     other.locator('wb-dock .background-choices').getByRole('button', { name: 'Carreaux 1 cm' }),
   ).toHaveAttribute('aria-pressed', 'true');
