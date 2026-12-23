@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import { arcCircle } from '../../src/ink/arc-outline';
 import {
+  boardUsed,
   composeViewports,
   cutStroke,
   fitContain,
   IDENTITY_VIEWPORT,
   isInsideLoop,
+  limitBoardView,
   limitView,
   moveView,
   outlinePath,
@@ -425,13 +427,13 @@ describe('moveView', () => {
     expect(toInk(zoomed, [200, 100])).toEqual(toInk(view, [200, 100]));
   });
 
-  it("slides the view, never past the board's top left corner", () => {
+  it('slides the view, any way', () => {
     expect(moveView({ left: -100, scale: 1, top: -100 }, { ...STILL, pan: [-30, 40] })).toEqual({
       left: -130,
       scale: 1,
       top: -60,
     });
-    expect(moveView(IDENTITY_VIEWPORT, { ...STILL, pan: [50, 50] })).toEqual(IDENTITY_VIEWPORT);
+    expect(moveView(IDENTITY_VIEWPORT, { ...STILL, pan: [50, 40] })).toEqual({ left: 50, scale: 1, top: 40 });
   });
 
   it('zooms from a quarter to four times, no further', () => {
@@ -515,6 +517,47 @@ describe('limitView', () => {
     expect(
       limitView(view, { base: IDENTITY_VIEWPORT, box: { height: 0, width: 0 }, page: { height: 0, width: 0 } }),
     ).toEqual(view);
+  });
+});
+
+describe('limitBoardView', () => {
+  const box = { height: 600, width: 1000 };
+  const stroke = (x: number, y: number): Stroke => ({ color: '#000000', points: [[x, y]], size: 10, tool: 'pen' });
+
+  it.each([0.25, 1, 4])(
+    'slides a blank board as far each way, 96 CSS pixels left in view, zoomed %d times',
+    (scale) => {
+      const limits = { box, used: boardUsed([], box) };
+
+      expect(limitBoardView({ left: 99_999, scale, top: 99_999 }, limits)).toEqual({
+        left: 1000 - 96,
+        scale,
+        top: 600 - 96,
+      });
+      expect(limitBoardView({ left: -99_999, scale, top: -99_999 }, limits)).toEqual({
+        left: 96 - 1000 * scale,
+        scale,
+        top: 96 - 600 * scale,
+      });
+    },
+  );
+
+  it('goes on past the ink written up and left of the first screen', () => {
+    const limits = { box, used: boardUsed([stroke(-795, -495)], box) };
+
+    expect(limitBoardView({ left: 99_999, scale: 1, top: 99_999 }, limits)).toEqual({
+      left: 1000 - 96 + 800,
+      scale: 1,
+      top: 600 - 96 + 500,
+    });
+  });
+
+  it('leaves a view within its limits, or of a pane that shows nothing, as it is', () => {
+    const view = { left: 300, scale: 1, top: -200 };
+    const hidden = { height: 0, width: 0 };
+
+    expect(limitBoardView(view, { box, used: boardUsed([], box) })).toEqual(view);
+    expect(limitBoardView(view, { box: hidden, used: boardUsed([], hidden) })).toEqual(view);
   });
 });
 

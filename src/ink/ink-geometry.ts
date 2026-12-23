@@ -14,6 +14,7 @@ import {
 } from './ink.constants';
 
 import type {
+  BoardViewLimits,
   EraserPath,
   InkBounds,
   InkPageMargin,
@@ -70,33 +71,34 @@ const clampZoom = (zoom: number): number => Math.min(INK_ZOOM.max, Math.max(INK_
 
 /**
  * The view moved by a gesture: slid, then zoomed around the gesture's centre, which stays over the same ink. The zoom
- * keeps within its bounds, and the board's top left corner never comes past the pane's: a board starts there, as a
- * page does, and grows right and down.
+ * keeps within its bounds; `limitView` and `limitBoardView` say how far the view may go.
  */
 export const moveView = (view: InkViewport, change: ViewChange): InkViewport => {
   const scale = clampZoom(view.scale * change.zoom);
   const ratio = scale / view.scale;
   const [x, y] = change.center;
   return {
-    left: Math.min(0, x - (x - view.left - change.pan[0]) * ratio),
+    left: x - (x - view.left - change.pan[0]) * ratio,
     scale,
-    top: Math.min(0, y - (y - view.top - change.pan[1]) * ratio),
+    top: y - (y - view.top - change.pan[1]) * ratio,
   };
 };
 
-/** One side of the view, across or down: where the page starts on it at 100 %, and how long the page and pane are. */
+/**
+ * One side of the view, across or down, 96 CSS pixels of the page kept in the pane at either end: `start` is how far the
+ * page's edge is from the view's own place, `page` and `pane` how long they are, all in CSS pixels.
+ */
 const limitSide = (
   place: number,
   { page, pane, start }: { readonly page: number; readonly pane: number; readonly start: number },
 ): number => {
   const inView = Math.min(INK_MIN_IN_VIEW, page, pane);
-  const nearest = Math.min(0, pane - inView - start);
-  return Math.min(nearest, Math.max(inView - start - page, place));
+  return Math.min(pane - inView - start, Math.max(inView - start - page, place));
 };
 
 /**
- * A view brought back within its limits: its top left corner never past the pane's, and at least 96 CSS pixels of the
- * page in view on both sides, or all of it when it is smaller. A pane that shows nothing now, as behind a list, only
+ * A worksheet's view brought back within its limits: its top left corner never past the pane's, and at least 96 CSS
+ * pixels of the page in view on both sides, or all of it when it is smaller. A pane that shows nothing now, as behind a list, only
  * keeps its corner: it has no room to measure by.
  */
 export const limitView = (view: InkViewport, { base, box, page }: ViewLimits): InkViewport => {
@@ -105,9 +107,40 @@ export const limitView = (view: InkViewport, { base, box, page }: ViewLimits): I
   }
   const { scale } = composeViewports(base, view);
   return {
-    left: limitSide(view.left, { page: page.width * scale, pane: box.width, start: base.left * view.scale }),
+    left: Math.min(
+      0,
+      limitSide(view.left, { page: page.width * scale, pane: box.width, start: base.left * view.scale }),
+    ),
     scale: view.scale,
-    top: limitSide(view.top, { page: page.height * scale, pane: box.height, start: base.top * view.scale }),
+    top: Math.min(
+      0,
+      limitSide(view.top, { page: page.height * scale, pane: box.height, start: base.top * view.scale }),
+    ),
+  };
+};
+
+/**
+ * A whiteboard's view brought back within its limits. A board has no edge, so the view slides any way, up and left as
+ * right and down, but at least 96 CSS pixels of its used part stay in view, so it is never lost. A pane that shows
+ * nothing now has no room to measure by: the view stays as it is.
+ */
+export const limitBoardView = (view: InkViewport, { box, used }: BoardViewLimits): InkViewport => {
+  if (box.width === 0 || box.height === 0) {
+    return view;
+  }
+  const { scale } = view;
+  return {
+    left: limitSide(view.left, {
+      page: (used.right - used.left) * scale,
+      pane: box.width,
+      start: used.left * scale,
+    }),
+    scale,
+    top: limitSide(view.top, {
+      page: (used.bottom - used.top) * scale,
+      pane: box.height,
+      start: used.top * scale,
+    }),
   };
 };
 
@@ -266,18 +299,29 @@ export const strokeBounds = (stroke: Stroke): InkBounds => {
   return bounds;
 };
 
-/** How far the ink reaches from the origin, right and down: a whiteboard's ink starts at its top left corner. */
-export const inkExtent = (strokes: readonly Stroke[]): InkSize =>
-  strokes.reduce(
-    (extent, stroke) => {
-      const { bottom, right } = strokeBounds(stroke);
-      return {
-        height: Math.max(extent.height, bottom + stroke.size / 2),
-        width: Math.max(extent.width, right + stroke.size / 2),
-      };
-    },
-    { height: 0, width: 0 },
-  );
+/** The box round all the ink, its width included: `EMPTY_BOUNDS` when there is none. */
+export const inkBounds = (strokes: readonly Stroke[]): InkBounds =>
+  strokes.reduce<InkBounds>((bounds, stroke) => {
+    const { bottom, left, right, top } = strokeBounds(stroke);
+    const reach = stroke.size / 2;
+    return {
+      bottom: Math.max(bounds.bottom, bottom + reach),
+      left: Math.min(bounds.left, left - reach),
+      right: Math.max(bounds.right, right + reach),
+      top: Math.min(bounds.top, top - reach),
+    };
+  }, EMPTY_BOUNDS);
+
+/** The used part of a whiteboard: its first screen, where it opens, and its ink, wherever it was written. */
+export const boardUsed = (strokes: readonly Stroke[], firstScreen: InkSize): InkBounds => {
+  const ink = inkBounds(strokes);
+  return {
+    bottom: Math.max(firstScreen.height, ink.bottom),
+    left: Math.min(0, ink.left),
+    right: Math.max(firstScreen.width, ink.right),
+    top: Math.min(0, ink.top),
+  };
+};
 
 /** Whether two boxes come within `reach` of each other: when they do not, nothing in one reaches the other. */
 const boundsMeet = ([a, b]: readonly [InkBounds, InkBounds], reach: number): boolean =>

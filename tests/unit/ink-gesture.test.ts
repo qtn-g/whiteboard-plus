@@ -408,10 +408,10 @@ describe('selection gestures', () => {
     expect(undo(after).strokes).toBe(strokes);
   });
 
-  it('adds no step for a finger that did not move, and stops the frame at the board’s top', () => {
+  it('adds no step for a finger that did not move, and stops the frame at a page’s top', () => {
     const history = createHistory(strokes);
     const start = startSelectionGesture({
-      limits: selectionLimits(undefined),
+      limits: selectionLimits({ height: 800, width: 600 }),
       part: 'frame',
       point: [50, 50],
       scale: 1,

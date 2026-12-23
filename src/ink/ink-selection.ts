@@ -82,16 +82,14 @@ export const selectionPartAt = ({ frame, point, scale }: SelectionTouch): Select
   return isWithin(point, frame) ? 'frame' : undefined;
 };
 
+const NO_LIMITS: InkBounds = { bottom: Infinity, left: -Infinity, right: Infinity, top: -Infinity };
+
 /**
- * Where a selection's frame may go: within a page or a picture, of the content's size; on the whiteboard, which has
- * none, never past its top and left edges, as the view never goes.
+ * Where a selection's frame may go: within a page or a picture, of the content's size; on the whiteboard, which has no
+ * edge, anywhere.
  */
-export const selectionLimits = (content: InkSize | undefined): InkBounds => ({
-  bottom: content?.height ?? Infinity,
-  left: 0,
-  right: content?.width ?? Infinity,
-  top: 0,
-});
+export const selectionLimits = (content: InkSize | undefined): InkBounds =>
+  content ? { bottom: content.height, left: 0, right: content.width, top: 0 } : NO_LIMITS;
 
 /** A value kept between two bounds that hold 0: a frame already past an edge comes back in, never further out. */
 const clampAround = (value: number, { max, min }: { readonly min: number; readonly max: number }): number =>

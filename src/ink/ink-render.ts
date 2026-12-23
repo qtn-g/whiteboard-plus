@@ -1,14 +1,13 @@
-import { boardPictureFrame } from './board-picture';
+import { boardPart, boardPictureFrame } from './board-picture';
 import {
   BOARD_PAPER_COLOR,
   PAPER_BAND_COLOR,
   PAPER_DOT,
   PAPER_TONES,
   STROKE_OPACITY,
-  THUMBNAIL_MIN_EXTENT,
   THUMBNAIL_SIZE,
 } from './ink.constants';
-import { fitContain, IDENTITY_VIEWPORT, inkExtent, outlinePath, strokeOutline } from './ink-geometry';
+import { fitContain, IDENTITY_VIEWPORT, outlinePath, strokeOutline } from './ink-geometry';
 import { paperMarks } from './ink-paper';
 import { INK_SELECTION_LINE } from './ink-selection.constants';
 
@@ -207,8 +206,7 @@ export const copyFrame = (video: HTMLVideoElement): InkBackground | undefined =>
 };
 
 /**
- * A board's picture for the board list: its page's pattern and its ink from the top left corner, as the board shows
- * them, made smaller.
+ * A board's picture for the board list: its page's pattern and all its ink, as the board shows them, made smaller.
  */
 export const paintThumbnail = (
   canvas: HTMLCanvasElement,
@@ -220,21 +218,16 @@ export const paintThumbnail = (
   if (!context) {
     return;
   }
-  const extent = inkExtent(strokes);
-  const content = {
-    height: Math.max(extent.height, THUMBNAIL_MIN_EXTENT.height),
-    width: Math.max(extent.width, THUMBNAIL_MIN_EXTENT.width),
-  };
-  const { scale } = fitContain(content, THUMBNAIL_SIZE);
-  const viewport = { left: 0, scale, top: 0 };
+  const { left, size, top } = boardPart(strokes, 0);
+  const { scale } = fitContain(size, THUMBNAIL_SIZE);
+  const viewport = { left: -left * scale, scale, top: -top * scale };
   clearCanvas(context);
   drawPaper(context, { paper, pixelRatio: 1, size: THUMBNAIL_SIZE, viewport });
   drawScene(context, { background: undefined, pixelRatio: 1, strokes, viewport });
 };
 
 /**
- * The whiteboard as a picture to save: the whole board from its top left corner, on the board's paper colour, never
- * transparent, its pattern over all of it as at 100 %, then its ink. The instruments lie over the ink, never in it.
+ * The whiteboard as a picture to save: all its ink, on the board's paper colour, never transparent, its pattern over all of it as at 100 %, then its ink. The instruments lie over the ink, never in it.
  */
 export const renderBoardPicture = ({
   paper,
@@ -243,7 +236,8 @@ export const renderBoardPicture = ({
   readonly paper: InkPaper;
   readonly strokes: readonly Stroke[];
 }): HTMLCanvasElement => {
-  const { pixels, scale, size } = boardPictureFrame(strokes);
+  const { left, pixels, scale, size, top } = boardPictureFrame(strokes);
+  const viewport = { left: -left, scale: 1, top: -top };
   const canvas = document.createElement('canvas');
   canvas.width = pixels.width;
   canvas.height = pixels.height;
@@ -253,7 +247,7 @@ export const renderBoardPicture = ({
   }
   context.fillStyle = BOARD_PAPER_COLOR;
   context.fillRect(0, 0, pixels.width, pixels.height);
-  drawPaper(context, { paper, pixelRatio: scale, size, viewport: IDENTITY_VIEWPORT });
-  drawScene(context, { background: undefined, pixelRatio: scale, strokes, viewport: IDENTITY_VIEWPORT });
+  drawPaper(context, { paper, pixelRatio: scale, size, viewport });
+  drawScene(context, { background: undefined, pixelRatio: scale, strokes, viewport });
   return canvas;
 };

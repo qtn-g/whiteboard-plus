@@ -26,7 +26,7 @@ const wrap = (value: number, period: number): number => ((value % period) + peri
 const isOnCanvas = (position: number, length: number): boolean => position > -1 && position < length;
 
 /**
- * A ruling's lines and bands on the canvas, along one direction: `origin` is where the board's edge falls on it, in
+ * A ruling's lines and bands on the canvas, along one direction: `origin` is where the board's origin falls on it, in
  * CSS pixels, `scale` the zoom, and `length` the canvas's size that way. Only the repeats that show are listed.
  */
 const marksAlong = ({
@@ -44,8 +44,8 @@ const marksAlong = ({
   if (!(period > 0 && length > 0)) {
     return { bands: [], marks: [] };
   }
-  // Nothing before the board's own edge: a pattern starts at its top left corner, as a page does.
-  const first = Math.max(0, Math.floor(-origin / period) - 1);
+  // Before the origin too: the board has no edge, and its pattern goes on up and left.
+  const first = Math.floor(-origin / period) - 1;
   const last = Math.ceil((length - origin) / period);
   const repeats = Array.from({ length: last - first + 1 }, (_, index) => first + index);
   const at = (repeat: number, offset: number): number => origin + (repeat * ruling.period + offset) * scale;
@@ -94,7 +94,7 @@ const PAPER_MARKS: Readonly<Record<InkPaper['kind'], (view: PaperView) => PaperM
 
 /**
  * What a page's pattern draws on a canvas, seen through a viewport: the lines down and across, the shaded bands and
- * the dots, in CSS pixels from the canvas's top left corner. The pattern starts at the board's top left corner, and
+ * the dots, in CSS pixels from the canvas's top left corner. The pattern is laid from the board's origin, any way, and
  * moves and zooms with the ink.
  */
 export const paperMarks = (view: PaperView): PaperMarks => PAPER_MARKS[view.paper.kind](view);

@@ -167,10 +167,10 @@ describe('transformSelection', () => {
 describe('clampOffset', () => {
   const frame = { bottom: 140, left: 40, right: 140, top: 60 };
 
-  it('keeps the frame’s left and top at 0 or more on the whiteboard, which has no size', () => {
+  it('lets the frame go anywhere on the whiteboard, which has no edge', () => {
     const limits = selectionLimits(undefined);
 
-    expect(clampOffset({ frame, limits, offset: [-100, -100] })).toEqual([-40, -60]);
+    expect(clampOffset({ frame, limits, offset: [-100, -100] })).toEqual([-100, -100]);
     expect(clampOffset({ frame, limits, offset: [5000, 3000] })).toEqual([5000, 3000]);
   });
 
@@ -182,7 +182,7 @@ describe('clampOffset', () => {
   });
 
   it('lets a frame already past an edge move back in, never further out', () => {
-    const limits = selectionLimits(undefined);
+    const limits = selectionLimits({ height: 200, width: 300 });
     const past = { bottom: 40, left: -5, right: 40, top: -3 };
 
     expect(clampOffset({ frame: past, limits, offset: [-10, -10] })).toEqual([0, 0]);

@@ -42,16 +42,25 @@ describe('paperMarks', () => {
     expect(rowsOf(BOARD_PAPER.lines, at(1, { top: -30 }))).toEqual([10, 50, 90, 130, 170, 210, 250, 290]);
   });
 
+  it('goes on up and left of the board’s origin: the board has no edge', () => {
+    const marks = paperMarks({ paper: BOARD_PAPER.squares, size: SIZE, viewport: at(1, { left: 90, top: 130 }) });
+
+    expect(marks.columns.map((mark) => mark.position)).toEqual([10, 50, 90, 130, 170]);
+    expect(marks.rows.map((mark) => mark.position)).toEqual([10, 50, 90, 130, 170, 210, 250, 290]);
+  });
+
   it('draws the writing lines of grades 1 and 2: four lines a row, a stronger baseline, the x-height shaded', () => {
     const marks = paperMarks({ paper: BOARD_PAPER.writing, size: SIZE, viewport: at(1) });
 
-    expect(marks.rows.slice(0, 4)).toEqual([
+    // The last line of the row before, then the first whole row.
+    expect(marks.rows.slice(0, 5)).toEqual([
+      { position: 0, tone: 'line' },
       { position: 44, tone: 'line' },
       { position: 76, tone: 'line' },
       { position: 108, tone: 'baseline' },
       { position: 140, tone: 'line' },
     ]);
-    expect(marks.rows[4]).toEqual({ position: 184, tone: 'line' });
+    expect(marks.rows[5]).toEqual({ position: 184, tone: 'line' });
     expect(marks.bands.slice(0, 2)).toEqual([
       { from: 76, to: 108 },
       { from: 216, to: 248 },
@@ -59,8 +68,8 @@ describe('paperMarks', () => {
   });
 
   it('scales the writing lines at 50 % and 200 % without leaving any out', () => {
-    expect(rowsOf(BOARD_PAPER.writing, at(0.5)).slice(0, 5)).toEqual([22, 38, 54, 70, 92]);
-    expect(rowsOf(BOARD_PAPER.writing, at(2))).toEqual([88, 152, 216, 280]);
+    expect(rowsOf(BOARD_PAPER.writing, at(0.5)).slice(0, 5)).toEqual([0, 22, 38, 54, 70]);
+    expect(rowsOf(BOARD_PAPER.writing, at(2))).toEqual([0, 88, 152, 216, 280]);
   });
 
   it('draws squares down and across, 5 mm and 1 cm, from the board’s top left corner', () => {
