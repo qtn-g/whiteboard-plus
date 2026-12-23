@@ -123,5 +123,5 @@ export const cubicOutlinePath = (outline: readonly (readonly number[])[]): strin
 export const strokePaint = (stroke: Stroke): StrokePaint => ({
   color: pdfColor(stroke.color),
   opacity: STROKE_OPACITY[stroke.tool],
-  path: cubicOutlinePath(strokeOutline(stroke, true)),
+  path: cubicOutlinePath(strokeOutline(stroke)),
 });

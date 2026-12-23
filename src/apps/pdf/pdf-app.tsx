@@ -6,6 +6,7 @@ import { platformWords } from '../../i18n/platform-words';
 import { downloadCanvas, fileStamp } from '../../ink/ink-download';
 import { fitWidth } from '../../ink/ink-geometry';
 import { renderScaledInkImage } from '../../ink/ink-render';
+import { createInkSaver } from '../../ink/ink-save';
 import { WbInkSurface } from '../../ink/ink-surface';
 import { inkStateOf } from '../../ink/ink-target';
 import { inkTargets } from '../../services/ink-target/ink-target.service';
@@ -130,6 +131,9 @@ export class WbPdfApp extends Jadis implements InkHolder {
     },
   };
 
+  /** Saves the ink once the hand rests: set as the app connects. */
+  private _saveSoon: () => void = () => undefined;
+
   private readonly _refs = this.useRefs((ref) => ({
     dropText: ref<HTMLSpanElement>('.drop-text'),
     export: ref(WbWorksheetExport),
@@ -192,8 +196,15 @@ export class WbPdfApp extends Jadis implements InkHolder {
     this.on(this, 'dragover', (event) => this.dragOver(event));
     this.on(this, 'dragleave', (event) => this.dragLeft(event));
     this.on(this, 'drop', (event) => this.dropped(event));
+    this._saveSoon = createInkSaver({
+      isDrawing: () => this._refs.surface.isDrawing(),
+      save: () => this.saveNow(),
+      signal: this.killSignal,
+    });
     // Leaving the page, or the pane showing another app: whatever is not written yet is, at once.
     this.on(document, 'visibilitychange', () => this.saveNow());
+    // A write begun as the page hides may not end: one begun before it unloads does.
+    this.on(window, 'beforeunload', () => this.saveNow());
     this.on(window, 'pagehide', () => this.saveNow());
     this.watchSize();
     this.killSignal.addEventListener('abort', () => {
@@ -572,9 +583,9 @@ export class WbPdfApp extends Jadis implements InkHolder {
     this.sharpenSoon();
   }
 
-  /** A stroke ended, or was undone: it is written, and the dock shows what undo, redo and clear can do now. */
+  /** A stroke ended, or was undone: it is written once the hand rests, and the dock shows what undo, redo and clear can do now. */
   private inkChanged(): void {
-    this.saveNow();
+    this._saveSoon();
     inkTargets.refresh(this._ink);
   }
 

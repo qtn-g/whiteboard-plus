@@ -17,7 +17,7 @@ once a lesson. I also forget which colour I am about to write in."
 ### The bar
 
 1. One centred row: **Stylo, Surligneur, Gomme, Déplacer**, a thin line, **Annuler, Rétablir, Plus**. Each has its icon
-   and its name under it. On a board 1920 wide: buttons 128 × 100, icons 34, names 18 semibold, always visible.
+   and its name under it. On a board 1920 wide: buttons 104 × 80, icons 28, names 16 semibold, always visible.
 2. **Stylo** and **Surligneur** carry their own colour. Active: filled with it. Not active: lightly tinted with it, with
    a small line of it at the top. Active **Gomme** and **Déplacer** are black.
 3. Annuler and Rétablir are greyed when they can do nothing, as today.
@@ -36,8 +36,8 @@ Decided here:
 ### The tab
 
 1. Only the active tool has one, and only Stylo, Surligneur and Gomme: it rises over the bar above its button, about
-   146 × 52, with an up arrow. It shrinks with its button.
-2. Stylo and Surligneur: one dot per colour, the current one bigger (22 against 13). Gomme: a short line.
+   119 × 42, with an up arrow. It shrinks with its button.
+2. Stylo and Surligneur: one dot per colour, the current one bigger (18 against 11). Gomme: a short line.
 3. It is part of its button: one target, one name for screen readers, the same gestures.
 4. It goes while a strip or the panel is open, and comes back once it closes.
 
@@ -46,8 +46,8 @@ Decided here:
 1. It opens just above the bar, in the tab's place, and always whole inside the window. The strips of colours, the pen's
    and the highlighter's, start at the bar's left edge; the eraser's is centred over its button.
 2. **Stylo**: Noir, Bleu, Rouge, Vert, Orange, Violet, then Fin, Moyen, Épais. **Surligneur**: Jaune, Vert, Rose, Bleu,
-   then the same three widths. **Gomme**: "Par endroits" and "Trait entier", with today's pictures. Colours are 46 dots
-   in 92 × 100 targets, their names under them, the current one ringed; the current width or way is on grey. On a narrow
+   then the same three widths. **Gomme**: "Par endroits" and "Trait entier", with today's pictures. Colours are 38 dots
+   in 80 × 80 targets, their names under them, the current one ringed; the current width or way is on grey. On a narrow
    window the targets shrink, never under 48, the names staying.
 3. **One tap**: a tap on the tab, or on the tool that is already active, opens it. A tap on a choice applies it and
    closes the strip. A tap on a tool that is not active only chooses it.
@@ -173,7 +173,7 @@ The bar:
 
 - **AC1** — With whiteboard ink, the bar's buttons are, in order, Stylo, Surligneur, Gomme, Déplacer, Annuler, Rétablir,
   Plus, each with a visible name, and no other button shows while nothing is open. Checked in `tests/unit/dock.test.ts`.
-- **AC2** — At 1920 × 1080 the seven buttons are 128 × 100, icons 34, names 18 at weight 600. Checked end to end in
+- **AC2** — At 1920 × 1080 the seven buttons are 104 × 80, icons 28, names 16 at weight 600. Checked end to end in
   `tests/e2e/dock.spec.ts`.
 - **AC3** — At 1920, 1024 and 768 wide, in French and German, one pane and split, with ink and without, the bar is on one
   row, whole on the screen, no name cut or hidden, no target under 48 × 48; the open strips and panel are whole on the

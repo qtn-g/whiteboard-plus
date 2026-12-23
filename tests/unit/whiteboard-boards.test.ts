@@ -275,14 +275,33 @@ describe('wb-whiteboard-app boards', () => {
     expect(headings.at(-1)?.status).toBe('Pas enregistré sur ce Mac');
   });
 
-  it('writes each stroke as it ends', async () => {
+  it('writes the strokes together once the hand rests', async () => {
     const boards = createMac();
     const { draw } = await openWhiteboard({ boards, paneId: 'pane-1' });
     const save = vi.spyOn(boards, 'save');
 
     draw([10, 10]);
+    draw([20, 20]);
+    expect(save).not.toHaveBeenCalled();
 
+    await vi.waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls.map(([board]) => board.strokes.length)).toEqual([2]);
+  });
+
+  it('writes a stroke just drawn at once when the page or the pane is left', async () => {
+    const boards = createMac();
+    const { app, draw } = await openWhiteboard({ boards, paneId: 'pane-1' });
+    const save = vi.spyOn(boards, 'save');
+
+    draw([10, 10]);
+    window.dispatchEvent(new Event('pagehide'));
     expect(save).toHaveBeenCalledTimes(1);
+
+    draw([20, 20]);
+    app.remove();
+    // An element taken out settles first; the rest the hand would need is longer.
+    await Jadis.settled();
+    expect(save).toHaveBeenCalledTimes(2);
   });
 
   it('keeps each board’s own background, and shows it again with the board', async () => {

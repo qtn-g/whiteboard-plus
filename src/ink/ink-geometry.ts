@@ -503,14 +503,14 @@ export const shareInsideLoop = (points: readonly InkPoint[], loop: readonly InkP
  * The polygon around a stroke: an arc the compass drew, even all along; any other as its tool shapes it. A stroke still
  * being drawn keeps its end open to more points.
  */
-export const strokeOutline = (stroke: Stroke, isComplete: boolean): (readonly number[])[] => {
+export const strokeOutline = (stroke: Stroke): (readonly number[])[] => {
   const circle = arcCircle(stroke.points);
   if (circle) {
     return arcOutline(stroke, circle);
   }
   return getStroke(
     stroke.points.map(([x, y]) => [x, y]),
-    { ...STROKE_SHAPE[stroke.tool], last: isComplete, size: stroke.size },
+    { ...STROKE_SHAPE[stroke.tool], last: true, size: stroke.size },
   );
 };
 

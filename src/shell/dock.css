@@ -71,7 +71,7 @@ fieldset {
 .separator {
   flex: none;
   width: 1px;
-  height: 64px;
+  height: 52px;
   margin: 0 var(--jl-space-1);
   background: var(--jl-line-strong);
 }
@@ -102,12 +102,12 @@ fieldset {
 
 .bar-button {
   flex: 0 1 var(--wb-dock-button-width);
-  gap: var(--jl-space-2);
+  gap: var(--jl-space-1);
   min-width: var(--jl-control-sm);
   width: var(--wb-dock-button-width);
   height: var(--wb-dock-button-height);
   padding: var(--jl-space-1) 2px;
-  font-size: clamp(14px, calc(1.594cqi + 2.8px), 18px);
+  font-size: clamp(14px, calc(1.594cqi + 2.8px), 16px);
   line-height: 1.15;
 }
 
@@ -189,7 +189,7 @@ fieldset {
   justify-content: center;
   gap: 2px;
   width: 114%;
-  height: 52px;
+  height: 42px;
   border: 1px solid var(--jl-line);
   border-bottom: 0;
   border-radius: var(--wb-radius-rail) var(--wb-radius-rail) 0 0;
@@ -216,7 +216,7 @@ fieldset {
   align-items: center;
   justify-content: center;
   gap: clamp(1px, 0.28cqi, 5px);
-  height: 22px;
+  height: 18px;
 }
 
 .dot {
@@ -228,7 +228,7 @@ fieldset {
 }
 
 .tab-line {
-  width: 44px;
+  width: 36px;
   height: 6px;
   border-radius: var(--jl-radius-pill);
   background: var(--jl-text);
@@ -290,19 +290,19 @@ fieldset {
 }
 
 .choice {
-  flex: 0 1 92px;
+  flex: 0 1 80px;
   gap: var(--jl-space-2);
-  width: 92px;
+  width: 80px;
   min-width: var(--jl-control-sm);
-  height: 100px;
+  height: 80px;
   padding: var(--jl-space-1) 2px;
   font-size: clamp(14px, calc(0.8cqi + 8px), 16px);
   line-height: 1.15;
 }
 
 .swatch {
-  width: 46px;
-  height: 46px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--jl-radius-pill);
   background: var(--color);
   transition: scale var(--jl-fast) var(--wb-ease-spring);
@@ -324,14 +324,14 @@ fieldset {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 46px;
-  height: 46px;
+  width: 38px;
+  height: 38px;
   transition: scale var(--jl-fast) var(--wb-ease-spring);
 }
 
 /* A short stroke slanted as a pen draws it, as thick as the width, in the tool's colour. */
 .line {
-  width: 36px;
+  width: 30px;
   height: var(--line);
   border-radius: var(--jl-radius-pill);
   background: var(--ink);
@@ -576,7 +576,7 @@ fieldset {
   }
 
   .dock .bar-button {
-    height: 72px;
+    height: 60px;
   }
 
   .dock,

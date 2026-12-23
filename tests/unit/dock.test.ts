@@ -202,10 +202,10 @@ describe('wb-dock', () => {
           dot.style.getPropertyValue('--size'),
         );
       expect(tabs()).toEqual([true, false, false]);
-      expect(dots('.pen')).toEqual(['22px', '13px', '13px', '13px', '13px', '13px']);
+      expect(dots('.pen')).toEqual(['18px', '11px', '11px', '11px', '11px', '11px']);
       inkTargets.choose({ color: 'red', highlight: 'blue' });
-      expect(dots('.pen')).toEqual(['13px', '13px', '22px', '13px', '13px', '13px']);
-      expect(dots('.highlighter')).toEqual(['13px', '13px', '13px', '22px']);
+      expect(dots('.pen')).toEqual(['11px', '11px', '18px', '11px', '11px', '11px']);
+      expect(dots('.highlighter')).toEqual(['11px', '11px', '11px', '18px']);
 
       tapInBar(dock, '.highlighter');
       expect(tabs()).toEqual([false, true, false]);

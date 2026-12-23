@@ -69,12 +69,12 @@
    * with them. What it covers, for the apps to stay clear of; and, for their buttons, what the tab over the active tool
    * covers too.
    */
-  --wb-dock-button-width: 128px;
-  --wb-dock-button-height: 100px;
-  --wb-dock-gap: var(--jl-space-8);
+  --wb-dock-button-width: 104px;
+  --wb-dock-button-height: 80px;
+  --wb-dock-gap: var(--jl-space-6);
   --wb-bar-height: calc(var(--wb-dock-button-height) + 2 * var(--jl-space-2) + 2px);
   --wb-dock-clearance: calc(var(--wb-dock-gap) + var(--wb-bar-height) + var(--jl-space-4));
-  --wb-dock-clearance-tab: calc(var(--wb-dock-clearance) + 44px);
+  --wb-dock-clearance-tab: calc(var(--wb-dock-clearance) + 34px);
   /*
    * jlib's toasts keep above a bar at the bottom of the window by this: the dock is one. Without it, a toast in the
    * bottom corner covers the bar's last buttons ("Plus") for its five seconds.

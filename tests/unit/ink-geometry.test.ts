@@ -235,7 +235,7 @@ describe('cutStroke', () => {
 
 describe('outline', () => {
   it('draws a closed path around a stroke, as wide as its size', () => {
-    const outline = strokeOutline(line, true);
+    const outline = strokeOutline(line);
     const ys = outline.map((point) => point[1] ?? 0);
 
     expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(5);
@@ -243,8 +243,17 @@ describe('outline', () => {
     expect(outlinePath(outline)).toMatch(/^M[\d.,-]+ Q.* T.* Z$/);
   });
 
+  it('reaches the last point, so the ink under way does not trail the finger', () => {
+    const quick: Stroke = {
+      ...line,
+      points: Array.from({ length: 20 }, (_, index): [number, number] => [index * 30, 0]),
+    };
+
+    expect(Math.max(...strokeOutline(quick).map((point) => point[0] ?? 0))).toBeGreaterThanOrEqual(19 * 30);
+  });
+
   it('draws a dot for a single tap', () => {
-    expect(outlinePath(strokeOutline({ ...line, points: [[5, 5]] }, true))).not.toBe('');
+    expect(outlinePath(strokeOutline({ ...line, points: [[5, 5]] }))).not.toBe('');
   });
 
   describe('of an arc the compass drew', () => {
@@ -260,7 +269,7 @@ describe('outline', () => {
 
     /** How far the outline is from the arc's centre, for its points in a direction, from the inside out. */
     const crossing = (stroke: Stroke, degrees: number): number[] =>
-      strokeOutline(stroke, true)
+      strokeOutline(stroke)
         .map(([x = 0, y = 0]) => [x - 300, y - 300] as const)
         .filter(([x, y]) => Math.abs((Math.atan2(y, x) * 180) / Math.PI - degrees) < 1e-6)
         .map(([x, y]) => Math.hypot(x, y))
@@ -314,7 +323,7 @@ describe('outline', () => {
           300 + 200 * Math.sin(((index % 1440) * Math.PI) / 720),
         ]),
       };
-      const [, start = '', chain = ''] = /^M\S+ Q(.+) T(.+) Z$/u.exec(outlinePath(strokeOutline(circle, true))) ?? [];
+      const [, start = '', chain = ''] = /^M\S+ Q(.+) T(.+) Z$/u.exec(outlinePath(strokeOutline(circle))) ?? [];
       const pairs = (text: string): (readonly [number, number])[] =>
         text.split(' ').map((pair) => {
           const [x = Number.NaN, y = Number.NaN] = pair.split(',').map(Number);
@@ -341,7 +350,7 @@ describe('outline', () => {
     });
 
     it('ends round, on either side of the way it goes', () => {
-      const quarter = strokeOutline(arc(90, { size: 12 }), true);
+      const quarter = strokeOutline(arc(90, { size: 12 }));
 
       // It starts at 500, 300, downwards, and ends at 300, 500, leftwards: half its width past each.
       expect(Math.min(...quarter.map(([, y = 0]) => y))).toBeCloseTo(294);

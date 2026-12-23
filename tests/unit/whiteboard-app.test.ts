@@ -201,6 +201,7 @@ describe('wb-whiteboard-app', () => {
       opened.trace([100, 100], [200, 100]);
       inkTargets.choose({ tool: 'select' });
       opened.trace([80, 80], [220, 80], [220, 120], [80, 120]);
+      await vi.waitFor(() => expect(mac.written.at(-1)?.strokes).toBe(opened.surface.strokes()));
       return { ...mac, ...opened };
     };
 
@@ -229,7 +230,7 @@ describe('wb-whiteboard-app', () => {
       surface.shadowRoot?.querySelector<HTMLButtonElement>('.colors [aria-label="Rouge"]')?.click();
 
       expect(surface.strokes().map((stroke) => stroke.color)).toEqual(['#1f2328', '#dc2626']);
-      expect(written.at(-1)?.strokes).toBe(surface.strokes());
+      await vi.waitFor(() => expect(written.at(-1)?.strokes).toBe(surface.strokes()));
       expect(inkTargets.current().settings.color).toBe('black');
     });
 
