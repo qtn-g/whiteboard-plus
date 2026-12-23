@@ -36,12 +36,15 @@ import { followToolPresses, isFromKeyboard } from './dock-press';
 import { swallowOutsidePresses } from './outside-press';
 import {
   DOCK_BACKGROUND_THUMBNAIL,
+  DOCK_ESCAPE_KEY,
   DOCK_ICON_SIZE,
+  DOCK_INKED_TOOLS,
   DOCK_INSTRUMENT_ICON_SIZE,
   DOCK_LABEL_ICON_SIZE,
   DOCK_OVERLAY_GAP,
   DOCK_OVERLAY_KEYS,
   DOCK_SIDE_ICON,
+  DOCK_STRIP_TOOLS,
   DOCK_TAB_ARROW_SIZE,
   DOCK_TAB_DOT,
   DOCK_WIDTH_LINE,
@@ -237,7 +240,7 @@ export class WbDock extends Jadis {
       }
       this.close();
     });
-    STRIP_TOOLS.forEach((tool) => {
+    DOCK_STRIP_TOOLS.forEach((tool) => {
       this.followPresses(tool);
     });
     swallowOutsidePresses({
@@ -531,7 +534,7 @@ export class WbDock extends Jadis {
 
   private closeWithEscape(event: KeyboardEvent): void {
     const open = this._open.get();
-    if (event.key !== ESCAPE_KEY || !open) {
+    if (event.key !== DOCK_ESCAPE_KEY || !open) {
       return;
     }
     event.preventDefault();
@@ -630,10 +633,15 @@ export class WbDock extends Jadis {
 
   /** A hold or a swipe up opens the tool's strip under the pointer, and takes the tool. */
   private openFromPress(tool: DockStripTool): void {
-    if (this._ink.get().settings.tool !== tool) {
-      inkTargets.choose({ tool });
-    }
+    this.takeTool(tool);
     this._open.set(tool);
+  }
+
+  private takeTool(tool: DockStripTool): void {
+    if (this._ink.get().settings.tool === tool) {
+      return;
+    }
+    inkTargets.choose({ tool });
   }
 
   private choiceAt(tool: DockStripTool, { x, y }: PressPoint): DockChoice | undefined {
@@ -794,7 +802,7 @@ export class WbDock extends Jadis {
       highlighter: { fill: INK_HIGHLIGHTS[highlight], text: DOCK_HIGHLIGHT_TEXT[highlight] },
       pen: { fill: INK_COLORS[color], text: DOCK_PEN_TEXT[color] },
     } as const;
-    INKED_TOOLS.forEach((tool) => {
+    DOCK_INKED_TOOLS.forEach((tool) => {
       const { fill, text } = paints[tool];
       const button = this._tools.get(tool);
       button?.style.setProperty('--fill', fill);
@@ -876,7 +884,7 @@ export class WbDock extends Jadis {
     this._tabs.forEach((tab, tool) => {
       tab.hidden = open !== undefined || settings.tool !== tool;
     });
-    STRIP_TOOLS.forEach((tool) => {
+    DOCK_STRIP_TOOLS.forEach((tool) => {
       this._tools.get(tool)?.setAttribute('aria-expanded', String(open === tool));
     });
     const { label, more, zoom } = this._refs;
@@ -895,11 +903,20 @@ export class WbDock extends Jadis {
 
   /** What shows goes over its button, whole on the screen. */
   private placeAbove(): void {
+    this.placeOverlay();
+    this.placeZoom();
+  }
+
+  private placeOverlay(): void {
     const open = this._open.get();
     const overlay = open && this._overlays.get(open);
-    if (open && overlay) {
-      this.place(overlay, this.openerOf(open));
+    if (!(open && overlay)) {
+      return;
     }
+    this.place(overlay, this.openerOf(open));
+  }
+
+  private placeZoom(): void {
     const move = this._tools.get('move');
     if (!move || this._refs.zoom.hidden) {
       return;
@@ -1007,13 +1024,6 @@ export class WbDock extends Jadis {
     this.drawInk(this._ink.get());
   }
 }
-
-const ESCAPE_KEY = 'Escape';
-
-/** The tools with a colour of their own. */
-const INKED_TOOLS = ['pen', 'highlighter'] as const;
-
-const STRIP_TOOLS: readonly DockStripTool[] = ['pen', 'highlighter', 'eraser'];
 
 const spanOf = (element: HTMLElement): DockSpan => {
   const { left, width } = element.getBoundingClientRect();

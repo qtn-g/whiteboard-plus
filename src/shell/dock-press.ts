@@ -1,10 +1,7 @@
 import { holdPress, movePress, startPress, takenChoice } from './dock-gesture';
-import { DOCK_GESTURE } from './dock-gesture.constants';
+import { DOCK_GESTURE, DOCK_PRESS_BUTTON } from './dock-gesture.constants';
 
 import type { DockPress, PressPoint, ToolPresses, ToolPressOptions } from '../types/dock-gesture.types';
-
-/** The main button of the mouse, which a finger on the board presses. */
-const MAIN_BUTTON = 0;
 
 const pointOf = ({ clientX, clientY, timeStamp }: PointerEvent): PressPoint => ({
   time: timeStamp,
@@ -99,7 +96,7 @@ export const followToolPresses = <Choice>({
 
   const start = (event: PointerEvent): void => {
     stop();
-    if (!event.isPrimary || event.button !== MAIN_BUTTON) {
+    if (!event.isPrimary || event.button !== DOCK_PRESS_BUTTON) {
       return;
     }
     press = startPress(pointOf(event), button.offsetHeight);

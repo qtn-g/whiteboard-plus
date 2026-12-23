@@ -98,6 +98,12 @@ export interface InkViewport {
   readonly scale: number;
 }
 
+/** A finger moving the page with "Déplacer": where it went down on the screen, and the view then. */
+export interface ViewSlide {
+  readonly from: InkPoint;
+  readonly view: InkViewport;
+}
+
 /**
  * The eraser's way over the ink: the points it went through, in order, the line between them included, and how far it
  * reaches round them, both in the ink's own units. One point: a touch.

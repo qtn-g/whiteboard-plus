@@ -1,3 +1,4 @@
+import type { DockStripTool } from '../types/dock.types';
 import type { InkWidth } from '../types/ink.types';
 import type { SplitSide } from '../types/split-pull.types';
 
@@ -109,6 +110,15 @@ export const SPLIT_KEY_DIRECTION: Readonly<Record<string, number>> = {
   ArrowLeft: -1,
   ArrowRight: 1,
 };
+
+/** The tools whose choices open in a strip. */
+export const DOCK_STRIP_TOOLS: readonly DockStripTool[] = ['pen', 'highlighter', 'eraser'];
+
+/** The tools with a colour of their own. */
+export const DOCK_INKED_TOOLS = ['pen', 'highlighter'] as const;
+
+/** The key that closes what the bar opens. */
+export const DOCK_ESCAPE_KEY = 'Escape';
 
 /** The keys that move the focus along the bar, and along what it opens, as along any toolbar. */
 export const DOCK_FOCUS_KEYS = ['ArrowLeft', 'ArrowRight', 'Home', 'End'] as const;

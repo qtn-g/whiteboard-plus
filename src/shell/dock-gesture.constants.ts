@@ -14,3 +14,6 @@ export const DOCK_GESTURE = {
   /** How far up a swipe opens the strip. */
   swipe: 25,
 } as const;
+
+/** The main button of the mouse, which a finger on the board presses. */
+export const DOCK_PRESS_BUTTON = 0;

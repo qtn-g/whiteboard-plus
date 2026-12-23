@@ -71,6 +71,7 @@ import type {
   InkSize,
   InkViewport,
   Stroke,
+  ViewSlide,
   ZoomDirection,
 } from '../types/ink.types';
 import type { SelectionEdit, SelectionPart } from '../types/ink-selection.types';
@@ -134,8 +135,8 @@ export class WbInkSurface extends Jadis {
   /** A finger sliding, turning or opening an instrument. */
   private _hold: InstrumentHold | undefined = undefined;
 
-  /** A finger moving the page with "Déplacer": where it went down on the screen, and the view then. */
-  private _slide: { readonly from: InkPoint; readonly view: InkViewport } | undefined = undefined;
+  /** A finger moving the page with "Déplacer". */
+  private _slide: ViewSlide | undefined = undefined;
 
   private _origin: InkPoint = [0, 0];
 
@@ -198,9 +199,7 @@ export class WbInkSurface extends Jadis {
 
   set settings(settings: InkSettings) {
     this._settings = settings;
-    if (settings.tool !== 'move') {
-      this._slide = undefined;
-    }
+    this._slide = settings.tool === 'move' ? this._slide : undefined;
     if (settings.tool === 'select') {
       return;
     }
@@ -506,7 +505,7 @@ export class WbInkSurface extends Jadis {
   }
 
   /** The page goes as far as the finger went since it took it, stopped where it would leave the view. */
-  private slideTo(event: PointerEvent, { from, view }: { readonly from: InkPoint; readonly view: InkViewport }): void {
+  private slideTo(event: PointerEvent, { from, view }: ViewSlide): void {
     const pan: InkPoint = [event.clientX - from[0], event.clientY - from[1]];
     this.applyView(this.keepInView(moveView(view, { center: from, pan, zoom: 1 })));
   }
