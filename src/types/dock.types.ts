@@ -40,6 +40,13 @@ export type DockStripTool = Exclude<InkTool, 'select' | 'move'>;
 /** What the bar may show above itself, one at a time: a tool's strip, what "Plus" opens, or choices in its place. */
 export type DockOverlay = DockStripTool | 'more' | 'background' | 'geometry';
 
+/** Something the bar shows above itself: which one, its classes, and what it holds. */
+export interface DockOverlayOptions {
+  readonly className: string;
+  readonly content: readonly Node[];
+  readonly overlay: DockOverlay;
+}
+
 /** The rare actions, behind "Plus", or in the bar itself with no ink to draw with. */
 export type DockAction = DockBoardAction | DockScreenAction;
 

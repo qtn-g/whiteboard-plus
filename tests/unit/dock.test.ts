@@ -402,7 +402,10 @@ describe('wb-dock', () => {
       Object.defineProperty(button, 'offsetHeight', { configurable: true, value: 100 });
       let under: Element | undefined;
       Object.defineProperty(dock.shadowRoot, 'elementFromPoint', { configurable: true, value: () => under ?? null });
-      const send = (name: string, [x, y]: readonly [number, number], buttons: number): void => {
+      const send = (
+        name: string,
+        { at: [x, y], buttons }: { readonly at: readonly [number, number]; readonly buttons: number },
+      ): void => {
         const event = new PointerEvent(name, {
           bubbles: true,
           button: 0,
@@ -418,16 +421,16 @@ describe('wb-dock', () => {
         button?.dispatchEvent(event);
       };
       return {
-        cancel: () => send('pointercancel', [0, 0], 0),
-        down: () => send('pointerdown', [500, 900], 1),
+        cancel: () => send('pointercancel', { at: [0, 0], buttons: 0 }),
+        down: () => send('pointerdown', { at: [500, 900], buttons: 1 }),
         moveTo: (at: readonly [number, number], over?: Element) => {
           under = over;
-          send('pointermove', at, 1);
+          send('pointermove', { at, buttons: 1 });
         },
         /** Goes up where it was last, and clicks the button, as when it is still on it. */
         up: (at: readonly [number, number]) => {
-          send('pointerup', at, 0);
-          send('click', at, 0);
+          send('pointerup', { at, buttons: 0 });
+          send('click', { at, buttons: 0 });
         },
       };
     };

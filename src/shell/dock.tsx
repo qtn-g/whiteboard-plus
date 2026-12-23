@@ -59,6 +59,7 @@ import type {
   DockButtonOptions,
   DockChoice,
   DockOverlay,
+  DockOverlayOptions,
   DockSpan,
   DockStripTool,
 } from '../types/dock.types';
@@ -189,25 +190,34 @@ export class WbDock extends Jadis {
         {this.createStrip('pen', [this.createPenColors(), this.createWidths('pen')])}
         {this.createStrip('highlighter', [this.createHighlights(), this.createWidths('highlighter')])}
         {this.createStrip('eraser', [this.createErasers()])}
-        {this.createOverlay('more', 'panel', [
-          this.createGroup('board', DOCK_BOARD_ACTIONS),
-          this.createGroup('screen', DOCK_SCREEN_ACTIONS),
-        ])}
-        {this.createOverlay(
-          'background',
-          'panel background-choices',
-          BOARD_BACKGROUNDS.map((background) => this.createBackground(background)),
-        )}
-        {this.createOverlay(
-          'geometry',
-          'panel instrument-choices',
-          INSTRUMENT_NAMES.map((name) => this.createInstrument(name)),
-        )}
+        {this.createOverlay({
+          className: 'panel',
+          content: [this.createGroup('board', DOCK_BOARD_ACTIONS), this.createGroup('screen', DOCK_SCREEN_ACTIONS)],
+          overlay: 'more',
+        })}
+        {this.createOverlay({
+          className: 'panel background-choices',
+          content: BOARD_BACKGROUNDS.map((background) => this.createBackground(background)),
+          overlay: 'background',
+        })}
+        {this.createOverlay({
+          className: 'panel instrument-choices',
+          content: INSTRUMENT_NAMES.map((name) => this.createInstrument(name)),
+          overlay: 'geometry',
+        })}
         {/* While "Déplacer" is active: a tap on the page leaves it open. */}
         <fieldset class="zoom" hidden={true}>
-          {this.createIconButton('zoom-out', INK_ICON.zoomOut, () => inkTargets.run('zoomOut'))}
+          {this.createIconButton({
+            className: 'zoom-out',
+            icon: INK_ICON.zoomOut,
+            onPress: () => inkTargets.run('zoomOut'),
+          })}
           <button class="zoom-level" type="button" onclick={() => inkTargets.run('zoomReset')} />
-          {this.createIconButton('zoom-in', INK_ICON.zoomIn, () => inkTargets.run('zoomIn'))}
+          {this.createIconButton({
+            className: 'zoom-in',
+            icon: INK_ICON.zoomIn,
+            onPress: () => inkTargets.run('zoomIn'),
+          })}
         </fieldset>
         {/* What a screen reader says after a tool's name: the colour and the width it draws in. */}
         <span id="pen-text" hidden={true} />
@@ -331,7 +341,7 @@ export class WbDock extends Jadis {
     return dot;
   }
 
-  private createOverlay(overlay: DockOverlay, className: string, content: readonly Node[]): HTMLFieldSetElement {
+  private createOverlay({ className, content, overlay }: DockOverlayOptions): HTMLFieldSetElement {
     const element: HTMLFieldSetElement = (
       <fieldset class={`overlay ${className}`} hidden={true}>
         {content}
@@ -343,7 +353,7 @@ export class WbDock extends Jadis {
   }
 
   private createStrip(tool: DockStripTool, content: readonly Node[]): HTMLFieldSetElement {
-    const strip = this.createOverlay(tool, `strip ${tool}-strip`, content);
+    const strip = this.createOverlay({ className: `strip ${tool}-strip`, content, overlay: tool });
     strip.addEventListener('contextmenu', (event) => event.preventDefault());
     return strip;
   }
@@ -482,12 +492,14 @@ export class WbDock extends Jadis {
     return button;
   }
 
-  private createIconButton(className: string, icon: string, onPress: () => void): HTMLButtonElement {
-    return (
-      <button class={className} type="button" onclick={onPress}>
+  private createIconButton({ className, icon, onPress }: DockButtonOptions): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class={className} type="button">
         <JlIcon name={icon} size={DOCK_ICON_SIZE} />
       </button>
     );
+    button.addEventListener('click', onPress);
+    return button;
   }
 
   /** What opens an overlay, and takes the focus back once it closes. */

@@ -283,7 +283,7 @@ test('takes a colour with a swipe up and a slide to it, and none with a swipe of
   await page.keyboard.press('Escape');
   await barButton(page, 'pen').evaluate(
     (button, [startX, startY, endY]) => {
-      const send = (name: string, at: number, buttons: number): void => {
+      const send = (name: string, { at, buttons }: { readonly at: number; readonly buttons: number }): void => {
         button.dispatchEvent(
           new PointerEvent(name, {
             bubbles: true,
@@ -299,10 +299,10 @@ test('takes a colour with a swipe up and a slide to it, and none with a swipe of
         );
       };
       // In one go: the driver's own mouse may be slower than a flick.
-      send('pointerdown', startY, 1);
-      send('pointermove', (startY + endY) / 2, 1);
-      send('pointermove', endY, 1);
-      send('pointerup', endY, 0);
+      send('pointerdown', { at: startY, buttons: 1 });
+      send('pointermove', { at: (startY + endY) / 2, buttons: 1 });
+      send('pointermove', { at: endY, buttons: 1 });
+      send('pointerup', { at: endY, buttons: 0 });
     },
     [x, y, above?.y ?? 0] as const,
   );
