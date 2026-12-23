@@ -1,3 +1,4 @@
+import type { DockStripTool } from '../types/dock.types';
 import type { InkWidth } from '../types/ink.types';
 import type { SplitSide } from '../types/split-pull.types';
 
@@ -5,6 +6,7 @@ import type { SplitSide } from '../types/split-pull.types';
 export const SHELL_ICON = {
   close: 'x',
   home: 'house',
+  more: 'ellipsis',
   share: 'screen-share',
   split: 'columns-2',
   swap: 'arrow-left-right',
@@ -17,22 +19,25 @@ export const DOCK_SIDE_ICON: Readonly<Record<SplitSide, string>> = {
   start: 'panel-left',
 };
 
-/** The size of an icon in the dock, in CSS pixels: as the dock's buttons are, sized for a finger. */
-export const DOCK_ICON_SIZE = 28;
-
-/** An icon beside a label in the dock, a little smaller than one alone. */
-export const DOCK_LABELLED_ICON_SIZE = 26;
+/** An icon in the bar and in what "Plus" opens, in CSS pixels, over its name: read from the back of the room. */
+export const DOCK_ICON_SIZE = 34;
 
 /** An icon in a pane's header. */
 export const PANE_ICON_SIZE = 22;
 
-/** The app's icon at the start of the dock's ink zone, beside its name: as its tile on the apps shows it. */
-export const DOCK_CONTEXT_ICON_SIZE = 24;
+/** The icons of the label over the bar that says, once split, which pane the tools draw in. */
+export const DOCK_LABEL_ICON_SIZE = 22;
 
-/** The arrow of the dock's colour and width menus: it says they open, and leaves the room to what they show. */
-export const DOCK_CHEVRON_SIZE = 18;
+/** The arrow of the tab over the active tool: it says the choices open upwards. */
+export const DOCK_TAB_ARROW_SIZE = 20;
 
-/** An instrument's picture in the menu of "Géométrie": read from the back of the room. */
+/** A colour's dot in the tab over the active tool, in CSS pixels: the current one stands out. */
+export const DOCK_TAB_DOT = { current: 22, other: 13 } as const;
+
+/** How far over the bar what it opens shows, in CSS pixels. */
+export const DOCK_OVERLAY_GAP = 12;
+
+/** An instrument's picture in the choices of "Géométrie": read from the back of the room. */
 export const DOCK_INSTRUMENT_ICON_SIZE = 36;
 
 /**
@@ -46,7 +51,7 @@ export const DOCK_WIDTH_LINE: Readonly<Record<InkWidth, number>> = {
 };
 
 /**
- * A background's picture in the dock's menu, in CSS pixels, and the zoom it shows the pattern at: as big as a finger,
+ * A background's picture among the choices of "Fond", in CSS pixels, and the zoom it shows the pattern at: as big as a finger,
  * a writing row whole in it, the squares and staves as the design draws them.
  */
 export const DOCK_BACKGROUND_THUMBNAIL = { height: 72, scale: 0.4, width: 112 } as const;
@@ -106,7 +111,22 @@ export const SPLIT_KEY_DIRECTION: Readonly<Record<string, number>> = {
   ArrowRight: 1,
 };
 
-/** The keys that move the focus along the dock, as along any toolbar. */
+/** The tools whose choices open in a strip. */
+export const DOCK_STRIP_TOOLS: readonly DockStripTool[] = ['pen', 'highlighter', 'eraser'];
+
+/** The tools with a colour of their own. */
+export const DOCK_INKED_TOOLS = ['pen', 'highlighter'] as const;
+
+/** The key that closes what the bar opens. */
+export const DOCK_ESCAPE_KEY = 'Escape';
+
+/** The keys that move the focus along the bar, and along what it opens, as along any toolbar. */
 export const DOCK_FOCUS_KEYS = ['ArrowLeft', 'ArrowRight', 'Home', 'End'] as const;
 
 export type DockFocusKey = (typeof DOCK_FOCUS_KEYS)[number];
+
+/** Along the choices the bar opens, which may take several rows, up and down go back and on too. */
+export const DOCK_OVERLAY_KEYS: Readonly<Record<string, DockFocusKey>> = {
+  ArrowDown: 'ArrowRight',
+  ArrowUp: 'ArrowLeft',
+};

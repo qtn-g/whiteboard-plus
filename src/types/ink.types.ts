@@ -3,13 +3,22 @@ import type { FactorRange, SelectionTransform } from './ink-selection.types';
 import type { Question } from './notifier.types';
 import type { GuideEdge } from './set-square.types';
 
-/** The tools, the last one, "Sélection", taking ink to move, resize, recolour, copy or remove it. */
-export type InkTool = 'pen' | 'highlighter' | 'eraser' | 'select';
+/**
+ * The tools: "Sélection" takes ink to move, resize, recolour, copy or remove it; "Déplacer" moves the page, and leaves
+ * the ink alone.
+ */
+export type InkTool = 'pen' | 'highlighter' | 'eraser' | 'select' | 'move';
+
+/** The tools kept for the next lesson: never "Déplacer", so a lesson starts with a tool that writes. */
+export type InkKeptTool = Exclude<InkTool, 'move'>;
 
 /** The tools that leave a stroke. */
-export type StrokeTool = Exclude<InkTool, 'eraser' | 'select'>;
+export type StrokeTool = Exclude<InkTool, 'eraser' | 'select' | 'move'>;
 
 export type InkColor = 'black' | 'blue' | 'red' | 'green' | 'orange' | 'purple';
+
+/** The highlighter's own colours: bright, for the words to read through them. */
+export type InkHighlight = 'yellow' | 'green' | 'pink' | 'blue';
 
 export type InkWidth = 'thin' | 'medium' | 'thick';
 
@@ -43,7 +52,10 @@ export interface StrokeShape {
 
 export interface InkSettings {
   readonly tool: InkTool;
+  /** The pen's colour. */
   readonly color: InkColor;
+  /** The highlighter's colour: each tool remembers its own. */
+  readonly highlight: InkHighlight;
   readonly width: InkWidth;
   readonly eraser: InkEraser;
 }
@@ -69,11 +81,27 @@ export interface InkPageMargin {
 /** Which way the dock's zoom buttons go. */
 export type ZoomDirection = 'in' | 'out';
 
+/**
+ * What keeps the page in view: the pane, where the ink's units land in it at 100 %, and the page, from its top left
+ * corner, in the ink's own units.
+ */
+export interface ViewLimits {
+  readonly base: InkViewport;
+  readonly box: InkSize;
+  readonly page: InkSize;
+}
+
 /** Where the ink's own units land on the canvas, in CSS pixels: x × scale + left. */
 export interface InkViewport {
   readonly left: number;
   readonly top: number;
   readonly scale: number;
+}
+
+/** A finger moving the page with "Déplacer": where it went down on the screen, and the view then. */
+export interface ViewSlide {
+  readonly from: InkPoint;
+  readonly view: InkViewport;
 }
 
 /**

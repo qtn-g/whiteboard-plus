@@ -38,8 +38,8 @@ const appOf = (pane: WbPane | undefined): Element | null | undefined =>
 const screenButtonOf = (pane: WbPane | undefined, selector: string): JlButton | null | undefined =>
   appOf(pane)?.shadowRoot?.querySelector<JlButton>(selector);
 
-const dockButtonOf = (shell: WbShell, selector: string): JlButton | null | undefined =>
-  shell.shadowRoot?.querySelector<WbDock>('wb-dock')?.shadowRoot?.querySelector<JlButton>(selector);
+const dockButtonOf = (shell: WbShell, selector: string): HTMLButtonElement | null | undefined =>
+  shell.shadowRoot?.querySelector<WbDock>('wb-dock')?.shadowRoot?.querySelector<HTMLButtonElement>(selector);
 
 /** The whiteboard on the left, the shared screen on the right, focused. */
 const shareBesideBoard = async () => {
@@ -531,7 +531,7 @@ describe('wb-shell', () => {
       const { board, shell } = await shareBesideBoard();
       layout.focus(board?.id ?? '');
 
-      dockButtonOf(shell, '.unsplit')?.events.emit('press');
+      dockButtonOf(shell, '.unsplit')?.click();
       await flush();
 
       expect(layout.current().panes.map((pane) => pane.appId)).toEqual([whiteboardApp.id]);

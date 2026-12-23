@@ -263,6 +263,10 @@ export default defineTranslations(fr, {
     },
     cover: 'Vorhang',
     geometry: 'Geometrie',
+    groups: {
+      board: 'Auf der Tafel',
+      screen: 'Auf dem Bildschirm',
+    },
     home: 'Startseite',
     inkIn: 'Die Werkzeuge zeichnen in: {name}, {side}',
     instruments: {
@@ -271,6 +275,8 @@ export default defineTranslations(fr, {
       setSquare: 'Geodreieck',
     },
     label: 'Aktionen',
+    more: 'Mehr',
+    moreActive: 'Mehr: {name}',
     share: 'Bildschirm freigeben',
     side: {
       end: 'rechter Bereich',
@@ -299,6 +305,12 @@ export default defineTranslations(fr, {
     },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Einfrieren',
+    highlights: {
+      blue: 'Blau',
+      green: 'Grün',
+      pink: 'Rosa',
+      yellow: 'Gelb',
+    },
     redo: 'Wiederholen',
     save: 'Speichern',
     selection: {
@@ -310,6 +322,7 @@ export default defineTranslations(fr, {
       eraser: 'Radierer',
       highlighter: 'Leuchtstift',
       label: 'Werkzeug',
+      move: 'Verschieben',
       pen: 'Stift',
       select: 'Auswahl',
     },

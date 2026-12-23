@@ -3,7 +3,8 @@ import {
   DEFAULT_INK_SETTINGS,
   INK_COLOR_ORDER,
   INK_ERASER_ORDER,
-  INK_TOOL_ORDER,
+  INK_HIGHLIGHT_ORDER,
+  INK_KEPT_TOOLS,
   INK_WIDTH_ORDER,
 } from '../../ink/ink.constants';
 import { LAYOUT_RATIO } from '../layout/layout.constants';
@@ -46,8 +47,9 @@ export const isLayoutState = (value: unknown): value is LayoutState => {
 
 export const isInkSettings = (value: unknown): value is InkSettings =>
   isRecord(value) &&
-  isOneOf(INK_TOOL_ORDER, value.tool) &&
+  isOneOf(INK_KEPT_TOOLS, value.tool) &&
   isOneOf(INK_COLOR_ORDER, value.color) &&
+  isOneOf(INK_HIGHLIGHT_ORDER, value.highlight) &&
   isOneOf(INK_WIDTH_ORDER, value.width) &&
   isOneOf(INK_ERASER_ORDER, value.eraser);
 
@@ -72,6 +74,18 @@ export const withKnownEraser = (value: unknown): unknown => {
     return value;
   }
   return { ...value, eraser: DEFAULT_INK_SETTINGS.eraser };
+};
+
+/**
+ * The ink settings with a highlighter's colour the app has: kept by a version before the highlighter had its own, or
+ * with one it no longer has, it starts yellow, and the kept colour stays the pen's. Anything else is left for the
+ * guard to refuse.
+ */
+export const withKnownHighlight = (value: unknown): unknown => {
+  if (!isRecord(value) || isOneOf(INK_HIGHLIGHT_ORDER, value.highlight)) {
+    return value;
+  }
+  return { ...value, highlight: DEFAULT_INK_SETTINGS.highlight };
 };
 
 const isBoardOfPane = (value: unknown): value is Settings['boardOfPane'] =>

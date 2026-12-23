@@ -95,4 +95,17 @@ describe('strokePaint', () => {
   it('paints a highlighter stroke translucent, at the opacity it has on the board', () => {
     expect(strokePaint(stroke('highlighter')).opacity).toBe(0.4);
   });
+
+  it.each([
+    ['#dc2626', [0xdc, 0x26, 0x26]],
+    ['#facc15', [0xfa, 0xcc, 0x15]],
+  ])(
+    'exports a highlighter stroke in its own colour at 40 %%, an old red one or a new yellow one: %s',
+    (color, rgb) => {
+      const paint = strokePaint({ ...stroke('highlighter'), color });
+
+      expect(paint.color.map((channel) => Math.round(channel * 255))).toEqual(rgb);
+      expect(paint.opacity).toBe(0.4);
+    },
+  );
 });

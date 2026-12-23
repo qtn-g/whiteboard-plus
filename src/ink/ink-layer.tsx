@@ -9,15 +9,7 @@ import { copyFrame, renderInkImage } from './ink-render';
 import { WbInkSurface } from './ink-surface';
 import { inkStateOf } from './ink-target';
 
-import type {
-  InkBackground,
-  InkColor,
-  InkFrameMode,
-  InkFrameSource,
-  InkHolder,
-  InkSettings,
-  InkSize,
-} from '../types/ink.types';
+import type { InkBackground, InkFrameMode, InkFrameSource, InkHolder, InkSettings, InkSize } from '../types/ink.types';
 import type { InkCommand, InkTarget, InkTargetState } from '../types/ink-target.types';
 
 /**
@@ -96,10 +88,6 @@ export class WbInkLayer extends Jadis implements InkHolder, InkTarget {
 
   useInkSettings(settings: InkSettings): void {
     this._refs.surface.settings = settings;
-  }
-
-  recolorInk(color: InkColor): void {
-    this._refs.surface.recolor(color);
   }
 
   releaseInk(): void {

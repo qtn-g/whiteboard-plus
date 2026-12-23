@@ -3,14 +3,18 @@ import { expect, test } from '@playwright/test';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 
 import {
+  barButton,
+  chooseInStrip,
   controlBySw,
   drawStroke,
   expectBarInNarrowPane,
   NARROWEST_PANE,
   SAVED_TEXT,
   splitAt,
+  strokeBounds,
   strokeColors,
   strokeCounts,
+  tapAction,
 } from './support';
 
 import type { Download, Page } from '@playwright/test';
@@ -98,14 +102,12 @@ const withoutSaveWindow = async (page: Page): Promise<void> => {
   });
 };
 
-/** Writes on page 2 alone, in red, from the dock. */
+/** Writes on page 2 alone, in red, from the bar. */
 const writeOnPageTwo = async (page: Page): Promise<void> => {
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
   await page.getByRole('button', { name: 'Page suivante' }).click();
   await expectPage(page, 2);
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
-  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  await chooseInStrip(page, 'Rouge');
   await drawStroke(page, [
     [500, 300],
     [650, 320],
@@ -116,7 +118,7 @@ const writeOnPageTwo = async (page: Page): Promise<void> => {
 
 /** "Enregistrer", then "Toute la fiche en PDF" once it is ready: the PDF lands in the downloads. */
 const savePdf = async (page: Page): Promise<Download> => {
-  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Enregistrer' }).click();
+  await tapAction(page, 'Enregistrer');
   await expect(page.getByText('Enregistrer « worksheet »')).toBeVisible();
   const choice = page.getByRole('button', { name: /Toute la fiche en PDF/u });
   await expect(choice).toBeEnabled();
@@ -180,7 +182,6 @@ test('turns a stroke on a worksheet red, selected with a loop, and finds it red 
   await pickWorksheet(page);
   await expectPage(page, 1);
   await expect.poll(() => pageIsDrawn(page)).toBe(true);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
   await drawStroke(page, [
     [500, 300],
     [650, 320],
@@ -188,7 +189,7 @@ test('turns a stroke on a worksheet red, selected with a loop, and finds it red 
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
 
-  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await tapAction(page, 'Sélection');
   await drawStroke(page, [
     [460, 260],
     [840, 260],
@@ -196,15 +197,43 @@ test('turns a stroke on a worksheet red, selected with a loop, and finds it red 
     [460, 380],
     [460, 270],
   ]);
-  await expect(page.getByRole('toolbar', { name: 'Sélection' })).toBeVisible();
-  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  await page.getByRole('toolbar', { name: 'Sélection' }).getByRole('button', { exact: true, name: 'Rouge' }).click();
 
   await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
   await expect(page.getByText(SAVED_TEXT)).toBeVisible();
   await page.reload();
   await expectPage(page, 1);
   await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
+});
+
+test('moves the page of a worksheet with one finger and "Déplacer", and writes nothing', async ({ page }) => {
+  await openPdfApp(page);
+  await pickWorksheet(page);
+  await expectPage(page, 1);
+  await expect.poll(() => pageIsDrawn(page)).toBe(true);
+  await barButton(page, 'move').click();
+  await drawStroke(page, [
+    [700, 450],
+    [640, 330],
+  ]);
+  await expect(barButton(page, 'undo')).toBeDisabled();
+  await barButton(page, 'pen').click();
+  const ink = await page.locator('wb-pdf-app wb-ink-surface').boundingBox();
+  if (!ink) {
+    throw new Error('No ink on the page.');
+  }
+
+  // The page 595 points wide between margins of 24, under 96 for the header: moved 60 to the left and 120 up.
+  const scale = (ink.width - 2 * 24) / 595;
+  await drawStroke(page, [
+    [ink.x + 600, ink.y + 300],
+    [ink.x + 650, ink.y + 300],
+  ]);
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  const [[box] = []] = await strokeBounds(page);
+  expect(box?.left).toBeCloseTo((600 + 60 - 24) / scale, 0);
+  expect(box?.top).toBeCloseTo((300 + 120 - 96) / scale, 0);
 });
 
 test("keeps the selection's buttons clear of the page's turn, beside a note in the margin", async ({ page }) => {
@@ -223,7 +252,7 @@ test("keeps the selection's buttons clear of the page's turn, beside a note in t
     [100, noteTop + 10],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await tapAction(page, 'Sélection');
   await drawStroke(page, [
     [70, noteTop + 5],
     [70, noteTop + 5],
@@ -234,12 +263,13 @@ test("keeps the selection's buttons clear of the page's turn, beside a note in t
   expect(bar && bar.y < turn.y + turn.height && bar.x >= turn.x + turn.width).toBe(true);
 });
 
-for (const { name, share } of [
-  { name: 'a pane at 30 %', share: 0.3 },
-  { name: 'the narrowest pane', share: NARROWEST_PANE },
+for (const { height, name, share, width } of [
+  { height: 800, name: 'a pane at 30 %', share: 0.3, width: 1440 },
+  { height: 800, name: 'the narrowest pane', share: NARROWEST_PANE, width: 1440 },
+  { height: 768, name: 'the narrowest pane, 1024 pixels wide', share: NARROWEST_PANE, width: 1024 },
 ]) {
   test(`keeps the selection's buttons whole beside the page's turn in ${name}`, async ({ page }) => {
-    await page.setViewportSize({ height: 800, width: 1440 });
+    await page.setViewportSize({ height, width });
     await openPdfApp(page);
     await pickWorksheet(page);
     await expectPage(page, 1);

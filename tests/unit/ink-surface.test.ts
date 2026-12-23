@@ -60,12 +60,17 @@ describe('wb-ink-surface', () => {
 
   it('draws with the settings it is given', async () => {
     const { canvas, surface } = await renderSurface();
-    surface.settings = { color: 'red', eraser: 'part', tool: 'highlighter', width: 'thick' };
+    surface.settings = { color: 'red', eraser: 'part', highlight: 'pink', tool: 'highlighter', width: 'thick' };
 
     pointer(canvas).down([5, 5]);
     pointer(canvas).up([5, 5]);
 
-    expect(surface.strokes()[0]).toMatchObject({ color: '#dc2626', tool: 'highlighter' });
+    expect(surface.strokes()[0]).toMatchObject({ color: '#f472b6', tool: 'highlighter' });
+    surface.settings = { ...surface.settings, tool: 'pen' };
+    pointer(canvas).down([50, 50]);
+    pointer(canvas).up([50, 50]);
+
+    expect(surface.strokes()[1]).toMatchObject({ color: '#dc2626', tool: 'pen' });
   });
 
   it('leaves nothing when the system cancels the gesture', async () => {
@@ -157,6 +162,118 @@ describe('wb-ink-surface', () => {
       finger.up([400, 200 - 21]);
 
       expect(surface.strokes()).toHaveLength(2);
+    });
+
+    describe('with "Déplacer"', () => {
+      /** The view where the surface says it moved, the tool chosen. */
+      const moving = async () => {
+        const rendered = await zoomable();
+        rendered.surface.settings = { ...rendered.surface.settings, tool: 'move' };
+        const places: InkViewport[] = [];
+        rendered.surface.events.register('view', (view) => places.push(view));
+        return { ...rendered, places };
+      };
+
+      const sized = (surface: WbInkSurface, { height, width }: InkSize): void => {
+        Object.defineProperty(surface, 'clientWidth', { configurable: true, value: width });
+        Object.defineProperty(surface, 'clientHeight', { configurable: true, value: height });
+      };
+
+      it('moves the view as far as the finger goes, zoomed or not, with no stroke and no step to undo', async () => {
+        const { canvas, changes, places, surface } = await moving();
+        const finger = pointer(canvas);
+
+        finger.down([300, 300]);
+        finger.move([250, 280], [200, 240]);
+        finger.up([200, 240]);
+        expect(places.at(-1)).toEqual({ left: -100, scale: 1, top: -60 });
+        surface.resetView();
+        surface.zoomStep('in');
+        const zoomed = places.at(-1);
+        finger.down([300, 300]);
+        finger.move([200, 240]);
+        finger.up([200, 240]);
+
+        expect(places.at(-1)).toEqual({
+          left: (zoomed?.left ?? 0) - 100,
+          scale: 1.5,
+          top: (zoomed?.top ?? 0) - 60,
+        });
+        expect(surface.strokes()).toEqual([]);
+        expect(changes).toEqual([]);
+      });
+
+      it('moves the page over an instrument, which goes with it', async () => {
+        const { canvas, places, surface } = await moving();
+        surface.toggleInstrument('ruler');
+        const lying = placeOf(surface, 'ruler');
+        const finger = pointer(canvas);
+
+        finger.down([0, 0]);
+        finger.move([-50, -40]);
+        finger.up([-50, -40]);
+
+        expect(places.at(-1)).toEqual({ left: -50, scale: 1, top: -40 });
+        expect(placeOf(surface, 'ruler')).toEqual(lying);
+      });
+
+      it('stops with the finger lifted, taken back or lost, and draws again with the pen', async () => {
+        const { canvas, places, surface } = await moving();
+        const finger = pointer(canvas);
+        const leaving = [finger.up, finger.cancel, finger.lose];
+        leaving.forEach((leave) => {
+          finger.down([100, 100]);
+          leave([100, 100]);
+          finger.move([50, 50]);
+        });
+        expect(places).toEqual([]);
+
+        surface.settings = { ...surface.settings, tool: 'pen' };
+        finger.down([10, 10]);
+        finger.up([10, 10]);
+
+        expect(surface.strokes()).toHaveLength(1);
+      });
+
+      it('leaves the first screen and the far ink within reach, and brings them back once the pane shrinks', async () => {
+        const { canvas, places, surface } = await moving();
+        sized(surface, { height: 600, width: 1000 });
+        const finger = pointer(canvas);
+        const push = (): void => {
+          finger.down([900, 500]);
+          finger.move([-9000, -9000]);
+          finger.up([-9000, -9000]);
+        };
+
+        push();
+        expect(places.at(-1)).toEqual({ left: 96 - 1000, scale: 1, top: 96 - 600 });
+
+        // The window half as wide and as high, seen again: the first screen is smaller, and still in view.
+        sized(surface, { height: 300, width: 500 });
+        surface.content.set(undefined);
+        finger.down([100, 100]);
+        finger.move([100, 100]);
+        finger.up([100, 100]);
+        expect(places.at(-1)).toEqual({ left: 96 - 500, scale: 1, top: 96 - 300 });
+      });
+
+      it('brings the page back in view as the pane changes size, with no finger', async () => {
+        const { canvas, surface } = await moving();
+        sized(surface, { height: 600, width: 1000 });
+        const finger = pointer(canvas);
+        finger.down([900, 500]);
+        finger.move([-9000, -9000]);
+        finger.up([-9000, -9000]);
+
+        sized(surface, { height: 300, width: 500 });
+        surface.content.set(undefined);
+
+        // The pen, in the top left corner of the pane, writes 96 pixels short of the first screen's far corner.
+        surface.settings = { ...surface.settings, tool: 'pen' };
+        finger.down([0, 0]);
+        finger.up([0, 0]);
+        expect(surface.strokes()[0]?.points).toEqual([[500 - 96, 300 - 96]]);
+      });
     });
 
     it('shows another board from its top left corner at its own size', async () => {
@@ -409,7 +526,7 @@ describe('wb-ink-surface', () => {
       const { canvas, surface } = await withSetSquare();
       pointer(canvas).down([100, 315]);
       pointer(canvas).up([100, 315]);
-      surface.settings = { color: 'black', eraser: 'stroke', tool: 'eraser', width: 'medium' };
+      surface.settings = { ...DEFAULT_INK_SETTINGS, eraser: 'stroke', tool: 'eraser' };
 
       pointer(canvas).down([100, 310]);
       pointer(canvas).up([100, 310]);
@@ -1331,17 +1448,57 @@ describe('wb-ink-surface', () => {
       });
     });
 
-    it('recolours the selected strokes as one step, and adds none when they have that colour already', async () => {
-      const { changes, finger, surface } = await withTwoLines();
-      loopRound(finger, [80, 80, 220, 120]);
+    describe("the bar's colours", () => {
+      const colorsOf = (surface: WbInkSurface): HTMLButtonElement[] => [
+        ...part(surface, '.selection-bar .colors').querySelectorAll('button'),
+      ];
+      const tapColor = (surface: WbInkSurface, name: string): void => {
+        const color = colorsOf(surface).find((button) => button.getAttribute('aria-label') === name);
+        expect(color).toBeDefined();
+        color?.click();
+      };
 
-      surface.recolor('black');
-      expect(changes).toEqual([]);
-      surface.recolor('red');
+      it("names the pen's six colours, in the language of the app", async () => {
+        const { surface } = await withTwoLines();
+        const names = (): (string | null)[] => colorsOf(surface).map((button) => button.getAttribute('aria-label'));
 
-      expect(changes).toHaveLength(1);
-      expect(surface.strokes().map((stroke) => stroke.color)).toEqual(['#dc2626', '#1f2328']);
-      expect(surface.selectedStrokes()).toEqual([surface.strokes()[0]]);
+        expect(names()).toEqual(['Noir', 'Bleu', 'Rouge', 'Vert', 'Orange', 'Violet']);
+        expect(part(surface, '.selection-bar .colors').getAttribute('aria-label')).toBe('Couleur');
+        await i18n.setLocale('de');
+        expect(names()).toEqual(['Schwarz', 'Blau', 'Rot', 'Grün', 'Orange', 'Violett']);
+        await i18n.setLocale('fr');
+      });
+
+      it('recolours the selected strokes as one step, still selected, and adds none when they all have it', async () => {
+        const { changes, finger, surface } = await withTwoLines();
+        loopRound(finger, [80, 80, 220, 120]);
+
+        tapColor(surface, 'Noir');
+        expect(changes).toEqual([]);
+        tapColor(surface, 'Rouge');
+
+        expect(changes).toHaveLength(1);
+        expect(surface.strokes().map((stroke) => stroke.color)).toEqual(['#dc2626', '#1f2328']);
+        expect(surface.selectedStrokes()).toEqual([surface.strokes()[0]]);
+        expect(surface.settings.color).toBe('black');
+        surface.undo();
+        expect(surface.strokes().map((stroke) => stroke.color)).toEqual(['#1f2328', '#1f2328']);
+      });
+
+      it("keeps a highlighter's stroke a highlighter's", async () => {
+        const { canvas, surface } = await renderSurface();
+        const finger = pointer(canvas);
+        surface.settings = { ...surface.settings, tool: 'highlighter' };
+        finger.down([100, 100]);
+        finger.move([200, 100]);
+        finger.up([200, 100]);
+        surface.settings = { ...surface.settings, tool: 'select' };
+        loopRound(finger, [80, 80, 220, 120]);
+
+        tapColor(surface, 'Bleu');
+
+        expect(surface.strokes()).toMatchObject([{ color: '#1d4ed8', tool: 'highlighter' }]);
+      });
     });
 
     it('lets go of the selection when another tool is chosen, on undo, redo, clear, other ink, and a rescale', async () => {

@@ -7,6 +7,7 @@ import {
   fitContain,
   IDENTITY_VIEWPORT,
   isInsideLoop,
+  limitView,
   moveView,
   outlinePath,
   rescaleFactor,
@@ -19,7 +20,7 @@ import {
 } from '../../src/ink/ink-geometry';
 import { resizeTransform, transformSelection } from '../../src/ink/ink-selection';
 
-import type { InkPoint, Stroke } from '../../src/types/ink.types';
+import type { InkPoint, InkSize, InkViewport, Stroke } from '../../src/types/ink.types';
 
 const line: Stroke = {
   color: '#000',
@@ -436,6 +437,84 @@ describe('moveView', () => {
   it('zooms from a quarter to four times, no further', () => {
     expect(moveView(IDENTITY_VIEWPORT, { ...STILL, zoom: 10 }).scale).toBe(4);
     expect(moveView(IDENTITY_VIEWPORT, { ...STILL, zoom: 0.01 }).scale).toBe(0.25);
+  });
+});
+
+describe('limitView', () => {
+  const PANE = { height: 600, width: 1000 };
+
+  /** The pane's first screen, on a whiteboard, whose ink reaches no farther; and one whose ink reaches far. */
+  const FIRST_SCREEN = PANE;
+  const FAR_INK = { height: 2400, width: 3000 };
+
+  /** What of the page shows, from the left and from the top, in CSS pixels. */
+  const inView = (
+    view: InkViewport,
+    { base, page }: { readonly base: InkViewport; readonly page: InkSize },
+  ): readonly [number, number] => {
+    const { left, scale, top } = composeViewports(base, view);
+    return [
+      Math.min(PANE.width, left + page.width * scale) - Math.max(0, left),
+      Math.min(PANE.height, top + page.height * scale) - Math.max(0, top),
+    ];
+  };
+
+  it.each([
+    [0.25, FIRST_SCREEN],
+    [1, FIRST_SCREEN],
+    [4, FIRST_SCREEN],
+    [0.25, FAR_INK],
+    [1, FAR_INK],
+    [4, FAR_INK],
+  ])('keeps 96 CSS pixels of a whiteboard in view, pushed away as far as it goes, zoomed %d times', (scale, page) => {
+    const pushed = limitView({ left: -99_999, scale, top: -99_999 }, { base: IDENTITY_VIEWPORT, box: PANE, page });
+
+    expect(inView(pushed, { base: IDENTITY_VIEWPORT, page })).toEqual([96, 96]);
+    expect(pushed.scale).toBe(scale);
+  });
+
+  it('never goes past the top left corner, and leaves a view within its limits as it is', () => {
+    const limits = { base: IDENTITY_VIEWPORT, box: PANE, page: FIRST_SCREEN };
+
+    expect(limitView({ left: 50, scale: 1, top: 20 }, limits)).toEqual(IDENTITY_VIEWPORT);
+    expect(limitView({ left: -904, scale: 1, top: -300 }, limits)).toEqual({ left: -904, scale: 1, top: -300 });
+    expect(limitView({ left: -905, scale: 1, top: -300 }, limits)).toEqual({ left: -904, scale: 1, top: -300 });
+  });
+
+  it.each([0.25, 1, 4])("keeps a worksheet's page in view within its margins, zoomed %d times", (scale) => {
+    // A page of 595 × 842 points, 952 pixels wide between margins of 24, under 96 pixels for the header.
+    const base = { left: 24, scale: 1.6, top: 96 };
+    const page = { height: 842, width: 595 };
+
+    const pushed = limitView({ left: -99_999, scale, top: -99_999 }, { base, box: PANE, page });
+    const pulled = limitView({ left: 99_999, scale, top: 99_999 }, { base, box: PANE, page });
+
+    expect(inView(pushed, { base, page }).map(Math.round)).toEqual([96, 96]);
+    expect(pulled).toEqual({ left: 0, scale, top: 0 });
+  });
+
+  it('keeps a page smaller than 96 CSS pixels whole in view', () => {
+    const page = { height: 200, width: 300 };
+
+    const pushed = limitView({ left: -5000, scale: 0.25, top: -5000 }, { base: IDENTITY_VIEWPORT, box: PANE, page });
+
+    expect(inView(pushed, { base: IDENTITY_VIEWPORT, page })).toEqual([75, 50]);
+  });
+
+  it('brings a page zoomed in a narrow pane back over its own margin', () => {
+    // At 400 %, the margin alone is 96 pixels wide, in a pane of 150: 96 pixels of the page still show.
+    const base = { left: 24, scale: 0.17, top: 96 };
+    const limits = { base, box: { height: 600, width: 150 }, page: { height: 842, width: 595 } };
+
+    expect(limitView({ left: 0, scale: 4, top: 0 }, limits).left).toBe(-42);
+  });
+
+  it('keeps a view as it was while its pane shows nothing', () => {
+    const view = { left: -300, scale: 1, top: -200 };
+
+    expect(
+      limitView(view, { base: IDENTITY_VIEWPORT, box: { height: 0, width: 0 }, page: { height: 0, width: 0 } }),
+    ).toEqual(view);
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Bus } from '@jadis/core';
 import type { InstrumentName } from '../ink/instruments.constants';
 import type { BoardBackground } from '../shared.constants';
-import type { InkColor, InkFrameMode, InkSettings } from './ink.types';
+import type { InkFrameMode, InkSettings } from './ink.types';
 import type { PaneId } from './layout.types';
 
 /** What the dock asks of the ink it drives. An instrument's name shows it, or hides it. */
@@ -39,8 +39,6 @@ export interface InkTarget {
   inkState(): InkTargetState;
   /** The tool, colour and width its next stroke takes. */
   useInkSettings(settings: InkSettings): void;
-  /** A colour tapped in the dock, as a choice: what it has selected takes it. */
-  recolorInk(color: InkColor): void;
   /** The dock drives another ink: it lets go of what it has selected. */
   releaseInk(): void;
   runInk(command: InkCommand): void;
@@ -91,8 +89,8 @@ export interface InkTargetService {
   readonly bus: Bus<InkTargetEvents>;
   current(): InkDockView;
   /**
-   * Chooses a tool, a colour or a width, for the ink driven now and every ink driven after. A colour, even the one
-   * chosen already, also recolours what the ink driven has selected.
+   * Chooses a tool, a colour or a width, for the ink driven now and every ink driven after. The pen and the
+   * highlighter each keep their own colour.
    */
   choose(change: Partial<InkSettings>): void;
   /** Runs a command on the ink driven, if there is one. */

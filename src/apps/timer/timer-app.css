@@ -19,7 +19,7 @@
   height: 100%;
   grid-template-rows: auto minmax(min-content, 1fr);
   gap: var(--jl-space-5);
-  padding: var(--header-clearance) var(--jl-space-8) var(--wb-dock-clearance);
+  padding: var(--header-clearance) var(--jl-space-8) var(--wb-dock-clearance-tab);
   overflow: auto;
   background: var(--jl-surface);
   color: var(--jl-text);
@@ -314,6 +314,18 @@ fieldset {
 @container timer (max-width: 300px) {
   .timer {
     padding-top: calc(var(--header-clearance) + var(--wb-header-height) + var(--jl-space-3));
+  }
+}
+
+/* A window as low as 768 pixels: closer together, the durations stay whole above the bar and the tab over its tool. */
+@media (max-height: 800px) {
+  .timer,
+  .mode-panel {
+    gap: var(--jl-space-3);
+  }
+
+  .stage {
+    min-height: min(80cqi, 10rem);
   }
 }
 

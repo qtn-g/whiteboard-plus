@@ -223,14 +223,14 @@ describe('wb-whiteboard-app', () => {
       expect(written.at(-1)?.strokes).toBe(surface.strokes());
     });
 
-    it('recolours the selection with a colour tapped in the dock, as one step written to the board', async () => {
+    it('recolours the selection with a colour tapped in its bar, written to the board, the pen keeping its own', async () => {
       const { surface, written } = await selectOnAKeptBoard();
 
-      inkTargets.choose({ color: 'red' });
+      surface.shadowRoot?.querySelector<HTMLButtonElement>('.colors [aria-label="Rouge"]')?.click();
 
       expect(surface.strokes().map((stroke) => stroke.color)).toEqual(['#1f2328', '#dc2626']);
       expect(written.at(-1)?.strokes).toBe(surface.strokes());
-      expect(inkTargets.current().settings.color).toBe('red');
+      expect(inkTargets.current().settings.color).toBe('black');
     });
 
     it('lets go of the selection when another board opens, and when the dock drives another ink', async () => {
@@ -244,7 +244,6 @@ describe('wb-whiteboard-app', () => {
       expect(surface.selectedStrokes()).toHaveLength(1);
       const other: InkTarget = {
         inkState: () => app.inkState(),
-        recolorInk: () => undefined,
         releaseInk: () => undefined,
         runInk: () => undefined,
         useInkSettings: () => undefined,

@@ -251,8 +251,13 @@ export default defineTranslations({
     },
     cover: 'Rideau',
     geometry: 'Géométrie',
+    // The two groups of the actions "Plus" opens.
+    groups: {
+      board: 'Sur le tableau',
+      screen: 'À l’écran',
+    },
     home: 'Accueil',
-    // The ink zone's chip, once split: where the tools draw, which may not be the pane last tapped.
+    // Over the end of the bar, once split: where the tools draw, which may not be the pane last tapped.
     inkIn: 'Les outils dessinent dans : {name}, {side}',
     // The whiteboard's instruments, in the menu of "Géométrie".
     instruments: {
@@ -261,6 +266,9 @@ export default defineTranslations({
       setSquare: 'Équerre',
     },
     label: 'Actions',
+    // What opens the rare actions, and its name for screen readers while the tool chosen is in there.
+    more: 'Plus',
+    moreActive: 'Plus : {name}',
     share: 'Partager l’écran',
     side: {
       end: 'panneau de droite',
@@ -289,6 +297,13 @@ export default defineTranslations({
     },
     fileName: 'Whiteboard+ {stamp}',
     freeze: 'Figer',
+    // The highlighter's own colours; the pen's are `colors`.
+    highlights: {
+      blue: 'Bleu',
+      green: 'Vert',
+      pink: 'Rose',
+      yellow: 'Jaune',
+    },
     redo: 'Rétablir',
     save: 'Enregistrer',
     selection: {
@@ -300,6 +315,7 @@ export default defineTranslations({
       eraser: 'Gomme',
       highlighter: 'Surligneur',
       label: 'Outil',
+      move: 'Déplacer',
       pen: 'Stylo',
       select: 'Sélection',
     },

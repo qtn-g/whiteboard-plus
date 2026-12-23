@@ -4,10 +4,11 @@ import type {
   InkBounds,
   InkColor,
   InkEraser,
+  InkHighlight,
+  InkKeptTool,
   InkPaper,
   InkSettings,
   InkSize,
-  InkTool,
   InkWidth,
   PaperTone,
   PaperToneStyle,
@@ -15,7 +16,7 @@ import type {
   StrokeTool,
 } from '../types/ink.types';
 
-/** Strong colours a class reads from the back of the room: the only colours on the board. */
+/** The pen's strong colours, that a class reads from the back of the room. */
 export const INK_COLORS: Record<InkColor, string> = {
   black: '#1f2328',
   blue: '#1d4ed8',
@@ -27,7 +28,18 @@ export const INK_COLORS: Record<InkColor, string> = {
 
 export const INK_COLOR_ORDER: readonly InkColor[] = ['black', 'blue', 'red', 'green', 'orange', 'purple'];
 
-export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser', 'select'];
+/** The highlighter's colours: its strokes let the words read through them, at 40 %. */
+export const INK_HIGHLIGHTS: Record<InkHighlight, string> = {
+  blue: '#38bdf8',
+  green: '#4ade80',
+  pink: '#f472b6',
+  yellow: '#facc15',
+};
+
+export const INK_HIGHLIGHT_ORDER: readonly InkHighlight[] = ['yellow', 'green', 'pink', 'blue'];
+
+/** The tools kept for the next lesson: all but "Déplacer". */
+export const INK_KEPT_TOOLS: readonly InkKeptTool[] = ['pen', 'highlighter', 'eraser', 'select'];
 
 export const INK_WIDTH_ORDER: readonly InkWidth[] = ['thin', 'medium', 'thick'];
 
@@ -84,6 +96,9 @@ export const INK_HISTORY_LIMIT = 100;
 /** How far the whiteboard zooms: out to a quarter, to see a whole lesson; in to four times, to write small. */
 export const INK_ZOOM = { max: 4, min: 0.25 } as const;
 
+/** How much of the page always stays in view, across and down, in CSS pixels: a pupil's push never loses it. */
+export const INK_MIN_IN_VIEW = 96;
+
 /** The zooms the dock's buttons go through, one tap each. */
 export const INK_ZOOM_STEPS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];
 
@@ -93,6 +108,7 @@ export const INK_ZOOM_STEP_TOLERANCE = 0.02;
 export const DEFAULT_INK_SETTINGS: InkSettings = {
   color: 'black',
   eraser: 'part',
+  highlight: 'yellow',
   tool: 'pen',
   width: 'medium',
 };
@@ -109,7 +125,8 @@ export const INK_ICON = {
   // The instruments' menu; each instrument has its own picture in it.
   geometry: 'pencil-ruler',
   highlighter: 'highlighter',
-  // The colour's and the width's menus open upwards, over the dock.
+  move: 'hand',
+  // The tab over the active tool: its choices open upwards.
   openPicker: 'chevron-up',
   pen: 'pen',
   redo: 'redo-2',
@@ -120,8 +137,8 @@ export const INK_ICON = {
   setSquare: 'triangle-right',
   undo: 'undo-2',
   unfreeze: 'play',
-  zoomIn: 'zoom-in',
-  zoomOut: 'zoom-out',
+  zoomIn: 'plus',
+  zoomOut: 'minus',
 } as const;
 
 /**

@@ -2,6 +2,10 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 import {
+  actionsOf,
+  barButton,
+  chooseBackground,
+  chooseInStrip,
   dragDivider,
   drawStroke,
   expectBarInNarrowPane,
@@ -16,7 +20,10 @@ import {
   screenCaptureMissing,
   splitAt,
   strokeBounds,
+  strokeColors,
   strokeCounts,
+  tapAction,
+  withAction,
 } from './support';
 
 import type { Download, Page } from '@playwright/test';
@@ -86,7 +93,7 @@ const recordRequests = (page: Page): string[] => {
   return requests;
 };
 
-/** The dock whole on the screen, on one row: narrower than the board, its buttons show their icon alone. */
+/** The bar whole on the screen, on one row. */
 const expectDockOnScreen = async (page: Page): Promise<void> => {
   const box = await page.locator('wb-dock .dock').boundingBox();
   const button = await page.locator('wb-dock .undo').boundingBox();
@@ -95,13 +102,23 @@ const expectDockOnScreen = async (page: Page): Promise<void> => {
   expect(box && button && box.height < 2 * button.height).toBe(true);
 };
 
-/** One tap on "Géométrie", one on an instrument: it is laid, or taken off, and the menu closes. */
+/** One tap on "Plus", one on "Géométrie", one on an instrument: it is laid, or taken off, and the menu closes. */
 const tapInstrument = async (page: Page, name: 'Règle' | 'Équerre' | 'Compas'): Promise<void> => {
-  await page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Géométrie' }).click();
+  await tapAction(page, 'Géométrie');
   const menu = page.locator('wb-dock .instrument-choices');
   await menu.getByRole('button', { exact: true, name }).click();
   await expect(menu).toBeHidden();
 };
+
+/** Whether one of the rare actions is on, as "Rideau" is while the cover is laid. */
+const expectPressed = (
+  page: Page,
+  { isPressed, name }: { readonly name: string; readonly isPressed: boolean },
+): Promise<void> =>
+  withAction(page, {
+    check: (action) => expect(action).toHaveAttribute('aria-pressed', String(isPressed)),
+    name,
+  });
 
 test.beforeEach(async ({ page }) => {
   await fakeScreenCapture(page);
@@ -129,13 +146,12 @@ test('drives the whiteboard from the dock: tools, colours, undo', async ({ page 
   await expectDockOnScreen(page);
 
   await dock.getByRole('button', { name: 'Gomme' }).click();
-  await expect(dock.getByRole('button', { name: 'Rouge' })).toBeHidden();
+  await expect(page.locator('wb-dock').getByRole('button', { name: 'Rouge' })).toHaveCount(0);
   await dock.getByRole('button', { name: 'Stylo' }).click();
-  // Green from the colour's menu, which closes, its button showing the colour chosen.
-  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Vert' }).click();
-  await expect(dock.getByRole('button', { exact: true, name: 'Vert' })).toBeHidden();
-  await expect(dock.getByRole('button', { name: 'Couleur : Vert' })).toBeVisible();
+  // Green from the pen's strip, which closes, its button filled with the colour chosen.
+  await chooseInStrip(page, 'Vert');
+  await expect(dock.getByRole('button', { name: 'Stylo' })).toHaveAccessibleDescription(/Couleur : Vert/u);
+  await expect(dock.getByRole('button', { name: 'Stylo' })).toHaveCSS('background-color', 'rgb(21, 128, 61)');
   await drawStroke(page, [
     [300, 300],
     [500, 260],
@@ -162,7 +178,9 @@ test('goes back to the apps from "Accueil" at the top of the pane, in place of t
 test('zooms the whiteboard with a trackpad pinch, and goes back to 100 % from the dock', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   const level = page.locator('wb-dock .zoom-level');
-  await expect(level).toHaveText(/^100\s%$/u);
+  // The zoom shows with "Déplacer" alone: the trackpad zooms with any tool.
+  await expect(barButton(page, 'pen')).toHaveAttribute('aria-pressed', 'true');
+  await expect(level).toBeHidden();
 
   // Chrome sends a trackpad's pinch as the wheel with Ctrl.
   await page.mouse.move(600, 400);
@@ -172,6 +190,8 @@ test('zooms the whiteboard with a trackpad pinch, and goes back to 100 % from th
   }
   await page.keyboard.up('Control');
 
+  await expect(level).toBeHidden();
+  await barButton(page, 'move').click();
   await expect(level).not.toHaveText(/^100\s%$/u);
   await level.click();
   await expect(level).toHaveText(/^100\s%$/u);
@@ -180,14 +200,10 @@ test('zooms the whiteboard with a trackpad pinch, and goes back to 100 % from th
 test('saves the whole whiteboard as a PNG, sharp, on its paper and lines, without the set square', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
-  const save = dock.getByRole('button', { name: 'Enregistrer' });
-  await expect(save).toBeDisabled();
-  await expect(dock.getByRole('button', { name: 'Figer' })).toHaveCount(0);
-  await dock.getByRole('button', { name: 'Fond' }).click();
-  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Lignes' }).click();
-  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  await withAction(page, { check: (save) => expect(save).toBeDisabled(), name: 'Enregistrer' });
+  await expect(barButton(page, 'freeze')).toBeHidden();
+  await chooseBackground(page, 'Lignes');
+  await chooseInStrip(page, 'Rouge');
   const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
   if (!board) {
     throw new Error('No board.');
@@ -199,13 +215,12 @@ test('saves the whole whiteboard as a PNG, sharp, on its paper and lines, withou
     [board.x + 300, board.y + strokeY],
     [board.x + 450, board.y + strokeY],
   ]);
-  await expect(save).toBeEnabled();
   await tapInstrument(page, 'Équerre');
   const middle = [Math.round(board.width / 2), Math.round(board.height / 2 / LINE_STEP) * LINE_STEP + LINE_STEP / 2];
   const requests = recordRequests(page);
 
   const download = page.waitForEvent('download');
-  await save.click();
+  await tapAction(page, 'Enregistrer');
 
   // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
   expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/u);
@@ -251,10 +266,8 @@ test('rubs out the middle of a stroke, kept in two across a reload, and saved so
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { name: 'Fond' }).click();
-  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Blanc' }).click();
-  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  await chooseBackground(page, 'Blanc');
+  await chooseInStrip(page, 'Rouge');
   const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
   if (!board) {
     throw new Error('No board.');
@@ -270,7 +283,7 @@ test('rubs out the middle of a stroke, kept in two across a reload, and saved so
 
   // "Par endroits", the eraser's own way: a rub down across the middle cuts the stroke in two.
   await dock.getByRole('button', { exact: true, name: 'Gomme' }).click();
-  await expect(dock.getByRole('button', { name: 'Gomme : Par endroits' })).toBeVisible();
+  await expect(dock.getByRole('button', { name: 'Gomme' })).toHaveAccessibleDescription('Gomme : Par endroits');
   await drawStroke(page, [
     [board.x + 300, board.y + strokeY - 70],
     [board.x + 300, board.y + strokeY + 70],
@@ -284,7 +297,7 @@ test('rubs out the middle of a stroke, kept in two across a reload, and saved so
   await expect.poll(() => strokeCounts(page)).toEqual([2]);
   const requests = recordRequests(page);
   const download = page.waitForEvent('download');
-  await dock.getByRole('button', { name: 'Enregistrer' }).click();
+  await tapAction(page, 'Enregistrer');
   const picture = await readPicture(page, {
     at: [
       [200 * PICTURE_SCALE, strokeY * PICTURE_SCALE],
@@ -312,9 +325,7 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
 
   await dock.getByRole('button', { exact: true, name: 'Gomme' }).click();
-  await dock.getByRole('button', { name: 'Gomme : Par endroits' }).click();
-  await page.locator('wb-dock .eraser-choices').getByRole('button', { name: 'Trait entier' }).click();
-  await expect(page.locator('wb-dock .eraser-choices')).toBeHidden();
+  await chooseInStrip(page, 'Trait entier');
   await drawStroke(page, [
     [700, 340],
     [710, 345],
@@ -324,7 +335,7 @@ test('removes a whole stroke with one touch of "Trait entier", the way kept acro
   await expect.poll(() => keptEraser(page)).toBe('stroke');
   await page.reload();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  await expect(dock.getByRole('button', { name: 'Gomme : Trait entier' })).toBeVisible();
+  await expect(dock.getByRole('button', { name: 'Gomme' })).toHaveAccessibleDescription('Gomme : Trait entier');
 });
 
 test('draws a circle with one turn of the compass, kept across a reload, and saved without the instruments', async ({
@@ -332,11 +343,8 @@ test('draws a circle with one turn of the compass, kept across a reload, and sav
 }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { name: 'Fond' }).click();
-  await page.locator('wb-dock .background-choices').getByRole('button', { exact: true, name: 'Blanc' }).click();
-  await dock.getByRole('button', { name: 'Couleur : Noir' }).click();
-  await dock.getByRole('button', { exact: true, name: 'Rouge' }).click();
+  await chooseBackground(page, 'Blanc');
+  await chooseInStrip(page, 'Rouge');
   const board = await page.locator('wb-whiteboard-app wb-ink-surface').boundingBox();
   if (!board) {
     throw new Error('No board.');
@@ -361,13 +369,13 @@ test('draws a circle with one turn of the compass, kept across a reload, and sav
   await page.reload();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  await expect(dock.getByRole('button', { name: 'Géométrie' })).toHaveAttribute('aria-pressed', 'false');
+  await expectPressed(page, { isPressed: false, name: 'Géométrie' });
 
   await tapInstrument(page, 'Règle');
   await tapInstrument(page, 'Compas');
   const requests = recordRequests(page);
   const download = page.waitForEvent('download');
-  await dock.getByRole('button', { name: 'Enregistrer' }).click();
+  await tapAction(page, 'Enregistrer');
   const inPicture = ([x, y]: readonly [number, number]): [number, number] => [
     Math.round(x * PICTURE_SCALE),
     Math.round(y * PICTURE_SCALE),
@@ -392,9 +400,8 @@ test('draws a circle with one turn of the compass, kept across a reload, and sav
 test('rules a line along the ruler, which one finger slides', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  const geometry = page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Géométrie' });
   await tapInstrument(page, 'Règle');
-  await expect(geometry).toHaveAttribute('aria-pressed', 'true');
+  await expectPressed(page, { isPressed: true, name: 'Géométrie' });
   const board = await page.locator('wb-whiteboard-app').boundingBox();
   if (!board) {
     throw new Error('No board.');
@@ -413,33 +420,8 @@ test('rules a line along the ruler, which one finger slides', async ({ page }) =
 
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
   await tapInstrument(page, 'Règle');
-  await expect(geometry).toHaveAttribute('aria-pressed', 'false');
+  await expectPressed(page, { isPressed: false, name: 'Géométrie' });
 });
-
-for (const { background, language, select, split, whiteboard } of [
-  { background: 'Fond', language: 'Français', select: 'Sélection', split: 'Diviser', whiteboard: 'Tableau blanc' },
-  { background: 'Hintergrund', language: 'Deutsch', select: 'Auswahl', split: 'Teilen', whiteboard: 'Wandtafel' },
-]) {
-  test(`keeps the dock with four tools on one row at 1920 pixels, split, "${background}" still named`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ height: 1080, width: 1920 });
-    await chooseLanguage(page, language);
-    const dock = page.locator('wb-dock');
-    await dock.getByRole('button', { name: split }).click();
-    await page.locator('wb-pane').first().locator('jl-card').filter({ hasText: whiteboard }).click();
-    await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-    await expect(dock.getByRole('button', { exact: true, name: select })).toBeVisible();
-
-    // The board's width, and the narrowest window that still shows the names.
-    for (const width of [1920, 1905]) {
-      await page.setViewportSize({ height: 1080, width });
-      await expectDockOnScreen(page);
-      const name = await page.locator('wb-dock .background-trigger .name').boundingBox();
-      expect(name && name.width > 1).toBe(true);
-    }
-  });
-}
 
 test('selects a stroke with a loop, moves it, and removes another, kept across a reload, with no request', async ({
   page,
@@ -461,8 +443,8 @@ test('selects a stroke with a loop, moves it, and removes another, kept across a
   const [[first, second] = []] = await strokeBounds(page);
   const requests = recordRequests(page);
 
-  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
-  await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
+  await tapAction(page, 'Sélection');
+  await expect(dock.getByRole('button', { exact: true, name: 'Plus : Sélection' })).toBeVisible();
   await loopRound({ bottom: 240, left: 120, right: 380, top: 170 });
   const bar = page.getByRole('toolbar', { name: 'Sélection' });
   await expect(bar.getByRole('button', { name: 'Dupliquer' })).toBeVisible();
@@ -480,7 +462,7 @@ test('selects a stroke with a loop, moves it, and removes another, kept across a
   await expect.poll(async () => (await strokeBounds(page))[0]).toEqual(moved);
 
   const removeRequests = recordRequests(page);
-  await expect(dock.getByRole('button', { exact: true, name: 'Sélection' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dock.getByRole('button', { exact: true, name: 'Plus : Sélection' })).toBeVisible();
   await loopRound({ bottom: 440, left: 120, right: 380, top: 370 });
   await bar.getByRole('button', { name: 'Supprimer' }).click();
 
@@ -514,7 +496,7 @@ for (const { height, name, stroke, width } of [
   },
   {
     height: 700,
-    name: 'a line down to the dock on two rows',
+    name: 'a line down to the bar in a low window',
     stroke: [
       [380, 110],
       [420, 480],
@@ -528,10 +510,7 @@ for (const { height, name, stroke, width } of [
     await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
     await drawStroke(page, stroke);
     await expect.poll(() => strokeCounts(page)).toEqual([1]);
-    await page
-      .getByRole('toolbar', { name: 'Actions' })
-      .getByRole('button', { exact: true, name: 'Sélection' })
-      .click();
+    await tapAction(page, 'Sélection');
     const bar = page.getByRole('toolbar', { name: 'Sélection' });
 
     // A tap on the line, half way along it. A click waits for its button to be the one a finger there would touch.
@@ -552,26 +531,26 @@ for (const { height, name, stroke, width } of [
 test('gives the board a background, kept across a reload, a set square, and a cover', async ({ page }) => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
 
-  // One tap opens the menu, one tap chooses and closes it; a new board with only a background is kept.
-  await dock.getByRole('button', { name: 'Fond' }).click();
+  // One tap opens the choices in the place of the actions, one chooses and closes them; a new board with only a
+  // background is kept.
+  await tapAction(page, 'Fond');
+  await expect(actionsOf(page)).toBeHidden();
   const menu = page.locator('wb-dock .background-choices');
-  await expect(menu.locator('.background')).toHaveCount(7);
+  await expect(menu.locator('.background-choice')).toHaveCount(7);
   await expect(menu.getByRole('button', { name: 'Points' })).toHaveAttribute('aria-pressed', 'true');
   await menu.getByRole('button', { name: 'Lignes 1P–2P' }).click();
   await expect(menu).toBeHidden();
   await expect.poll(() => keptBoardCount(page)).toBe(1);
   await page.reload();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  await dock.getByRole('button', { name: 'Fond' }).click();
+  await tapAction(page, 'Fond');
   await expect(menu.getByRole('button', { name: 'Lignes 1P–2P' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
 
   // The set square lies in the middle: a drag on it moves it and draws nothing; one beside its long edge draws.
-  const geometry = dock.getByRole('button', { name: 'Géométrie' });
   await tapInstrument(page, 'Équerre');
-  await expect(geometry).toHaveAttribute('aria-pressed', 'true');
+  await expectPressed(page, { isPressed: true, name: 'Géométrie' });
   const board = await page.locator('wb-whiteboard-app').boundingBox();
   if (!board) {
     throw new Error('No board.');
@@ -587,18 +566,18 @@ test('gives the board a background, kept across a reload, a set square, and a co
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
   await tapInstrument(page, 'Équerre');
-  await expect(geometry).toHaveAttribute('aria-pressed', 'false');
+  await expectPressed(page, { isPressed: false, name: 'Géométrie' });
 
   // The cover hides the board under the header: a stroke on it draws nothing.
-  const cover = dock.getByRole('button', { name: 'Rideau' });
-  await cover.click();
+  await tapAction(page, 'Rideau');
+  await expectPressed(page, { isPressed: true, name: 'Rideau' });
   await expect(page.getByText('Glissez vers le bas pour découvrir')).toBeVisible();
   await drawStroke(page, [
     [middle[0] - 200, middle[1] + 100],
     [middle[0] + 200, middle[1] + 150],
   ]);
   await expect.poll(() => strokeCounts(page)).toEqual([1]);
-  await cover.click();
+  await tapAction(page, 'Rideau');
   await expect(page.getByText('Glissez vers le bas pour découvrir')).toBeHidden();
 });
 
@@ -657,7 +636,7 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
   const missing = await screenCaptureMissing(page);
   test.skip(missing !== undefined, missing);
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
-  await page.getByRole('button', { name: 'Partager l’écran' }).click();
+  await tapAction(page, 'Partager l’écran');
   await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
   await expect(page.locator('wb-screen-app video')).toHaveJSProperty('videoWidth', 1600);
 
@@ -668,12 +647,13 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
   }
   const middle: readonly [number, number] = [layer.x + layer.width / 2, layer.y + layer.height / 3];
   await drawStroke(page, [middle, [middle[0] + 120, middle[1] + 40]]);
-  // The dock at its widest: split, sharing, drawing over the screen.
+  // Split, drawing over the screen: "Figer" in the place of "Déplacer".
+  await expect(barButton(page, 'move')).toBeHidden();
   await expectDockOnScreen(page);
   await page.getByRole('button', { name: 'Figer' }).click();
   await expect(page.getByRole('button', { name: 'Reprendre' })).toBeVisible();
   const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await tapAction(page, 'Enregistrer');
 
   // The app names it with spaces; WebKit on Linux turns them into underscores as it downloads.
   expect((await download).suggestedFilename()).toMatch(/^Whiteboard\+[ _]\d{4}-\d{2}-\d{2}[ _]\d{2}\.\d{2}\.png$/);
@@ -683,13 +663,13 @@ test('shares the screen beside the app in use, draws over it, freezes and saves 
 const drawOverSharedWindow = async (page: Page): Promise<void> => {
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
   await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
-  await page.getByRole('button', { name: 'Partager l’écran' }).click();
+  await tapAction(page, 'Partager l’écran');
   await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
   await expect(page.locator('wb-screen-app video')).toHaveJSProperty('videoWidth', 1600);
   await page.getByRole('button', { name: 'Dessiner' }).click();
 };
 
-test("keeps the selection's buttons clear of the dock on two rows, over a shared window", async ({ page }) => {
+test("keeps the selection's buttons clear of the bar and its label, over a shared window", async ({ page }) => {
   const missing = await screenCaptureMissing(page);
   test.skip(missing !== undefined, missing);
   await page.setViewportSize({ height: 768, width: 1024 });
@@ -722,14 +702,12 @@ test('shares another window without stopping, then stops from the bar once the d
   const missing = await screenCaptureMissing(page);
   test.skip(missing !== undefined, missing);
   await page.locator('jl-card').filter({ hasText: 'Tableau blanc' }).click();
-  await page.getByRole('button', { name: 'Partager l’écran' }).click();
+  await tapAction(page, 'Partager l’écran');
   await page.getByRole('button', { name: 'Choisir une fenêtre' }).click();
   const bar = page.locator('wb-screen-app .bar');
   await expect(bar.getByText('En direct')).toBeVisible();
   // Sharing: the dock offers to share no more, the window's bar stops it.
-  await expect(
-    page.getByRole('toolbar', { name: 'Actions' }).getByRole('button', { name: 'Partager l’écran' }),
-  ).toHaveCount(0);
+  await expect(page.locator('wb-dock').getByRole('button', { name: 'Partager l’écran' })).toHaveCount(0);
 
   await bar.getByRole('button', { name: 'Autre fenêtre' }).click();
   await expect(bar.getByText('En direct')).toBeVisible();
@@ -792,4 +770,14 @@ test('starts with no network once installed', async ({ context, page }) => {
   await expect(page.getByText('Touchez une application pour l’ouvrir dans ce panneau.')).toBeVisible();
   await chooseLanguage(page, 'Deutsch');
   await expect(page.getByText('Tippen Sie auf eine Anwendung, um sie in diesem Bereich zu öffnen.')).toBeVisible();
+  // The bar and its icons come from the same place: a colour chosen, a stroke drawn.
+  await page.locator('jl-card').filter({ hasText: 'Wandtafel' }).click();
+  await expect(page.locator('wb-whiteboard-app')).toHaveClass(/\bready\b/u);
+  await expect(barButton(page, 'move').locator('jl-icon svg')).toBeVisible();
+  await chooseInStrip(page, 'Rot');
+  await drawStroke(page, [
+    [300, 300],
+    [500, 260],
+  ]);
+  await expect.poll(() => strokeColors(page)).toEqual([['#dc2626']]);
 });

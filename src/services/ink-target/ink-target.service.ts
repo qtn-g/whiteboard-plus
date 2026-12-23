@@ -3,7 +3,7 @@ import { Bus } from '@jadis/core';
 import { DEFAULT_INK_SETTINGS } from '../../ink/ink.constants';
 import { settings } from '../settings/settings.service';
 
-import type { InkSettings } from '../../types/ink.types';
+import type { InkKeptTool, InkSettings } from '../../types/ink.types';
 import type {
   AttachedInk,
   InkDockView,
@@ -13,20 +13,31 @@ import type {
   InkTargetService,
 } from '../../types/ink-target.types';
 
+/** The tool of a first lesson, that a tool never chosen before "Déplacer" goes back to. */
+const DEFAULT_KEPT_TOOL: InkKeptTool = 'pen';
+
 /**
  * One dock drives the ink of one pane at a time: the one focused last that has ink. Each pane attaches its ink when
  * it gains focus, or offers it behind the others while not focused; an ink that goes gives the dock back to the one
- * before it. The dock's tool, colour and width go to the ink driven, and to each ink as it is driven; a colour tapped
- * recolours what the ink driven has selected, and the ink the dock no longer drives lets go of its selection.
+ * before it. The dock's tool, colour and width go to the ink driven, and to each ink as it is driven; the ink
+ * the dock no longer drives lets go of its selection.
  */
 export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): InkTargetService => {
   const bus = new Bus<InkTargetEvents>();
   /** The inks attached, the one the dock drives last. */
   let attachments: readonly AttachedInk[] = [];
   let chosen: InkSettings | undefined;
+  /** The tool before "Déplacer", which the ink with no zoom, and the next lesson, go back to. */
+  let lastTool: InkKeptTool | undefined;
 
   // Read when first needed: the settings are loaded at start, after this module.
   const settingsNow = (): InkSettings => chosen ?? kept() ?? DEFAULT_INK_SETTINGS;
+
+  /** The settings with a tool that works anywhere: "Déplacer" gives way to the last other one. */
+  const withoutMove = (from: InkSettings): InkSettings & { readonly tool: InkKeptTool } => {
+    const { tool } = from;
+    return { ...from, tool: tool === 'move' ? (lastTool ?? DEFAULT_KEPT_TOOL) : tool };
+  };
 
   const driven = (): InkTarget | undefined => attachments.at(-1)?.target;
 
@@ -48,12 +59,12 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
     before?.target.releaseInk();
   };
 
-  /** A colour tapped recolours what the ink driven has selected; a change of tool or width alone recolours nothing. */
-  const recolorDriven = ({ color }: Partial<InkSettings>): void => {
-    if (!color) {
+  /** Ink that stays on its picture has nothing to move: the last other tool is active on it. */
+  const leaveMoveWithoutZoom = (target: InkTarget | undefined): void => {
+    if (!target || target.inkState().zoom !== undefined || settingsNow().tool !== 'move') {
       return;
     }
-    driven()?.recolorInk(color);
+    chosen = withoutMove(settingsNow());
   };
 
   /**
@@ -68,6 +79,7 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
       return;
     }
     releaseReplaced(before, after);
+    leaveMoveWithoutZoom(after?.target);
     after?.target.useInkSettings(settingsNow());
     announce();
   };
@@ -111,10 +123,10 @@ export const createInkTargetService = ({ keep, kept }: InkTargetDependencies): I
   const choose: InkTargetService['choose'] = (change) => {
     const before = settingsNow();
     const next = { ...before, ...change };
+    lastTool = withoutMove(before).tool;
     chosen = next;
-    keep(next);
+    keep(withoutMove(next));
     driven()?.useInkSettings(next);
-    recolorDriven(change);
     announce();
   };
 

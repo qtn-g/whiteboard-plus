@@ -123,7 +123,6 @@ export class WbPdfApp extends Jadis implements InkHolder {
   /** The ink offered to the dock while a worksheet shows: none while the list shows. */
   private readonly _ink: InkTarget = {
     inkState: () => this.inkState(),
-    recolorInk: (color) => this._refs.surface.recolor(color),
     releaseInk: () => this._refs.surface.deselect(),
     runInk: (command) => this._commands[command](),
     useInkSettings: (settings) => {
@@ -222,8 +221,8 @@ export class WbPdfApp extends Jadis implements InkHolder {
     return inkStateOf({
       frame: 'none',
       history: surface.history(),
-      // Saved once its page is drawn: before, "Save" does not show.
-      save: surface.background.get() === undefined ? undefined : 'ready',
+      // Saved once its page is drawn: before, there is nothing to save yet.
+      save: surface.background.get() === undefined ? 'empty' : 'ready',
       zoom: surface.zoom(),
     });
   }

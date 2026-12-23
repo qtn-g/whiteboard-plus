@@ -1,5 +1,12 @@
 import { startSweep, sweepPoints, turnSweep } from './compass';
-import { ERASER_RADIUS, INK_COLORS, INK_WIDTHS, MIN_POINT_DISTANCE, TOOL_WIDTH_FACTOR } from './ink.constants';
+import {
+  ERASER_RADIUS,
+  INK_COLORS,
+  INK_HIGHLIGHTS,
+  INK_WIDTHS,
+  MIN_POINT_DISTANCE,
+  TOOL_WIDTH_FACTOR,
+} from './ink.constants';
 import { cutStroke, distance, strokeHits } from './ink-geometry';
 import { commit } from './ink-history';
 import {
@@ -25,6 +32,7 @@ import type {
   InkGesture,
   InkHistory,
   InkPoint,
+  InkSettings,
   InkTool,
   Stroke,
   StrokeTool,
@@ -171,11 +179,17 @@ const rubAlong = (gesture: RubGesture, { points, strokes }: GestureStep): RubGes
   return { ...gesture, cuts: cut.length === 0 ? gesture.cuts : new Map([...gesture.cuts, ...cut]), last };
 };
 
+/** The colour each tool draws in: its own. */
+const STROKE_COLORS: Readonly<Record<StrokeTool, (settings: InkSettings) => string>> = {
+  highlighter: ({ highlight }) => INK_HIGHLIGHTS[highlight],
+  pen: ({ color }) => INK_COLORS[color],
+};
+
 const startStroke = ({ point, scale, settings }: GestureStart, tool: StrokeTool): DrawGesture => ({
   kind: 'draw',
   minDistance: MIN_POINT_DISTANCE / scale,
   stroke: {
-    color: INK_COLORS[settings.color],
+    color: STROKE_COLORS[tool](settings),
     points: [point],
     size: (INK_WIDTHS[settings.width] * TOOL_WIDTH_FACTOR[tool]) / scale,
     tool,
@@ -222,6 +236,7 @@ export const startRuledGesture = (start: GestureStart, edge: GuideEdge): InkGest
 const COMPASS_TOOL: Readonly<Record<InkTool, StrokeTool>> = {
   eraser: 'pen',
   highlighter: 'highlighter',
+  move: 'pen',
   pen: 'pen',
   select: 'pen',
 };
@@ -272,10 +287,13 @@ const ERASER_STARTS: Readonly<Record<InkEraser, (start: GestureStart) => InkGest
     ),
 };
 
-/** What a finger down starts with each tool. */
+/** What a finger down starts with each tool. The surface moves the view itself with "Déplacer", which has no gesture. */
 const GESTURE_STARTS: Readonly<Record<InkTool, (start: GestureStart) => InkGesture>> = {
   eraser: (start) => ERASER_STARTS[start.settings.eraser](start),
   highlighter: (start) => startStroke(start, 'highlighter'),
+  move: () => {
+    throw new Error('"move" slides the view: it starts no gesture on the ink.');
+  },
   pen: (start) => startStroke(start, 'pen'),
   select: ({ point, scale }) => ({ kind: 'loop', minDistance: MIN_POINT_DISTANCE / scale, points: [point] }),
 };

@@ -50,6 +50,18 @@ describe('board repository', () => {
     expect(await repository.list()).toEqual({ ok: true, value: [boardAt('new', 2), boardAt('old', 1)] });
   });
 
+  it('reads back a red highlighter stroke, drawn before the highlighter had its own colours, as it was', async () => {
+    const repository = createBoardRepository(openDatabase());
+    const stroke = { color: '#dc2626', points: [[5, 5] as const], size: 24, tool: 'highlighter' } as const;
+
+    await repository.save({ ...boardAt('old', 1), strokes: [stroke] });
+
+    expect(await repository.list()).toMatchObject({
+      ok: true,
+      value: [{ strokes: [{ color: '#dc2626', points: [[5, 5]], size: 24, tool: 'highlighter' }] }],
+    });
+  });
+
   it('writes a board again under its id, and removes it', async () => {
     const repository = createBoardRepository(openDatabase());
     await repository.save(boardAt('board', 1));
@@ -154,7 +166,13 @@ describe('settings repository', () => {
 
     const read = await createSettingsRepository(database).readAll();
 
-    expect(read.ok && read.value.ink).toEqual({ color: 'black', eraser: 'part', tool: 'highlighter', width: 'thick' });
+    expect(read.ok && read.value.ink).toEqual({
+      color: 'black',
+      eraser: 'part',
+      highlight: 'yellow',
+      tool: 'highlighter',
+      width: 'thick',
+    });
   });
 
   it('gives ink settings kept with no eraser’s way, or one the app does not have, the eraser "Par endroits"', async () => {
@@ -168,14 +186,33 @@ describe('settings repository', () => {
     const reads = await Promise.all([older, unknown, chosen].map((each) => createSettingsRepository(each).readAll()));
 
     expect(reads.map((read) => read.ok && read.value.ink)).toEqual([
-      { color: 'red', eraser: 'part', tool: 'eraser', width: 'thin' },
-      { color: 'blue', eraser: 'part', tool: 'pen', width: 'thick' },
-      { color: 'blue', eraser: 'stroke', tool: 'pen', width: 'thick' },
+      { color: 'red', eraser: 'part', highlight: 'yellow', tool: 'eraser', width: 'thin' },
+      { color: 'blue', eraser: 'part', highlight: 'yellow', tool: 'pen', width: 'thick' },
+      { color: 'blue', eraser: 'stroke', highlight: 'yellow', tool: 'pen', width: 'thick' },
     ]);
   });
+
+  it('starts the highlighter yellow for settings kept before it had colours, a red highlighter included', async () => {
+    const older = openDatabase();
+    const kept = { color: 'red', eraser: 'stroke', tool: 'highlighter', width: 'thick' };
+    await older.settings.put({ key: 'ink', value: kept });
+    const unknown = openDatabase();
+    await unknown.settings.put({ key: 'ink', value: { ...kept, highlight: 'red' } });
+    const chosen = openDatabase();
+    await chosen.settings.put({ key: 'ink', value: { ...kept, highlight: 'pink' } });
+
+    const reads = await Promise.all([older, unknown, chosen].map((each) => createSettingsRepository(each).readAll()));
+
+    expect(reads.map((read) => read.ok && read.value.ink)).toEqual([
+      { ...kept, highlight: 'yellow' },
+      { ...kept, highlight: 'yellow' },
+      { ...kept, highlight: 'pink' },
+    ]);
+  });
+
   it('keeps the tool "Sélection" with the ink settings, read back after a reload; an unknown tool is still refused', async () => {
     const database = openDatabase();
-    const selecting = { color: 'red', eraser: 'part', tool: 'select', width: 'thin' } as const;
+    const selecting = { color: 'red', eraser: 'part', highlight: 'green', tool: 'select', width: 'thin' } as const;
     await createSettingsRepository(database).write({ key: 'ink', value: selecting });
 
     const read = await createSettingsRepository(database).readAll();
@@ -201,9 +238,11 @@ describe('setting guards', () => {
   });
 
   it('accepts the tools, colours and widths the toolbox offers, and nothing else', () => {
-    expect(isInkSettings({ color: 'red', eraser: 'stroke', tool: 'highlighter', width: 'thick' })).toBe(true);
-    expect(isInkSettings({ color: 'red', eraser: 'part', tool: 'laser', width: 'thick' })).toBe(false);
-    expect(isInkSettings({ color: 'red', eraser: 'sponge', tool: 'pen', width: 'thick' })).toBe(false);
+    const settings = { color: 'red', eraser: 'stroke', highlight: 'pink', tool: 'highlighter', width: 'thick' };
+    expect(isInkSettings(settings)).toBe(true);
+    expect(isInkSettings({ ...settings, tool: 'laser' })).toBe(false);
+    expect(isInkSettings({ ...settings, eraser: 'sponge' })).toBe(false);
+    expect(isInkSettings({ ...settings, highlight: 'red' })).toBe(false);
   });
 
   it('keeps the tool and width of a colour the dock no longer has, which gives way to black', () => {

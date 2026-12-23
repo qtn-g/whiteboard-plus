@@ -1,5 +1,11 @@
 import { attempt } from './attempt';
-import { SETTING_GUARDS, withKnownEraser, withKnownInkColor, withReadableTimers } from './settings.guards';
+import {
+  SETTING_GUARDS,
+  withKnownEraser,
+  withKnownHighlight,
+  withKnownInkColor,
+  withReadableTimers,
+} from './settings.guards';
 
 import type { SettingKey, Settings, SettingsRepository } from '../../types/storage.types';
 import type { WbDatabase } from './database';
@@ -13,7 +19,7 @@ export const createSettingsRepository = (database: WbDatabase): SettingsReposito
   readAll: () =>
     attempt(async () => {
       const records = new Map((await database.settings.toArray()).map((setting) => [setting.key, setting.value]));
-      records.set('ink', withKnownEraser(withKnownInkColor(records.get('ink'))));
+      records.set('ink', withKnownHighlight(withKnownEraser(withKnownInkColor(records.get('ink')))));
       records.set('timerOfPane', withReadableTimers(records.get('timerOfPane')));
       return {
         boardOfPane: validValue(records, 'boardOfPane'),

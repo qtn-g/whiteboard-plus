@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { BarCheck, Place, ReadStroke, ScreenBox, StandInCamera, StrokeBox } from '../types/support.types';
 
 /** The name the stand-in's `getDisplayMedia` carries, so a test can tell it from the browser's own. */
@@ -44,6 +44,36 @@ export const fakeScreenCapture = async (page: Page): Promise<void> => {
     });
   }, STAND_IN_NAME);
 };
+
+/** What the page waits for before it installs its service worker, once `holdOfflineMessage` holds it. */
+const INSTALL_EVENT = 'standInInstall';
+
+/**
+ * Holds back the app's first message, "Prêt hors ligne", which comes once its service worker is installed, until
+ * `releaseOfflineMessage`: a test then says what is open when it arrives.
+ */
+export const holdOfflineMessage = async (page: Page): Promise<void> => {
+  await page.addInitScript((name) => {
+    if (typeof ServiceWorkerContainer === 'undefined') {
+      return;
+    }
+    const register = ServiceWorkerContainer.prototype.register;
+    const released = new Promise((resolve) => window.addEventListener(name, resolve, { once: true }));
+    ServiceWorkerContainer.prototype.register = async function (this: ServiceWorkerContainer, ...options) {
+      await released;
+      return register.apply(this, options);
+    };
+  }, INSTALL_EVENT);
+};
+
+export const releaseOfflineMessage = (page: Page): Promise<void> =>
+  page.evaluate((name) => {
+    window.dispatchEvent(new Event(name));
+  }, INSTALL_EVENT);
+
+/** Waits for the message that `releaseOfflineMessage` lets come. */
+export const expectMessage = (page: Page): Promise<void> =>
+  expect(page.locator('jl-toast').filter({ hasText: 'Prêt hors ligne' })).toBeVisible({ timeout: 15_000 });
 
 /** Why the stand-in cannot share a screen in this browser; undefined when it can. */
 export const screenCaptureMissing = (page: Page): Promise<string | undefined> =>
@@ -210,6 +240,12 @@ export const drawStroke = async (page: Page, points: readonly (readonly [number,
   await page.mouse.up();
 };
 
+/** The pen's colours, by name, in their order. */
+const PEN_COLOR_NAMES = ['Noir', 'Bleu', 'Rouge', 'Vert', 'Orange', 'Violet'] as const;
+
+/** The least the board's touch needs of a target, in CSS pixels, both ways. */
+export const MIN_TARGET = 48;
+
 /** The smallest share of the board's width a pane takes: the divider pulled farther closes it. */
 export const NARROWEST_PANE = 0.15;
 
@@ -226,9 +262,61 @@ export const dragDivider = async (page: Page, share: number): Promise<void> => {
   ]);
 };
 
+/** The bar at the bottom of the board. */
+export const dockOf = (page: Page): Locator => page.locator('wb-dock .dock');
+
+/** A button of the bar, by its class: its name changes with the language, and "Figer" with the picture. */
+export const barButton = (page: Page, name: string): Locator => page.locator(`wb-dock .dock .${name}`);
+
+/** The rare actions "Plus" opens. */
+export const actionsOf = (page: Page): Locator => page.locator('wb-dock .overlay.panel:has(.group)');
+
+/** What the bar has open: a strip, or what "Plus" opens. */
+export const openOverlay = (page: Page): Locator => page.locator('wb-dock .overlay:not([hidden])');
+
+/** One of the rare actions, by its name: behind "Plus" with ink, in the bar itself with none. */
+export const tapAction = async (page: Page, name: string): Promise<void> => {
+  const more = barButton(page, 'more');
+  const inBar = page.locator('wb-dock .screen-buttons').getByRole('button', { exact: true, name });
+  await expect(more.or(inBar).first()).toBeVisible();
+  if (await inBar.isVisible()) {
+    await inBar.click();
+    return;
+  }
+  await more.click();
+  await actionsOf(page).getByRole('button', { exact: true, name }).click();
+};
+
+/** Looks at one of the rare actions, "Plus" opened then closed round the check. */
+export const withAction = async (
+  page: Page,
+  { check, name }: { readonly name: string; readonly check: (action: Locator) => Promise<void> },
+): Promise<void> => {
+  await barButton(page, 'more').click();
+  await check(actionsOf(page).getByRole('button', { exact: true, name }));
+  await page.keyboard.press('Escape');
+  await expect(actionsOf(page)).toBeHidden();
+};
+
+/** Opens the strip of the tool in use: a colour, a width, or the eraser's way, then a tap on one closes it. */
+export const chooseInStrip = async (page: Page, name: string): Promise<void> => {
+  await page.locator('wb-dock .tool[aria-pressed="true"]').click();
+  const strip = page.locator('wb-dock .strip:not([hidden])');
+  await strip.getByRole('button', { exact: true, name }).click();
+  await expect(strip).toHaveCount(0);
+};
+
+/** One tap on "Plus", one on "Fond", one on a background, which closes them. */
+export const chooseBackground = async (page: Page, name: string): Promise<void> => {
+  await tapAction(page, 'Fond');
+  const choices = page.locator('wb-dock .background-choices');
+  await choices.getByRole('button', { exact: true, name }).click();
+  await expect(choices).toBeHidden();
+};
+
 /** Splits the board in two and drags the divider to a share of its width. */
 export const splitAt = async (page: Page, share: number): Promise<void> => {
-  await page.getByRole('button', { name: 'Diviser' }).click();
+  await tapAction(page, 'Diviser');
   await dragDivider(page, share);
 };
 
@@ -241,8 +329,8 @@ const onScreen = (ink: ScreenBox, [x, y]: Place): Place => [ink.x + x, ink.y + y
 
 /**
  * Draws a line on an app's ink, placed from its top left corner, selects it with a tap half way along it, and checks
- * the selection's bar: whole on the ink, under the pane's header, over the dock, and its two buttons taking the finger:
- * a copy more, then the copy gone.
+ * the selection's bar: whole on the ink, under the pane's header, over the dock, each of its buttons whole in it and as
+ * big as a finger, and taking it: a copy more, then the copy gone, a colour recolouring.
  */
 export const expectBarWithinReach = async (page: Page, { app, stroke }: BarCheck): Promise<void> => {
   const pane = page.locator('wb-pane').filter({ has: page.locator(app) });
@@ -254,8 +342,7 @@ export const expectBarWithinReach = async (page: Page, { app, stroke }: BarCheck
   const middle = onScreen(ink, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
   await drawStroke(page, [onScreen(ink, from), onScreen(ink, to)]);
   await expect.poll(() => totalStrokes(page)).toBe(1);
-  const dock = page.getByRole('toolbar', { name: 'Actions' });
-  await dock.getByRole('button', { exact: true, name: 'Sélection' }).click();
+  await tapAction(page, 'Sélection');
   await drawStroke(page, [middle, middle]);
   const bar = page.getByRole('toolbar', { name: 'Sélection' });
   await expect(bar).toBeVisible();
@@ -271,6 +358,17 @@ export const expectBarWithinReach = async (page: Page, { app, stroke }: BarCheck
   // The shared window has a bar of its own, over its ink, in place of the pane's header.
   expect(box.y).toBeGreaterThanOrEqual(Math.max(ink.y, header ? header.y + header.height : 0));
   expect(box.y + box.height).toBeLessThanOrEqual(Math.min(ink.y + ink.height, dockBox.y));
+  const buttons = await Promise.all((await bar.getByRole('button').all()).map((button) => button.boundingBox()));
+  expect(buttons).toHaveLength(2 + PEN_COLOR_NAMES.length);
+  buttons.forEach((button) => {
+    expect(button && button.x >= box.x && button.x + button.width <= box.x + box.width).toBe(true);
+    expect(button && button.y >= box.y && button.y + button.height <= box.y + box.height).toBe(true);
+    expect(Math.min(button?.width ?? 0, button?.height ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET);
+  });
+  // One colour tapped speaks for the six, each measured above: WebKit draws the camera's picture slowly between taps.
+  await expect(bar.locator('.colors').getByRole('button')).toHaveCount(PEN_COLOR_NAMES.length);
+  await bar.getByRole('button', { exact: true, name: 'Violet' }).click();
+  expect((await strokeColors(page)).flat()).toEqual(['#7e22ce']);
   await bar.getByRole('button', { name: 'Dupliquer' }).click();
   await expect.poll(() => totalStrokes(page)).toBe(2);
   await bar.getByRole('button', { name: 'Supprimer' }).click();
@@ -439,4 +537,71 @@ export const controlBySw = async (page: Page): Promise<void> => {
   });
   await page.reload();
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+};
+
+/** An element's box on the screen: it must be there. */
+export const boxOf = async (locator: Locator): Promise<ScreenBox> => {
+  const box = await locator.boundingBox();
+  if (!box) {
+    throw new Error('Nothing on the screen there.');
+  }
+  return box;
+};
+
+/** Whether a box is whole on the screen. */
+export const expectOnScreen = (page: Page, box: ScreenBox): void => {
+  const { height = 0, width = 0 } = page.viewportSize() ?? {};
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
+};
+
+/**
+ * Every button that shows in a part of the bar: whole in it, as big as a finger, its name whole in it, and touched
+ * where it shows.
+ */
+export const expectButtonsWhole = async (page: Page, part: Locator): Promise<void> => {
+  expectOnScreen(page, await boxOf(part));
+  const buttons = await part.evaluate((element) => {
+    const outer = element.getBoundingClientRect();
+    const isIn = (inner: DOMRect, box: DOMRect): boolean =>
+      inner.left >= box.left - 0.5 &&
+      inner.right <= box.right + 0.5 &&
+      inner.top >= box.top - 0.5 &&
+      inner.bottom <= box.bottom + 0.5;
+    return [...element.querySelectorAll('button')]
+      .filter((button) => button.checkVisibility())
+      .map((button) => {
+        const box = button.getBoundingClientRect();
+        const name = button.querySelector('.name');
+        const range = document.createRange();
+        range.selectNodeContents(name ?? button);
+        const text = range.getBoundingClientRect();
+        return {
+          height: box.height,
+          isNameWhole: text.width > 1 && isIn(text, box),
+          isWhole: isIn(box, outer),
+          name: button.textContent,
+          width: box.width,
+        };
+      });
+  });
+  expect(buttons.length).toBeGreaterThan(0);
+  expect(
+    buttons.filter(
+      ({ height, isNameWhole, isWhole, width }) =>
+        !(isNameWhole && isWhole) || width < MIN_TARGET || height < MIN_TARGET,
+    ),
+  ).toEqual([]);
+};
+
+/** The bar's buttons side by side, on one row. */
+export const expectOneRow = async (page: Page): Promise<void> => {
+  const tops = await dockOf(page).evaluate((bar) =>
+    [...bar.querySelectorAll('button')]
+      .filter((button) => button.checkVisibility())
+      .map((button) => Math.round(button.getBoundingClientRect().top)),
+  );
+  expect(new Set(tops).size).toBe(1);
 };

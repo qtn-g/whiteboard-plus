@@ -3,14 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_INK_SETTINGS } from '../../src/ink/ink.constants';
 import { createInkTargetService } from '../../src/services/ink-target/ink-target.service';
 
-import type { InkColor, InkSettings } from '../../src/types/ink.types';
+import type { InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkDockView, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
-  /** The colours chosen as a choice, which recolour what the ink has selected; and each time it let go of it. */
-  const recolored: InkColor[] = [];
+  /** Each time the ink let go of its selection. */
   const released: number[] = [];
   const target: InkTarget = {
     inkState: () => ({
@@ -21,12 +20,11 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
       zoom: undefined,
       ...state,
     }),
-    recolorInk: (color) => recolored.push(color),
     releaseInk: () => released.push(released.length),
     runInk: (command) => commands.push(command),
     useInkSettings: (each) => chosen.push(each),
   };
-  return { chosen, commands, recolored, released, target };
+  return { chosen, commands, released, target };
 };
 
 const createService = (kept?: InkSettings) => {
@@ -42,7 +40,13 @@ const createService = (kept?: InkSettings) => {
 
 describe('inkTargets', () => {
   it('starts on the settings of the last lesson, with no ink to drive', () => {
-    const kept: InkSettings = { color: 'blue', eraser: 'stroke', tool: 'highlighter', width: 'thick' };
+    const kept: InkSettings = {
+      color: 'blue',
+      eraser: 'stroke',
+      highlight: 'pink',
+      tool: 'highlighter',
+      width: 'thick',
+    };
 
     expect(createService(kept).service.current()).toEqual({
       settings: kept,
@@ -106,11 +110,64 @@ describe('inkTargets', () => {
     const second = fakeInk();
     service.attach(second.target, { signal: new AbortController().signal });
 
-    const chosen: InkSettings = { color: 'red', eraser: 'stroke', tool: 'eraser', width: 'thick' };
+    const chosen: InkSettings = {
+      color: 'red',
+      eraser: 'stroke',
+      highlight: 'yellow',
+      tool: 'eraser',
+      width: 'thick',
+    };
     expect(written.at(-1)).toEqual(chosen);
     expect(first.chosen.at(-1)).toEqual(chosen);
     expect(second.chosen).toEqual([chosen]);
     expect(createService(chosen).service.current().settings).toEqual(chosen);
+  });
+
+  it("keeps the pen's colour when the highlighter's is chosen, and the reverse, both for the next lesson", () => {
+    const { service, written } = createService();
+
+    service.choose({ color: 'red' });
+    service.choose({ highlight: 'green' });
+    expect(service.current().settings).toMatchObject({ color: 'red', highlight: 'green' });
+    service.choose({ color: 'blue' });
+
+    expect(written.at(-1)).toMatchObject({ color: 'blue', highlight: 'green' });
+    expect(createService(written.at(-1)).service.current().settings).toMatchObject({
+      color: 'blue',
+      highlight: 'green',
+    });
+  });
+
+  it('keeps "Déplacer" for this lesson only: the next one starts with the last other tool', () => {
+    const { service, written } = createService();
+    service.attach(fakeInk({ zoom: 1 }).target, { signal: new AbortController().signal });
+
+    service.choose({ tool: 'highlighter' });
+    service.choose({ tool: 'move' });
+    service.choose({ color: 'red' });
+
+    expect(service.current().settings.tool).toBe('move');
+    expect(written.map(({ tool }) => tool)).toEqual(['highlighter', 'highlighter', 'highlighter']);
+    expect(createService(written.at(-1)).service.current().settings).toMatchObject({
+      color: 'red',
+      tool: 'highlighter',
+    });
+  });
+
+  it('goes back to the last other tool once it drives ink with no zoom, and keeps "Déplacer" on ink that has one', () => {
+    const { service } = createService({ ...DEFAULT_INK_SETTINGS, tool: 'eraser' });
+    const board = fakeInk({ zoom: 1 });
+    const worksheet = fakeInk({ zoom: 2 });
+    const screen = fakeInk({ frame: 'live' });
+    service.attach(board.target, { signal: new AbortController().signal });
+    service.choose({ tool: 'move' });
+    service.attach(worksheet.target, { signal: new AbortController().signal });
+    expect(worksheet.chosen.at(-1)?.tool).toBe('move');
+
+    service.attach(screen.target, { signal: new AbortController().signal });
+
+    expect(screen.chosen.map(({ tool }) => tool)).toEqual(['eraser']);
+    expect(service.current().settings.tool).toBe('eraser');
   });
 
   it('lets go of the ink when its pane says so, not when an ink it replaced does', () => {
@@ -195,21 +252,6 @@ describe('inkTargets', () => {
     service.run('clear');
 
     expect(driven.commands).toEqual(['clear']);
-  });
-
-  it('gives a colour chosen to the ink driven as a choice, the one chosen already too; attaching gives none', () => {
-    const { service } = createService({ ...DEFAULT_INK_SETTINGS, color: 'blue' });
-    const ink = fakeInk();
-    service.attach(ink.target, { signal: new AbortController().signal });
-    expect(ink.recolored).toEqual([]);
-
-    service.choose({ color: 'blue' });
-    service.choose({ color: 'red' });
-    service.choose({ tool: 'select' });
-    service.attach(fakeInk().target, { signal: new AbortController().signal });
-    service.attach(ink.target, { signal: new AbortController().signal });
-
-    expect(ink.recolored).toEqual(['blue', 'red']);
   });
 
   it('lets go of what the ink driven selected once the dock drives another, not when it drives it again', () => {

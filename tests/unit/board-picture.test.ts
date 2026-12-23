@@ -1,6 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { boardPictureFrame } from '../../src/ink/board-picture';
+import { BLANK_PAPER } from '../../src/ink/ink.constants';
+import { renderBoardPicture } from '../../src/ink/ink-render';
 
 import type { InkPoint, Stroke } from '../../src/types/ink.types';
 
@@ -35,5 +37,38 @@ describe('boardPictureFrame', () => {
     expect(pixels.width * pixels.height).toBeLessThanOrEqual(16_000_000);
     expect(pixels.width * pixels.height).toBeGreaterThan(15_900_000);
     expect(pixels.width / pixels.height).toBeCloseTo(3040 / 2040, 2);
+  });
+});
+
+describe('renderBoardPicture', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('paints a highlighter stroke in its own colour at 40 %, an old red one as a new yellow one', () => {
+    const painted: { readonly color: string; readonly opacity: number }[] = [];
+    // jsdom draws nothing: what each stroke is filled with is kept instead.
+    const canvas = document.createElement('canvas');
+    const context = {
+      canvas,
+      clearRect: () => undefined,
+      fill: () => painted.push({ color: context.fillStyle, opacity: context.globalAlpha }),
+      fillRect: () => undefined,
+      fillStyle: '',
+      globalAlpha: 1,
+      setTransform: () => undefined,
+    };
+    vi.stubGlobal('Path2D', class {});
+    Object.defineProperty(canvas, 'getContext', { value: () => context });
+    vi.spyOn(document, 'createElement').mockReturnValue(canvas);
+    const highlight = (color: string): Stroke => ({ ...dot([100, 80], 24), color, tool: 'highlighter' });
+
+    renderBoardPicture({ paper: BLANK_PAPER, strokes: [highlight('#dc2626'), highlight('#facc15')] });
+
+    expect(painted).toEqual([
+      { color: '#dc2626', opacity: 0.4 },
+      { color: '#facc15', opacity: 0.4 },
+    ]);
   });
 });
