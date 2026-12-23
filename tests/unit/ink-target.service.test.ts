@@ -9,7 +9,7 @@ import type { InkCommand, InkDockView, InkTarget, InkTargetState } from '../../s
 const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
-  /** The colours chosen as a choice, which recolour what the ink has selected; and each time it let go of it. */
+  /** Each time the ink let go of its selection. */
   const released: number[] = [];
   const target: InkTarget = {
     inkState: () => ({

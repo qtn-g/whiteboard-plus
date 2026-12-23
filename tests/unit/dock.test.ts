@@ -633,6 +633,103 @@ describe('wb-dock', () => {
       expect(layout.current().mode).toBe('split');
     });
 
+    it('shares the screen at once after a first share, and shows it on the left beside the app in use', async () => {
+      // The tip shows before the app's first capture only: the share dialog's tests cover it.
+      await screenShare.start();
+      screenShare.stop();
+      layout.openApp(WHITEBOARD);
+      const { dock } = await renderWithInk();
+
+      tapInPanel(dock, '.share');
+      await flush();
+
+      const state = layout.current();
+      expect(screenShare.current()).toBeDefined();
+      expect(state.panes.map((pane) => pane.appId)).toEqual([SCREEN, WHITEBOARD]);
+      expect(state.focusedPaneId).toBe(state.panes[0]?.id);
+    });
+
+    it('shows the screen in the launcher pane after a split, keeping the app in use', async () => {
+      await screenShare.start();
+      screenShare.stop();
+      layout.openApp(WHITEBOARD);
+      layout.split();
+      const { dock } = await renderWithInk();
+
+      tapInPanel(dock, '.share');
+      await flush();
+
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, SCREEN]);
+    });
+
+    it('asks before the screen replaces a pane with ink, and shares nothing when the teacher keeps it', async () => {
+      const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(false);
+      await screenShare.start();
+      screenShare.stop();
+      layout.openApp(WHITEBOARD);
+      layout.split(WHITEBOARD);
+      const [drawn] = layout.current().panes;
+      const tracking = new AbortController();
+      inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => drawn?.id }, tracking.signal);
+      layout.focus(layout.current().panes[1]?.id ?? '');
+      const { dock } = await renderWithInk();
+
+      tapInPanel(dock, '.share');
+      await flush();
+
+      expect(ask).toHaveBeenCalledOnce();
+      expect(screenShare.current()).toBeUndefined();
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, WHITEBOARD]);
+      tracking.abort();
+    });
+
+    it('asks before full screen drops a pane with ink, and goes once the teacher agrees', async () => {
+      const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(true);
+      layout.openApp(WHITEBOARD);
+      layout.split(SCREEN);
+      const [drawn] = layout.current().panes;
+      const tracking = new AbortController();
+      inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => drawn?.id }, tracking.signal);
+      const { dock } = await renderWithInk();
+
+      tapInPanel(dock, '.unsplit');
+      await flush();
+
+      expect(ask).toHaveBeenCalledOnce();
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([SCREEN]);
+      tracking.abort();
+    });
+
+    it('goes home to the apps in the focused pane; on the apps already, it can do nothing', async () => {
+      const { dock } = await renderWithInk();
+      expect(inPanel(dock, '.home')?.disabled).toBe(true);
+      expect(nameOf(inPanel(dock, '.home'))).toBe('Accueil');
+
+      layout.openApp(WHITEBOARD);
+      expect(inPanel(dock, '.home')?.disabled).toBe(false);
+      tapInPanel(dock, '.home');
+      await flush();
+
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([LAUNCHER_APP_ID]);
+    });
+
+    it('asks before "Accueil" drops the ink of its pane, and stays when the teacher keeps it', async () => {
+      const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(false);
+      layout.openApp(WHITEBOARD);
+      const paneId = layout.current().focusedPaneId;
+      const tracking = new AbortController();
+      inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => paneId }, tracking.signal);
+      const { dock } = await renderWithInk();
+
+      tapInPanel(dock, '.home');
+      await flush();
+
+      expect(ask).toHaveBeenCalledOnce();
+      expect(isOpen(dock, '.overlay.panel')).toBe(false);
+      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD]);
+      tracking.abort();
+    });
+
     it('is black, with the lasso, while "Sélection" is active, and "Plus" again with another tool', async () => {
       const { dock, ink } = await renderWithInk();
       const look = (): unknown[] => {
@@ -868,35 +965,6 @@ describe('wb-dock', () => {
       expect(dock.shadowRoot?.querySelector('.apps')).toBeNull();
     });
 
-    it('shares the screen at once after a first share, and shows it on the left beside the app in use', async () => {
-      // The tip shows before the app's first capture only: the share dialog's tests cover it.
-      await screenShare.start();
-      screenShare.stop();
-      layout.openApp(WHITEBOARD);
-      const dock = await renderDock();
-
-      tapInBar(dock, '.share');
-      await flush();
-
-      const state = layout.current();
-      expect(screenShare.current()).toBeDefined();
-      expect(state.panes.map((pane) => pane.appId)).toEqual([SCREEN, WHITEBOARD]);
-      expect(state.focusedPaneId).toBe(state.panes[0]?.id);
-    });
-
-    it('shows the screen in the launcher pane after a split, keeping the app in use', async () => {
-      await screenShare.start();
-      screenShare.stop();
-      layout.openApp(WHITEBOARD);
-      layout.split();
-      const dock = await renderDock();
-
-      tapInBar(dock, '.share');
-      await flush();
-
-      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, SCREEN]);
-    });
-
     it('offers "share" only while nothing is shared, and says nothing else of the share', async () => {
       const dock = await renderDock();
       expect(inBar(dock, '.share')?.hidden).toBe(false);
@@ -907,57 +975,6 @@ describe('wb-dock', () => {
       expect(find(dock, '.stop-share')).toBeNull();
       screenShare.stop();
       expect(inBar(dock, '.share')?.hidden).toBe(false);
-    });
-
-    it('asks before the screen replaces a pane with ink, and shares nothing when the teacher keeps it', async () => {
-      const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(false);
-      await screenShare.start();
-      screenShare.stop();
-      layout.openApp(WHITEBOARD);
-      layout.split(WHITEBOARD);
-      const [drawn] = layout.current().panes;
-      const tracking = new AbortController();
-      inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => drawn?.id }, tracking.signal);
-      layout.focus(layout.current().panes[1]?.id ?? '');
-      const dock = await renderDock();
-
-      tapInBar(dock, '.share');
-      await flush();
-
-      expect(ask).toHaveBeenCalledOnce();
-      expect(screenShare.current()).toBeUndefined();
-      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([WHITEBOARD, WHITEBOARD]);
-      tracking.abort();
-    });
-
-    it('asks before full screen drops a pane with ink, and goes once the teacher agrees', async () => {
-      const ask = vi.spyOn(inkGuard, 'askBefore').mockResolvedValue(true);
-      layout.openApp(WHITEBOARD);
-      layout.split(SCREEN);
-      const [drawn] = layout.current().panes;
-      const tracking = new AbortController();
-      inkGuard.track({ hasInk: () => true, lossQuestion: () => undefined, paneId: () => drawn?.id }, tracking.signal);
-      const dock = await renderDock();
-
-      tapInBar(dock, '.unsplit');
-      await flush();
-
-      expect(ask).toHaveBeenCalledOnce();
-      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([SCREEN]);
-      tracking.abort();
-    });
-
-    it('goes home to the apps in the focused pane; on the apps already, it can do nothing', async () => {
-      const dock = await renderDock();
-      expect(inBar(dock, '.home')?.disabled).toBe(true);
-      expect(nameOf(inBar(dock, '.home'))).toBe('Accueil');
-
-      layout.openApp(WHITEBOARD);
-      expect(inBar(dock, '.home')?.disabled).toBe(false);
-      tapInBar(dock, '.home');
-      await flush();
-
-      expect(layout.current().panes.map((pane) => pane.appId)).toEqual([LAUNCHER_APP_ID]);
     });
   });
 

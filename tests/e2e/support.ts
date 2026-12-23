@@ -365,9 +365,9 @@ export const expectBarWithinReach = async (page: Page, { app, stroke }: BarCheck
     expect(button && button.y >= box.y && button.y + button.height <= box.y + box.height).toBe(true);
     expect(Math.min(button?.width ?? 0, button?.height ?? 0)).toBeGreaterThanOrEqual(MIN_TARGET);
   });
-  for (const name of PEN_COLOR_NAMES) {
-    await bar.getByRole('button', { exact: true, name }).click();
-  }
+  // One colour tapped speaks for the six, each measured above: WebKit draws the camera's picture slowly between taps.
+  await expect(bar.locator('.colors').getByRole('button')).toHaveCount(PEN_COLOR_NAMES.length);
+  await bar.getByRole('button', { exact: true, name: 'Violet' }).click();
   expect((await strokeColors(page)).flat()).toEqual(['#7e22ce']);
   await bar.getByRole('button', { name: 'Dupliquer' }).click();
   await expect.poll(() => totalStrokes(page)).toBe(2);

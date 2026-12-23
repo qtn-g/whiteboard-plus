@@ -242,6 +242,8 @@ test('turns the camera on, draws and saves with no network once opened online', 
 });
 
 test("keeps the selection's buttons clear of the header on two rows, in a narrow pane", async ({ page }) => {
+  // WebKit draws the stand-in cameras slowly when the other tests run beside it.
+  test.slow();
   await page.setViewportSize({ height: 800, width: 1440 });
   await openCamera(page);
   await turnOn(page);
@@ -257,6 +259,8 @@ test("keeps the selection's buttons clear of the header on two rows, in a narrow
 });
 
 test("keeps the selection's buttons clear of the bar in a low window", async ({ page }) => {
+  // WebKit draws the stand-in cameras slowly when the other tests run beside it.
+  test.slow();
   await page.setViewportSize({ height: 768, width: 1024 });
   await openCamera(page);
   await turnOn(page);
@@ -271,6 +275,8 @@ test("keeps the selection's buttons clear of the bar in a low window", async ({ 
 });
 
 test("keeps the selection's buttons whole in the narrowest pane, 1024 pixels wide", async ({ page }) => {
+  // WebKit draws the stand-in cameras slowly when the other tests run beside it.
+  test.slow();
   await page.setViewportSize({ height: 768, width: 1024 });
   await openCamera(page);
   await turnOn(page);

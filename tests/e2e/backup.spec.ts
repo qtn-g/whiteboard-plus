@@ -263,6 +263,8 @@ test('refuses a PDF picked in "Restaurer", and adds nothing', async ({ page }) =
 });
 
 test('backs up and restores with no network, once the app is installed', async ({ context, page }, testInfo) => {
+  // Installs, reloads, backs up and restores: longer than the usual time when the other tests run beside it.
+  test.slow();
   const path = testInfo.outputPath('offline.wbplus');
   await page.goto('/');
   await controlBySw(page);

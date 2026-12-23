@@ -182,25 +182,30 @@ for (const { height, width } of [
   });
 }
 
-test('keeps a message clear of the bar', async ({ page }) => {
-  await page.setViewportSize({ height: 768, width: 1024 });
-  // A file that is no PDF: the app says so in a message, at the bottom of the screen.
-  await page.locator('jl-card').filter({ hasText: 'Fiches PDF' }).click();
-  const choosing = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Ouvrir une fiche PDF' }).click();
-  await (await choosing).setFiles({ buffer: Buffer.from('%PDF-'), mimeType: 'application/pdf', name: 'fiche.pdf' });
+for (const { height, width } of [
+  { height: 1080, width: 1920 },
+  { height: 768, width: 1024 },
+]) {
+  test(`keeps a message clear of the bar, ${width} pixels wide`, async ({ page }) => {
+    await page.setViewportSize({ height, width });
+    // A file that is no PDF: the app says so in a message, at the bottom of the screen.
+    await page.locator('jl-card').filter({ hasText: 'Fiches PDF' }).click();
+    const choosing = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Ouvrir une fiche PDF' }).click();
+    await (await choosing).setFiles({ buffer: Buffer.from('%PDF-'), mimeType: 'application/pdf', name: 'fiche.pdf' });
 
-  const message = page.locator('jl-toast').first();
-  await expect(message).toBeVisible();
+    const message = page.locator('jl-toast').first();
+    await expect(message).toBeVisible();
 
-  // It rises into its place.
-  await expect
-    .poll(async () => {
-      const [box, bar] = [await boxOf(message), await boxOf(dockOf(page))];
-      return box.y + box.height <= bar.y;
-    })
-    .toBe(true);
-});
+    // It rises into its place.
+    await expect
+      .poll(async () => {
+        const [box, bar] = [await boxOf(message), await boxOf(dockOf(page))];
+        return box.y + box.height <= bar.y;
+      })
+      .toBe(true);
+  });
+}
 
 test('chooses a colour in two taps from the tab, its next stroke in it, and closes with a second tap', async ({
   page,

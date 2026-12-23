@@ -50,6 +50,18 @@ describe('board repository', () => {
     expect(await repository.list()).toEqual({ ok: true, value: [boardAt('new', 2), boardAt('old', 1)] });
   });
 
+  it('reads back a red highlighter stroke, drawn before the highlighter had its own colours, as it was', async () => {
+    const repository = createBoardRepository(openDatabase());
+    const stroke = { color: '#dc2626', points: [[5, 5] as const], size: 24, tool: 'highlighter' } as const;
+
+    await repository.save({ ...boardAt('old', 1), strokes: [stroke] });
+
+    expect(await repository.list()).toMatchObject({
+      ok: true,
+      value: [{ strokes: [{ color: '#dc2626', points: [[5, 5]], size: 24, tool: 'highlighter' }] }],
+    });
+  });
+
   it('writes a board again under its id, and removes it', async () => {
     const repository = createBoardRepository(openDatabase());
     await repository.save(boardAt('board', 1));
