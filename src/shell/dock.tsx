@@ -11,7 +11,7 @@ import {
   INK_COLORS,
   INK_ERASER_ORDER,
   INK_ICON,
-  INK_TOOL_ORDER,
+  INK_KEPT_TOOLS,
   INK_WIDTH_ORDER,
   INK_ZOOM,
 } from '../ink/ink.constants';
@@ -44,7 +44,7 @@ import {
 import type { InstrumentName } from '../ink/instruments.constants';
 import type { BoardBackground } from '../shared.constants';
 import type { DockButtonOptions, DockContextText, DockPicker } from '../types/dock.types';
-import type { InkColor, InkEraser, InkSettings, InkTool, InkWidth } from '../types/ink.types';
+import type { InkColor, InkEraser, InkKeptTool, InkSettings, InkTool, InkWidth } from '../types/ink.types';
 import type { LayoutChange } from '../types/ink-guard.types';
 import type { InkDockView, InkPageState, InkTargetState } from '../types/ink-target.types';
 import type { LayoutState } from '../types/layout.types';
@@ -149,7 +149,7 @@ export class WbDock extends Jadis {
   }
 
   templateHtml(): Node {
-    const tools = INK_TOOL_ORDER.map((tool) => this.createTool(tool));
+    const tools = INK_KEPT_TOOLS.map((tool) => this.createTool(tool));
     const swatches = INK_COLOR_ORDER.map((color) => this.createSwatch(color));
     const widths = INK_WIDTH_ORDER.map((width) => this.createWidth(width));
     const erasers = INK_ERASER_ORDER.map((eraser) => this.createEraser(eraser));
@@ -336,7 +336,7 @@ export class WbDock extends Jadis {
 
   // The tools, colours and widths are native toggles: jl-button has no pressed state to say which one is chosen,
   // and draws its icon at one size only. To go once jlib has both (to be raised on jlib's issues).
-  private createTool(tool: InkTool): HTMLButtonElement {
+  private createTool(tool: InkKeptTool): HTMLButtonElement {
     const button: HTMLButtonElement = (
       <button class="toggle tool" type="button" onclick={() => this.choose({ tool })}>
         <JlIcon name={INK_ICON[tool]} size={DOCK_ICON_SIZE} />
@@ -565,7 +565,10 @@ export class WbDock extends Jadis {
     dock.classList.toggle('on-page', Boolean(target?.page));
     this.drawContext();
     markPressed(this._tools, chosen.tool);
-    this._refs.tools.style.setProperty('--tool-index', String(INK_TOOL_ORDER.indexOf(chosen.tool)));
+    this._refs.tools.style.setProperty(
+      '--tool-index',
+      String(['pen', 'highlighter', 'eraser', 'select'].indexOf(chosen.tool)),
+    );
     markPressed(this._swatches, chosen.color);
     markPressed(this._widths, chosen.width);
     markPressed(this._erasers, chosen.eraser);

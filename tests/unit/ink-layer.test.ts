@@ -232,7 +232,7 @@ describe('wb-ink-layer', () => {
       finger.down([200, 50]);
       finger.move([5000, 5000]);
       finger.up([5000, 5000]);
-      layer.recolorInk('red');
+      surface?.shadowRoot?.querySelector<HTMLButtonElement>('.colors [aria-label="Rouge"]')?.click();
 
       // The frame's right and bottom edges, 3 + 8 pixels off the line, stop at the picture's.
       expect(surface?.strokes()[0]?.points.at(-1)).toEqual([1600 - 11, 900 - 11]);

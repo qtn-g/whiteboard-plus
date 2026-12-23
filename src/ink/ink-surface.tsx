@@ -4,8 +4,18 @@ import { JlButton, JlIcon } from '@syware/jlib';
 import { i18n } from '../i18n/i18n';
 import { followGestures } from '../services/touch-gesture/touch-gesture.service';
 import { nameButton } from '../shell/button-name';
-import { BLANK_PAPER, DEFAULT_INK_SETTINGS, INK_COLORS, INK_ICON } from './ink.constants';
-import { composeViewports, fitContain, fitWidth, IDENTITY_VIEWPORT, moveView, toInk, zoomStep } from './ink-geometry';
+import { BLANK_PAPER, DEFAULT_INK_SETTINGS, INK_COLOR_ORDER, INK_COLORS, INK_ICON } from './ink.constants';
+import {
+  composeViewports,
+  fitContain,
+  fitWidth,
+  IDENTITY_VIEWPORT,
+  inkExtent,
+  limitView,
+  moveView,
+  toInk,
+  zoomStep,
+} from './ink-geometry';
 import {
   extendGesture,
   finishGesture,
@@ -74,13 +84,14 @@ import type { InstrumentName } from './instruments.constants';
  * them, those that show; and the stroke under way on top, drawn again at each point. A finger that lands on an
  * instrument slides, turns or opens it and draws nothing, but on the compass's pencil, which draws an arc as it turns; a
  * pen or highlighter stroke started beside an instrument's edge is ruled along it. A zoomable surface, as the
- * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad: the strokes keep their own units, and
- * one drawn zoomed in is finer, as the pen's width is a width on the screen.
+ * whiteboard's is, also moves its view with two fingers, a wheel or a trackpad, and with one finger with "Déplacer",
+ * some of the page always showing: the strokes keep their own units, and one drawn zoomed in is finer, as the pen's
+ * width is a width on the screen.
  *
  * With "Sélection", a finger draws a loop round some ink, or taps a stroke, to select it: a dashed frame goes round
- * it, a handle at its corner, and a bar above it to copy or remove it. A finger in the frame moves it, on the handle
- * resizes it; a colour chosen in the dock recolours it. None of them is ink: the selection goes with another tool, a
- * step undone or redone, other ink, and is never kept.
+ * it, a handle at its corner, and a bar above it to copy, remove or recolour it. A finger in the frame moves it, on
+ * the handle resizes it. None of them is ink: the selection goes with another tool, a step undone or redone, other
+ * ink, and is never kept.
  */
 export class WbInkSurface extends Jadis {
   static readonly selector = 'wb-ink-surface';
@@ -123,6 +134,9 @@ export class WbInkSurface extends Jadis {
   /** A finger sliding, turning or opening an instrument. */
   private _hold: InstrumentHold | undefined = undefined;
 
+  /** A finger moving the page with "Déplacer": where it went down on the screen, and the view then. */
+  private _slide: { readonly from: InkPoint; readonly view: InkViewport } | undefined = undefined;
+
   private _origin: InkPoint = [0, 0];
 
   /** Where the ink's units land without the teacher's view: the content fitted into the canvas. */
@@ -150,9 +164,13 @@ export class WbInkSurface extends Jadis {
     rule: (context, scene) => this.paintGestureStroke(context, scene),
   };
 
+  /** The bar's colours, which recolour the selection. */
+  private readonly _colors = new Map<InkColor, HTMLButtonElement>();
+
   private readonly _refs = this.useRefs((ref) => ({
     bar: ref<HTMLDivElement>('.selection-bar'),
     board: ref<HTMLDivElement>('.board'),
+    colors: ref<HTMLFieldSetElement>('.colors'),
     copy: ref<JlButton>('.copy'),
     finished: ref<HTMLCanvasElement>('.finished'),
     frame: ref<HTMLDivElement>('.selection-frame'),
@@ -170,13 +188,19 @@ export class WbInkSurface extends Jadis {
     this.useTranslation(i18n, () => this.writeTexts());
   }
 
-  /** The tool, colour, width and eraser's way the next gesture takes. Another tool than "Sélection" lets go of it. */
+  /**
+   * The tool, colours, width and eraser's way the next gesture takes. Another tool than "Sélection" lets go of the
+   * selection, and another than "Déplacer" of the page.
+   */
   get settings(): InkSettings {
     return this._settings;
   }
 
   set settings(settings: InkSettings) {
     this._settings = settings;
+    if (settings.tool !== 'move') {
+      this._slide = undefined;
+    }
     if (settings.tool === 'select') {
       return;
     }
@@ -208,6 +232,7 @@ export class WbInkSurface extends Jadis {
             <JlIcon name={INK_ICON.remove} size={INK_SELECTION.iconSize} />
             <span class="name" />
           </JlButton>
+          <fieldset class="colors">{INK_COLOR_ORDER.map((color) => this.createColor(color))}</fieldset>
         </div>
       </>
     );
@@ -282,14 +307,6 @@ export class WbInkSurface extends Jadis {
     this.endGesture();
     this._history.set(createHistory(strokes));
     this.applyView(IDENTITY_VIEWPORT);
-  }
-
-  /**
-   * A colour chosen in the dock: every selected stroke takes it, as one step to undo, a highlighter's still
-   * see-through. Strokes that all have it already, or nothing selected, change nothing.
-   */
-  recolor(color: InkColor): void {
-    this.applySelectionEdit((current) => recolorSelection(current, INK_COLORS[color]));
   }
 
   /** Lets go of the selection, and of a loop, a move or a resize under way: the ink stays where it was. */
@@ -378,10 +395,27 @@ export class WbInkSurface extends Jadis {
 
   /** A gesture moved the view: a zoomable surface follows it, but not while a stroke is under way. */
   private changeView(change: ViewChange): void {
-    if (!this.zoomable || this._gesture || this._hold) {
+    if (!this.zoomable || this._gesture || this._hold || this._slide) {
       return;
     }
-    this.applyView(moveView(this._view, change));
+    this.applyView(this.keepInView(moveView(this._view, change)));
+  }
+
+  /**
+   * A view the page stays in: a worksheet's page, or, on a whiteboard, which has no end, its first screen and its ink
+   * together.
+   */
+  private keepInView(view: InkViewport): InkViewport {
+    const box = { height: this.clientHeight, width: this.clientWidth };
+    return limitView(view, { base: this._base, box, page: this.content.get() ?? this.boardPage(box) });
+  }
+
+  private boardPage(firstScreen: InkSize): InkSize {
+    const ink = inkExtent(this.strokes());
+    return {
+      height: Math.max(firstScreen.height, ink.height),
+      width: Math.max(firstScreen.width, ink.width),
+    };
   }
 
   private applyView(view: InkViewport): void {
@@ -403,6 +437,7 @@ export class WbInkSurface extends Jadis {
   private resize(): void {
     const box = { height: this.clientHeight, width: this.clientWidth };
     this._base = this.fitContent(box);
+    this._view = this.keepInView(this._view);
     this.showViewport();
     this._pixelRatio = window.devicePixelRatio || 1;
     [this._refs.paper, this._refs.finished, this._refs.instruments, this._refs.live].forEach((canvas) => {
@@ -432,7 +467,11 @@ export class WbInkSurface extends Jadis {
    * on top; beside an edge, the stroke is ruled along it. A loop started elsewhere lets go of the selection at once.
    */
   private down(event: PointerEvent): void {
-    if (this._gesture || this._hold) {
+    if (this._gesture || this._hold || this._slide) {
+      return;
+    }
+    if (this._settings.tool === 'move') {
+      this.startSlide(event);
       return;
     }
     const rect = this._refs.board.getBoundingClientRect();
@@ -456,6 +495,20 @@ export class WbInkSurface extends Jadis {
     const edge = instrumentEdgeNear(instruments, touch);
     this._gesture = edge ? startRuledGesture(start, edge) : startGesture(start);
     this.paintGesture();
+  }
+
+  /** "Déplacer": the finger takes the page, wherever it lands, an instrument on it included. It never touches the ink. */
+  private startSlide(event: PointerEvent): void {
+    if (!this.zoomable) {
+      return;
+    }
+    this._slide = { from: [event.clientX, event.clientY], view: this._view };
+  }
+
+  /** The page goes as far as the finger went since it took it, stopped where it would leave the view. */
+  private slideTo(event: PointerEvent, { from, view }: { readonly from: InkPoint; readonly view: InkViewport }): void {
+    const pan: InkPoint = [event.clientX - from[0], event.clientY - from[1]];
+    this.applyView(this.keepInView(moveView(view, { center: from, pan, zoom: 1 })));
   }
 
   /** The finger moves the instrument it holds; on the compass's pencil, it draws an arc that turns it. */
@@ -497,6 +550,11 @@ export class WbInkSurface extends Jadis {
   }
 
   private move(event: PointerEvent): void {
+    const slide = this._slide;
+    if (slide) {
+      this.slideTo(event, slide);
+      return;
+    }
     const hold = this._hold;
     if (hold) {
       this.instruments.set((instruments) => moveInstrument(instruments, { hold, point: this.toInk(event) }));
@@ -525,6 +583,7 @@ export class WbInkSurface extends Jadis {
   }
 
   private up(): void {
+    this._slide = undefined;
     if (this._hold) {
       this.endHold();
       return;
@@ -571,7 +630,7 @@ export class WbInkSurface extends Jadis {
     this._history.set(history);
   }
 
-  /** An edit of the selection from its bar or the dock, as one step to undo: none when it changes nothing. */
+  /** An edit of the selection from its bar, as one step to undo: none when it changes nothing. */
   private applySelectionEdit(edit: (current: SelectionEdit) => SelectionEdit): void {
     const history = this._history.get();
     if (this._selection.length === 0 || this._gesture) {
@@ -600,11 +659,20 @@ export class WbInkSurface extends Jadis {
   }
 
   /**
+   * A colour of the bar: every selected stroke takes it, a highlighter's still see-through. The pen keeps its own.
+   * Strokes that all have it already change nothing.
+   */
+  private recolorSelected(color: InkColor): void {
+    this.applySelectionEdit((current) => recolorSelection(current, INK_COLORS[color]));
+  }
+
+  /**
    * The system took the pointer back, or a second finger came to move the view: the stroke leaves nothing, a loop
    * selects nothing, a move or a resize puts the selection back where it was, and the instrument stays where it was
    * moved to.
    */
   private cancel(): void {
+    this._slide = undefined;
     if (this._hold) {
       this.endHold();
       return;
@@ -620,6 +688,7 @@ export class WbInkSurface extends Jadis {
 
   private endGesture(): void {
     this._gesture = undefined;
+    this._slide = undefined;
   }
 
   /** The instrument about to go is held no more: the arc the compass was drawing goes with it. */
@@ -786,8 +855,24 @@ export class WbInkSurface extends Jadis {
     bar.classList.toggle('narrow', bar.offsetWidth > room.offsetWidth);
   }
 
+  // A native button: jl-button has no swatch.
+  private createColor(color: InkColor): HTMLButtonElement {
+    const button: HTMLButtonElement = (
+      <button class="color" type="button" onclick={() => this.recolorSelected(color)} />
+    );
+    button.style.setProperty('--color', INK_COLORS[color]);
+    this._colors.set(color, button);
+    return button;
+  }
+
   private writeTexts(): void {
-    const { bar, copy, handle, remove } = this._refs;
+    const { bar, colors, copy, handle, remove } = this._refs;
+    colors.setAttribute('aria-label', i18n.t('ink.colors.label'));
+    this._colors.forEach((button, color) => {
+      const name = i18n.t(`ink.colors.${color}`);
+      button.setAttribute('aria-label', name);
+      button.title = name;
+    });
     bar.setAttribute('aria-label', i18n.t('ink.tools.select'));
     nameButton(copy, i18n.t('ink.selection.copy'));
     nameButton(remove, i18n.t('ink.selection.remove'));

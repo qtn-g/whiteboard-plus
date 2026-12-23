@@ -3,6 +3,7 @@ import { getStroke } from 'perfect-freehand';
 import { arcCircle, arcOutline } from './arc-outline';
 import {
   EMPTY_BOUNDS,
+  INK_MIN_IN_VIEW,
   INK_ZOOM,
   INK_ZOOM_STEP_TOLERANCE,
   INK_ZOOM_STEPS,
@@ -22,6 +23,7 @@ import type {
   InkViewport,
   LineSpan,
   Stroke,
+  ViewLimits,
   ZoomDirection,
 } from '../types/ink.types';
 import type { ViewChange } from '../types/touch-gesture.types';
@@ -82,6 +84,33 @@ export const moveView = (view: InkViewport, change: ViewChange): InkViewport => 
   };
 };
 
+/** One side of the view, across or down: where the page starts on it at 100 %, and how long the page and pane are. */
+const limitSide = (
+  place: number,
+  { page, pane, start }: { readonly page: number; readonly pane: number; readonly start: number },
+): number => {
+  const inView = Math.min(INK_MIN_IN_VIEW, page, pane);
+  const nearest = Math.min(0, pane - inView - start);
+  return Math.min(nearest, Math.max(inView - start - page, place));
+};
+
+/**
+ * A view brought back within its limits: its top left corner never past the pane's, and at least 96 CSS pixels of the
+ * page in view on both sides, or all of it when it is smaller. A pane that shows nothing now, as behind a list, only
+ * keeps its corner: it has no room to measure by.
+ */
+export const limitView = (view: InkViewport, { base, box, page }: ViewLimits): InkViewport => {
+  if (box.width === 0 || box.height === 0) {
+    return { ...view, left: Math.min(0, view.left), top: Math.min(0, view.top) };
+  }
+  const { scale } = composeViewports(base, view);
+  return {
+    left: limitSide(view.left, { page: page.width * scale, pane: box.width, start: base.left * view.scale }),
+    scale: view.scale,
+    top: limitSide(view.top, { page: page.height * scale, pane: box.height, start: base.top * view.scale }),
+  };
+};
+
 const ZOOM_STEP_FINDERS: Readonly<Record<ZoomDirection, (zoom: number) => number | undefined>> = {
   in: (zoom) => INK_ZOOM_STEPS.find((step) => step > zoom * (1 + INK_ZOOM_STEP_TOLERANCE)),
   out: (zoom) => INK_ZOOM_STEPS.findLast((step) => step < zoom * (1 - INK_ZOOM_STEP_TOLERANCE)),
@@ -110,20 +139,6 @@ export const rescaleFactor = (from: InkSize, to: InkSize): number | undefined =>
   }
   return factor;
 };
-
-/** How far the ink reaches from the origin, right and down: a whiteboard's ink starts at its top left corner. */
-export const inkExtent = (strokes: readonly Stroke[]): InkSize =>
-  strokes.reduce(
-    (extent, stroke) =>
-      stroke.points.reduce(
-        (reach, [x, y]) => ({
-          height: Math.max(reach.height, y + stroke.size / 2),
-          width: Math.max(reach.width, x + stroke.size / 2),
-        }),
-        extent,
-      ),
-    { height: 0, width: 0 },
-  );
 
 /** A stroke drawn in units `factor` times bigger: a new stroke, as strokes never change. */
 export const scaleStroke = (stroke: Stroke, factor: number): Stroke => ({
@@ -250,6 +265,19 @@ export const strokeBounds = (stroke: Stroke): InkBounds => {
   strokeBoxes.set(stroke, bounds);
   return bounds;
 };
+
+/** How far the ink reaches from the origin, right and down: a whiteboard's ink starts at its top left corner. */
+export const inkExtent = (strokes: readonly Stroke[]): InkSize =>
+  strokes.reduce(
+    (extent, stroke) => {
+      const { bottom, right } = strokeBounds(stroke);
+      return {
+        height: Math.max(extent.height, bottom + stroke.size / 2),
+        width: Math.max(extent.width, right + stroke.size / 2),
+      };
+    },
+    { height: 0, width: 0 },
+  );
 
 /** Whether two boxes come within `reach` of each other: when they do not, nothing in one reaches the other. */
 const boundsMeet = ([a, b]: readonly [InkBounds, InkBounds], reach: number): boolean =>

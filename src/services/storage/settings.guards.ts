@@ -4,7 +4,7 @@ import {
   INK_COLOR_ORDER,
   INK_ERASER_ORDER,
   INK_HIGHLIGHT_ORDER,
-  INK_TOOL_ORDER,
+  INK_KEPT_TOOLS,
   INK_WIDTH_ORDER,
 } from '../../ink/ink.constants';
 import { LAYOUT_RATIO } from '../layout/layout.constants';
@@ -47,7 +47,7 @@ export const isLayoutState = (value: unknown): value is LayoutState => {
 
 export const isInkSettings = (value: unknown): value is InkSettings =>
   isRecord(value) &&
-  isOneOf(INK_TOOL_ORDER, value.tool) &&
+  isOneOf(INK_KEPT_TOOLS, value.tool) &&
   isOneOf(INK_COLOR_ORDER, value.color) &&
   isOneOf(INK_HIGHLIGHT_ORDER, value.highlight) &&
   isOneOf(INK_WIDTH_ORDER, value.width) &&

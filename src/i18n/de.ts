@@ -316,6 +316,7 @@ export default defineTranslations(fr, {
       eraser: 'Radierer',
       highlighter: 'Leuchtstift',
       label: 'Werkzeug',
+      move: 'Verschieben',
       pen: 'Stift',
       select: 'Auswahl',
     },

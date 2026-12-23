@@ -381,6 +381,17 @@ describe('wb-pdf-app', () => {
     return saving;
   };
 
+  it('has nothing to save while its page is still being drawn', async () => {
+    const drawing: PdfDocument = { ...fakeDocument(), renderPage: () => new Promise(() => undefined) };
+    vi.mocked(openPdf).mockResolvedValueOnce({ ok: true, value: drawing });
+    const { offered, pick, showsPage } = await openApp({ worksheets: createMac() });
+    pick(pdfFile());
+    await showsPage(1);
+    attachOffered(offered);
+
+    expect(inkTargets.current().target?.save).toBe('empty');
+  });
+
   it('opens a dialog on "Enregistrer", named after the worksheet, with its two choices, and saves nothing by itself', async () => {
     const { root } = await openToSave();
 

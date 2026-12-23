@@ -100,9 +100,56 @@ canvas {
   white-space: nowrap;
 }
 
-/* A pane too narrow for the two buttons side by side: one under the other. */
+/* The pen's six colours: a finger's width each, side by side while the pane has the room. */
+.selection-bar .colors {
+  display: grid;
+  grid-template-columns: repeat(6, 48px);
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.color {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--jl-radius-pill);
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.color::before {
+  content: "";
+  width: 30px;
+  height: 30px;
+  border-radius: var(--jl-radius-pill);
+  background: var(--color);
+}
+
+.color:focus-visible {
+  outline: none;
+  box-shadow: var(--jl-focus-ring);
+}
+
+.color:active::before {
+  transform: scale(0.88);
+}
+
+/* A pane too narrow for the buttons side by side: one under the other, the colours on two rows. */
 .selection-bar.stacked {
   flex-direction: column;
+}
+
+.selection-bar.stacked .colors {
+  grid-template-columns: repeat(3, 48px);
 }
 
 .selection-bar jl-button::part(base) {
@@ -116,6 +163,10 @@ canvas {
 /* Narrower still: each button's icon over its name. */
 .selection-bar.narrow {
   padding: var(--jl-space-1);
+}
+
+.selection-bar.narrow .colors {
+  grid-template-columns: repeat(2, 48px);
 }
 
 .selection-bar.narrow jl-button::part(base) {

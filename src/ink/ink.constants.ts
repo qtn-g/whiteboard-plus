@@ -5,10 +5,10 @@ import type {
   InkColor,
   InkEraser,
   InkHighlight,
+  InkKeptTool,
   InkPaper,
   InkSettings,
   InkSize,
-  InkTool,
   InkWidth,
   PaperTone,
   PaperToneStyle,
@@ -38,7 +38,8 @@ export const INK_HIGHLIGHTS: Record<InkHighlight, string> = {
 
 export const INK_HIGHLIGHT_ORDER: readonly InkHighlight[] = ['yellow', 'green', 'pink', 'blue'];
 
-export const INK_TOOL_ORDER: readonly InkTool[] = ['pen', 'highlighter', 'eraser', 'select'];
+/** The tools kept for the next lesson: all but "Déplacer". */
+export const INK_KEPT_TOOLS: readonly InkKeptTool[] = ['pen', 'highlighter', 'eraser', 'select'];
 
 export const INK_WIDTH_ORDER: readonly InkWidth[] = ['thin', 'medium', 'thick'];
 
@@ -94,6 +95,9 @@ export const INK_HISTORY_LIMIT = 100;
 
 /** How far the whiteboard zooms: out to a quarter, to see a whole lesson; in to four times, to write small. */
 export const INK_ZOOM = { max: 4, min: 0.25 } as const;
+
+/** How much of the page always stays in view, across and down, in CSS pixels: a pupil's push never loses it. */
+export const INK_MIN_IN_VIEW = 96;
 
 /** The zooms the dock's buttons go through, one tap each. */
 export const INK_ZOOM_STEPS: readonly number[] = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4];

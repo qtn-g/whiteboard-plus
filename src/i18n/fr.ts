@@ -307,6 +307,7 @@ export default defineTranslations({
       eraser: 'Gomme',
       highlighter: 'Surligneur',
       label: 'Outil',
+      move: 'Déplacer',
       pen: 'Stylo',
       select: 'Sélection',
     },

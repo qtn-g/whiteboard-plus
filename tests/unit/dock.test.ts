@@ -20,7 +20,7 @@ import { fakeDevices, flush, sharing, stubMediaDevices, stubModalDialogs } from 
 
 import type { JlButton, JlIcon } from '@syware/jlib';
 import type { BoardBackground } from '../../src/shared.constants';
-import type { InkColor, InkSettings } from '../../src/types/ink.types';
+import type { InkSettings } from '../../src/types/ink.types';
 import type { InkCommand, InkPageState, InkTarget, InkTargetState } from '../../src/types/ink-target.types';
 
 const WHITEBOARD = 'whiteboard';
@@ -54,16 +54,14 @@ const fakeInk = (state: Partial<InkTargetState> = {}) => {
   const commands: InkCommand[] = [];
   const chosen: InkSettings[] = [];
   const backgrounds: BoardBackground[] = [];
-  const recolored: InkColor[] = [];
   const target: InkTarget = {
     inkState: () => ({ canRedo: false, canUndo: false, frame: 'none', isEmpty: true, zoom: undefined, ...state }),
-    recolorInk: (color) => recolored.push(color),
     releaseInk: () => undefined,
     runInk: (command) => commands.push(command),
     useBackground: (background) => backgrounds.push(background),
     useInkSettings: (each) => chosen.push(each),
   };
-  return { backgrounds, chosen, commands, recolored, target };
+  return { backgrounds, chosen, commands, target };
 };
 
 // The dock follows the app's one layout service and its one ink target: each test starts from one pane, no ink.
@@ -442,26 +440,6 @@ describe('wb-dock', () => {
     expect(trigger('.width-trigger')?.disabled).toBe(true);
     toggleNamed(dock, 'Stylo')?.click();
     expect(trigger('.width-trigger')?.disabled).toBe(false);
-  });
-
-  it('recolours what the ink selected with each colour tapped, the one chosen already included', async () => {
-    const ink = fakeInk();
-    inkTargets.attach(ink.target, { signal: attachment.signal });
-    const dock = await renderDock();
-    toggleNamed(dock, 'Sélection')?.click();
-
-    toggleNamed(dock, 'Noir')?.click();
-    toggleNamed(dock, 'Rouge')?.click();
-
-    expect(ink.recolored).toEqual(['black', 'red']);
-    expect(ink.chosen.at(-1)).toEqual({
-      color: 'red',
-      eraser: 'part',
-      highlight: 'yellow',
-      tool: 'select',
-      width: 'medium',
-    });
-    expect(find(dock, '.color-trigger')?.getAttribute('aria-label')).toBe('Couleur : Rouge');
   });
 
   it('names "Sélection" in German', async () => {

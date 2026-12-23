@@ -236,6 +236,7 @@ export const startRuledGesture = (start: GestureStart, edge: GuideEdge): InkGest
 const COMPASS_TOOL: Readonly<Record<InkTool, StrokeTool>> = {
   eraser: 'pen',
   highlighter: 'highlighter',
+  move: 'pen',
   pen: 'pen',
   select: 'pen',
 };
@@ -286,10 +287,13 @@ const ERASER_STARTS: Readonly<Record<InkEraser, (start: GestureStart) => InkGest
     ),
 };
 
-/** What a finger down starts with each tool. */
+/** What a finger down starts with each tool. The surface moves the view itself with "Déplacer", which has no gesture. */
 const GESTURE_STARTS: Readonly<Record<InkTool, (start: GestureStart) => InkGesture>> = {
   eraser: (start) => ERASER_STARTS[start.settings.eraser](start),
   highlighter: (start) => startStroke(start, 'highlighter'),
+  move: () => {
+    throw new Error('"move" slides the view: it starts no gesture on the ink.');
+  },
   pen: (start) => startStroke(start, 'pen'),
   select: ({ point, scale }) => ({ kind: 'loop', minDistance: MIN_POINT_DISTANCE / scale, points: [point] }),
 };
