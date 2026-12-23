@@ -152,7 +152,7 @@ Selecting the ink:
 - [ ] Split, the divider near an end, then the same with a worksheet: select a word in the narrow pane. The bar's two
       buttons go one under the other, the colours on two or three rows, whole, and all take the finger. Between a
       worksheet's ‹ and ›, in the narrowest pane, the two buttons may show their icon alone.
-- [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
+- [ ] Drag a selection against a worksheet's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere
       on it, the finger moves the set square.
@@ -173,11 +173,12 @@ Zoom, on the whiteboard and on a worksheet:
 - [ ] On the MacBook's trackpad: pinch zooms around the pointer, two fingers slide the board. A mouse's wheel slides
       it, with Ctrl it zooms. The page itself never zooms or scrolls.
 - [ ] "Déplacer": "−", the zoom ("100 %"), "+" show above it, and with no other tool. Each tap goes one step, from
-      25 % to 400 %, "−" and "+" greyed at the ends; a tap on the zoom goes back to 100 %, at the board's top left
-      corner. Reload: the tool used before "Déplacer" is on.
+      25 % to 400 %, "−" and "+" greyed at the ends; a tap on the zoom goes back to 100 %, at the board's first
+      screen. Reload: the tool used before "Déplacer" is on.
 - [ ] Zoomed in, write small: the pen keeps its width on the screen. Back at 100 %, the writing is small and sharp.
-- [ ] The grid of dots moves and grows with the ink. The board never slides past its top left corner.
-- [ ] Open another board from "Tableaux": it shows at 100 %, from its top left corner.
+- [ ] The grid of dots moves and grows with the ink. On a blank board, slide right and
+      down: there is room to write up and left of where it opened, as on the other sides.
+- [ ] Open another board from "Tableaux": it shows at 100 %, on its first screen.
 - [ ] Over the shared screen, "Figer" is in the place of "Déplacer": no zoom shows, and two fingers or the trackpad
       move nothing.
 
@@ -190,7 +191,7 @@ Backgrounds, on the whiteboard only:
       Each row has its four lines, the baseline darker, the band between the x-height and the baseline lightly
       shaded; a child's letters fit between them, read from the back of the room, and the ink reads above the lines.
 - [ ] Lines, squares and staves stay hairlines and light grey zoomed in to 400 % and out to 25 %; they move with the
-      ink and never slide past the board's top left corner. Only the dots thin out, zoomed far out.
+      ink and go on every way the board slides. Only the dots thin out, zoomed far out.
 - [ ] Measure a square of "Carreaux 1 cm" on the board with a ruler: write down how big it is (40 px at 100 %), to
       tune it.
 - [ ] Undo and "Tout effacer" leave the background as it is. Reload: each board shows its own background again. A new
@@ -241,7 +242,7 @@ The instruments, on the whiteboard only:
 - [ ] The same in Safari. In German, "Geometrie", "Lineal", "Geodreieck", "Zirkel".
 - [ ] Whiteboard: "Plus" shows "Enregistrer", greyed on an empty board. Draw across the whole board, zoom in to 200 %
       and slide to a corner, then "Plus" and "Enregistrer": a PNG lands in Downloads at once, named `Whiteboard+ <date>
-      <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's off-white paper and
+      <time>.png`. Open it: the whole board, all the ink, on the board's off-white paper and
       its background, sharp; no set square, even shown.
 - [ ] Print that PNG on the school's printer: the writing and the lines read as on the board.
 - [ ] What "Plus" opens is whole on the screen at 1920 pixels and on the MacBook's screen, every action with its icon

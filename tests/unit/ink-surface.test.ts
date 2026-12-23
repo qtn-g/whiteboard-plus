@@ -131,7 +131,7 @@ describe('wb-ink-surface', () => {
       expect(stroke?.size).toBe(3);
     });
 
-    it("zooms by the dock's steps, and goes back to its own size and top left corner", async () => {
+    it("zooms by the dock's steps, and goes back to its own size and first screen", async () => {
       const { surface, views } = await zoomable();
 
       surface.zoomStep('in');
@@ -257,6 +257,22 @@ describe('wb-ink-surface', () => {
         expect(places.at(-1)).toEqual({ left: 96 - 500, scale: 1, top: 96 - 300 });
       });
 
+      it('slides a blank board down and right too, and writes up and left of where it opened', async () => {
+        const { canvas, places, surface } = await moving();
+        sized(surface, { height: 600, width: 1000 });
+        const finger = pointer(canvas);
+
+        finger.down([300, 300]);
+        finger.move([500, 400]);
+        finger.up([500, 400]);
+        expect(places.at(-1)).toEqual({ left: 200, scale: 1, top: 100 });
+        surface.settings = { ...surface.settings, tool: 'pen' };
+        finger.down([50, 40]);
+        finger.up([50, 40]);
+
+        expect(surface.strokes()[0]?.points).toEqual([[-150, -60]]);
+      });
+
       it('brings the page back in view as the pane changes size, with no finger', async () => {
         const { canvas, surface } = await moving();
         sized(surface, { height: 600, width: 1000 });
@@ -276,7 +292,7 @@ describe('wb-ink-surface', () => {
       });
     });
 
-    it('shows another board from its top left corner at its own size', async () => {
+    it('shows another board from its first screen at its own size', async () => {
       const { surface } = await zoomable();
       surface.zoomStep('in');
 
@@ -1231,7 +1247,7 @@ describe('wb-ink-surface', () => {
       expect(surface.selectedStrokes()).toEqual(selected);
     });
 
-    it('stops the frame at the board’s top and left edges while the finger goes on', async () => {
+    it('moves the frame past the first screen’s top and left, where the finger goes', async () => {
       const { finger, surface } = await withTwoLines();
       loopRound(finger, [80, 80, 220, 120]);
 
@@ -1239,8 +1255,8 @@ describe('wb-ink-surface', () => {
       finger.move([-500, -500]);
       finger.up([-500, -500]);
 
-      // The frame's left and top, 8 pixels off the line's box, at 0.
-      expect(pointsOf(surface)[0]?.[0]).toEqual([11, 11]);
+      // The line from 100, 100, moved by the finger's 650 left and 600 up.
+      expect(pointsOf(surface)[0]?.[0]).toEqual([-550, -500]);
     });
 
     it('resizes the selection by its handle about its frame’s top left corner, as one step to undo', async () => {

@@ -63,8 +63,7 @@ A child at the board sees four tools; what the finger does on the board is alway
    the bar hides while the finger moves and comes back on the finger up.
 2. The finger up: the strokes are where they were let go, **one step to undo**. A tap inside the frame, with no move,
    changes nothing and adds no step; the selection stays.
-3. The frame never goes past the board's top and left edges on the whiteboard, as the view never does; on a page (a
-   worksheet's, the shared screen's, the camera's picture), it stays on the page: the strokes stop at its edges while
+3. On the whiteboard, which has no edge, the frame goes anywhere; on a page (a worksheet's, the shared screen's, the camera's picture), it stays on the page: the strokes stop at its edges while
    the finger goes on.
 
 ### Enlarging or shrinking
@@ -302,7 +301,7 @@ Selecting the ink:
       the finger.
 - [ ] Split, the divider near an end, then the same with a worksheet: select a word in the narrow pane. The bar's two
       buttons go one under the other, whole, both names readable, and both take the finger.
-- [ ] Drag a selection against the board's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
+- [ ] Drag a selection against a worksheet's top or left edge: it stops there. Zoomed to 200 % then 50 %, the frame,
       handle and bar keep their size on the screen; two fingers or the trackpad move the board and the frame with it.
 - [ ] The set square shown: a loop and a move work beside it; the handle and the bar over it take the finger; elsewhere
       on it, the finger moves the set square.

@@ -82,13 +82,19 @@ export interface InkPageMargin {
 export type ZoomDirection = 'in' | 'out';
 
 /**
- * What keeps the page in view: the pane, where the ink's units land in it at 100 %, and the page, from its top left
+ * What keeps a worksheet's page in view: the pane, where the ink's units land in it at 100 %, and the page, from its top left
  * corner, in the ink's own units.
  */
 export interface ViewLimits {
   readonly base: InkViewport;
   readonly box: InkSize;
   readonly page: InkSize;
+}
+
+/** What keeps a whiteboard in view: the pane, and the used part of the board, in the ink's own units. */
+export interface BoardViewLimits {
+  readonly box: InkSize;
+  readonly used: InkBounds;
 }
 
 /** Where the ink's own units land on the canvas, in CSS pixels: x × scale + left. */
@@ -218,7 +224,7 @@ export interface PaperBand {
   readonly to: number;
 }
 
-/** Lines repeated every `period` along one direction, in the ink's own units, from the board's top left corner. */
+/** Lines repeated every `period` along one direction, in the ink's own units, from the board's origin, either way. */
 export interface PaperRuling {
   readonly period: number;
   readonly lines: readonly PaperLine[];

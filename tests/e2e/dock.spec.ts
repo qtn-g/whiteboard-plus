@@ -495,6 +495,24 @@ test('moves the whiteboard with one finger, writes nothing, and never loses it',
   expect((await firstPoint(page))[0]).toBeCloseTo(ink.width - 96 + 20, 0);
 });
 
+test('slides a blank whiteboard down and right, and writes up and left of where it opened', async ({ page }) => {
+  await openBoard(page);
+  const ink = await boxOf(page.locator('wb-whiteboard-app wb-ink-surface'));
+  await barButton(page, 'move').click();
+  await drawStroke(page, [
+    [400, 300],
+    [700, 500],
+  ]);
+  await barButton(page, 'pen').click();
+  await drawStroke(page, [
+    [ink.x + 100, ink.y + 120],
+    [ink.x + 140, ink.y + 120],
+  ]);
+
+  await expect.poll(() => strokeCounts(page)).toEqual([1]);
+  expect((await firstPoint(page)).map(Math.round)).toEqual([-200, -80]);
+});
+
 /** Where the first stroke of the whiteboard starts, in the board's own units. */
 const firstPoint = (page: Page): Promise<number[]> =>
   page.locator('wb-whiteboard-app wb-ink-surface').evaluate((surface) => {

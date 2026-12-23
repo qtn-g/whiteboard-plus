@@ -6,11 +6,12 @@ import { followGestures } from '../services/touch-gesture/touch-gesture.service'
 import { nameButton } from '../shell/button-name';
 import { BLANK_PAPER, DEFAULT_INK_SETTINGS, INK_COLOR_ORDER, INK_COLORS, INK_ICON } from './ink.constants';
 import {
+  boardUsed,
   composeViewports,
   fitContain,
   fitWidth,
   IDENTITY_VIEWPORT,
-  inkExtent,
+  limitBoardView,
   limitView,
   moveView,
   toInk,
@@ -300,7 +301,7 @@ export class WbInkSurface extends Jadis {
     this._history.set(clear(this._history.get()));
   }
 
-  /** Shows other ink, such as another board's, with nothing to undo yet, from its top left corner at 100 %. */
+  /** Shows other ink, such as another board's, with nothing to undo yet, from its first screen at 100 %. */
   load(strokes: readonly Stroke[]): void {
     this.deselect();
     this.endGesture();
@@ -345,7 +346,7 @@ export class WbInkSurface extends Jadis {
     this.instruments.set((instruments) => toggleInstrument(instruments, { center, name }));
   }
 
-  /** Back to the ink's own size, from its top left corner. */
+  /** Back to the ink's own size, at a worksheet's top left corner or a whiteboard's first screen. */
   resetView(): void {
     this.applyView(IDENTITY_VIEWPORT);
   }
@@ -401,20 +402,15 @@ export class WbInkSurface extends Jadis {
   }
 
   /**
-   * A view the page stays in: a worksheet's page, or, on a whiteboard, which has no end, its first screen and its ink
-   * together.
+   * A view that keeps something to see: a worksheet's page, or, on a whiteboard, which has no edge any way, its first
+   * screen and its ink together.
    */
   private keepInView(view: InkViewport): InkViewport {
     const box = { height: this.clientHeight, width: this.clientWidth };
-    return limitView(view, { base: this._base, box, page: this.content.get() ?? this.boardPage(box) });
-  }
-
-  private boardPage(firstScreen: InkSize): InkSize {
-    const ink = inkExtent(this.strokes());
-    return {
-      height: Math.max(firstScreen.height, ink.height),
-      width: Math.max(firstScreen.width, ink.width),
-    };
+    const page = this.content.get();
+    return page
+      ? limitView(view, { base: this._base, box, page })
+      : limitBoardView(view, { box, used: boardUsed(this.strokes(), box) });
   }
 
   private applyView(view: InkViewport): void {
@@ -543,7 +539,7 @@ export class WbInkSurface extends Jadis {
     this.drawSelection();
   }
 
-  /** Where a selection may go: within the page or the picture, or past the whiteboard's top and left edges never. */
+  /** Where a selection may go: within the page or the picture, anywhere on the whiteboard. */
   private limits(): InkBounds {
     return selectionLimits(this.content.get());
   }

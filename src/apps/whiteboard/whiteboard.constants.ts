@@ -21,8 +21,8 @@ export const BOARD_LINE_STEP = 40;
 
 /**
  * The writing lines of grades 1 and 2, in CSS pixels at 100 %: rows of 96 pixels (ascenders, the x-height, the
- * descenders, 32 each) with a gap of 44 above each, repeated every 140. The gap comes first, so the first row does not
- * touch the board's top edge.
+ * descenders, 32 each) with a gap of 44 above each, repeated every 140. The gap comes first, so the first row lies
+ * clear of the top of the board's first screen.
  */
 export const BOARD_WRITING = { band: 32, gap: 44, period: 140 } as const;
 
@@ -43,7 +43,7 @@ const writingTop = BOARD_WRITING.gap;
 
 const staffTop = (BOARD_STAFF.period - (BOARD_STAFF.lineCount - 1) * BOARD_STAFF.lineGap) / 2;
 
-/** Each background's pattern, in CSS pixels at 100 %, from the board's top left corner. */
+/** Each background's pattern, in CSS pixels at 100 %, from the board's origin. */
 export const BOARD_PAPER: Readonly<Record<BoardBackground, InkPaper>> = {
   blank: { kind: 'blank' },
   dots: { kind: 'dots', step: BOARD_DOT_STEP },

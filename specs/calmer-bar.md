@@ -80,14 +80,15 @@ scope). The eraser's words are the app's own, "Par endroits" and "Trait entier",
 
 1. While active, one finger moves the page and never draws, not even on an instrument, which moves with the page.
 2. Its zoom panel shows above the bar while it is active and "Plus" is closed: **−**, the percentage, **+**. The steps
-   are today's (25 % to 400 %), − and + greyed at the ends; a tap on the percentage goes back to 100 % and the top left
-   corner. A tap on the page does not close it.
+   are today's (25 % to 400 %), − and + greyed at the ends; a tap on the percentage goes back to 100 % and the page's top
+   left corner, or the board's first screen. A tap on the page does not close it.
 3. It is there wherever the ink has a zoom today: the whiteboard and a worksheet's page. Two fingers, a trackpad and a
    wheel still move the view with any tool, as extras.
-4. **Never out of view**, whatever moves or zooms the view, a window that changes size included. The top left corner
-   never comes past the pane's, as today; and at least 96 of the page, or all of it when smaller, stays in view across
-   and down. The page is a worksheet's page; on the whiteboard, which has no end, it is the first screen (the pane at
-   100 %) and the ink, together. So there is always nearly a whole empty screen to write on past the last word. Undoing
+4. **Never out of view**, whatever moves or zooms the view, a window that changes size included. At least 96
+   of the page, or all of it when smaller, stays in view across and down. The page is a worksheet's page, whose top left
+   corner never comes past the pane's; on the whiteboard, which has no edge on any side, it is the first screen (the
+   pane at 100 %) and the ink, together. So there is always nearly a whole empty screen to write on past the ink, up
+   and left as right and down. Undoing
    or erasing far ink does not move the view by itself: the next movement brings it within.
 
 Decided here: Déplacer is not kept as the tool. After a reload, and when the bar starts to drive ink with no zoom, the
@@ -232,8 +233,8 @@ Déplacer:
 - **AC20** — Its zoom panel shows while it is active and Plus is closed; − and + go one step and are greyed at 25 % and
   400 %; the percentage goes back to 100 %. No zoom control shows with another tool. Checked in
   `tests/unit/dock.test.ts`; "zooms the whiteboard with a trackpad pinch" in `tests/e2e/smoke.spec.ts` updated.
-- **AC21** — After any movement, zoom or change of size, the top left corner is not past the pane's and at least 96 of the
-  page, as defined above, or all of it when smaller, is in view on both axes. Checked in
+- **AC21** — After any movement, zoom or change of size, a worksheet's top left corner is not past the pane's, and at least
+  96 of the page, as defined above, or all of it when smaller, is in view on both axes. Checked in
   `tests/unit/ink-geometry.test.ts` (at 25 %, 100 % and 400 %, with and without far ink, a page with a size) and
   `tests/unit/ink-surface.test.ts` (a resize).
 - **AC22** — Déplacer is not kept: after a reload, and when the bar drives ink with no zoom, the last other tool is

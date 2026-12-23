@@ -25,8 +25,8 @@ with what we wrote on it, to print it or send it home."
 
 What the picture holds, decided here:
 
-- **The whole board, not the view.** The picture starts at the board's top left corner, where every board starts and
-  the view never goes past, and reaches the farthest ink to the right and down, plus a margin of 40 board pixels (one
+- **The whole board, not the view.** The picture starts at the top left corner of the board's first screen, or 40 board
+  pixels before the ink where it goes farther up or left, and reaches the farthest ink to the right and down, plus a margin of 40 board pixels (one
   of the board's centimetres) so no stroke touches its edge. It is never smaller than 1280 × 800 board pixels: the
   frame the board's picture in "Tableaux" already uses, so a little writing in the corner sits on a page of the
   board's shape. The zoom and where the view was slid change nothing.
@@ -152,7 +152,8 @@ The whiteboard's picture:
   before the tap's handler returns. Checked by a unit test in `tests/unit/whiteboard-app.test.ts` (the download made
   synchronously within `run('save')`, its name with a fixed date), and an end-to-end test in `tests/e2e/smoke.spec.ts`
   (the `download` event and its name) in Chromium and WebKit.
-- **AC4** — The picture spans from the board's top left corner to its farthest ink right and down plus 40 board pixels,
+- **AC4** — The picture spans from the first screen's top left corner, or 40 board pixels before ink farther up or left,
+  to its farthest ink right and down plus 40 board pixels,
   and is never smaller than 1280 × 800 board pixels, whatever the zoom and the view's place. Checked by a unit test of
   the pure rule that frames the picture (no ink: 1280 × 800; ink reaching 1500 × 900: 1540 × 940; a thick stroke's
   half-width counted), and by a unit test in `tests/unit/whiteboard-app.test.ts` that saves the same board at 100 % and
@@ -287,7 +288,7 @@ In **4. Drawing**, after the set square's lines:
 
 - [ ] Whiteboard: the dock shows "Enregistrer" after "Géométrie", greyed on an empty board. Draw across the whole board,
       zoom in to 200 % and slide to a corner, then "Enregistrer": a PNG lands in Downloads at once, named
-      `Whiteboard+ <date> <time>.png`. Open it: the whole board from its top left corner, all the ink, on the board's
+      `Whiteboard+ <date> <time>.png`. Open it: the whole board, all the ink, on the board's
       off-white paper and its background, sharp; no set square, even shown.
 - [ ] Print that PNG on the school's printer: the writing and the lines read as on the board.
 - [ ] At 1920 pixels, the dock with "Enregistrer" on the whiteboard stays on one row; on the MacBook's screen, it shows

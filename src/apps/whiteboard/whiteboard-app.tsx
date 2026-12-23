@@ -27,8 +27,9 @@ import type { Board, BoardId, StorageError } from '../../types/storage.types';
  * A board as big as its pane, drawn with the dock's tools, kept on the Mac as it is drawn: each stroke is written as
  * it ends, and its background as it is chosen, so a reload, or another app in the pane, loses nothing. Its background
  * (dots, lines, squares, staves) moves and zooms with the ink. Its ink is in CSS pixels: a narrower pane hides,
- * not shrinks. Two fingers, a trackpad or the dock zoom and slide it; each board opens at 100 %. Its pane's header
- * names the board, says it is kept, and opens the list of boards.
+ * not shrinks. Two fingers, a trackpad or the dock zoom and slide it; each board opens at 100 %, on its first
+ * screen, with room to slide and write on every side of it. Its pane's header names the board, says it is kept, and
+ * opens the list of boards.
  */
 export class WbWhiteboardApp extends Jadis implements InkHolder, InkTarget {
   static readonly selector = 'wb-whiteboard-app';

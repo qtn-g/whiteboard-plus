@@ -11,9 +11,11 @@ const dot = (point: InkPoint, size = 6): Stroke => ({ color: '#dc2626', points: 
 describe('boardPictureFrame', () => {
   it('frames an empty board as the board list does, at 2 pixels for each board pixel', () => {
     expect(boardPictureFrame([])).toEqual({
+      left: 0,
       pixels: { height: 1600, width: 2560 },
       scale: 2,
       size: { height: 800, width: 1280 },
+      top: 0,
     });
   });
 
@@ -23,6 +25,22 @@ describe('boardPictureFrame', () => {
 
   it('reaches the farthest ink right and down, and 40 board pixels past it', () => {
     expect(boardPictureFrame([dot([1497, 300]), dot([200, 897])]).size).toEqual({ height: 940, width: 1540 });
+  });
+
+  it('starts 40 board pixels before ink written up and left of the first screen', () => {
+    expect(boardPictureFrame([dot([-497, -297]), dot([1497, 897])])).toMatchObject({
+      left: -540,
+      size: { height: 1280, width: 2080 },
+      top: -340,
+    });
+  });
+
+  it('shows ink all far up and left close by, on a page of the board’s shape', () => {
+    expect(boardPictureFrame([dot([-2997, -1997])])).toMatchObject({
+      left: -3040,
+      size: { height: 800, width: 1280 },
+      top: -2040,
+    });
   });
 
   it('counts a thick stroke’s half-width in how far the ink reaches', () => {
