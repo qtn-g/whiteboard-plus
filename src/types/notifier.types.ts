@@ -24,6 +24,11 @@ export interface Question {
   readonly tone: QuestionTone;
 }
 
+// A type, not an interface: a Bus's schema needs the index signature only type literals have.
+export type NoticeEvents = {
+  shown: undefined;
+};
+
 /** How the app speaks to the teacher outside a pane: what shows it is the notifier's own business. */
 export interface Notifier {
   notify(notice: Notice): void;

@@ -2,7 +2,7 @@ import { Jadis } from '@jadis/core';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { NOTIFIER_UNTIL_CLOSED } from '../../src/services/notifier/notifier.constants';
-import { notifier } from '../../src/services/notifier/notifier.service';
+import { noticeBus, notifier } from '../../src/services/notifier/notifier.service';
 import { stubModalDialogs } from './support/fake-capture';
 
 import type { JlButton, JlDialog, toast } from '@syware/jlib';
@@ -43,6 +43,16 @@ describe('notifier', () => {
 
     expect(toasts.at(-1)).toMatchObject({ actionLabel: 'Go', closable: true, duration: NOTIFIER_UNTIL_CLOSED });
     expect(onAction).toHaveBeenCalledOnce();
+  });
+
+  it('says each message once it shows, so that what must stay above it goes back up', () => {
+    const shown: number[] = [];
+    noticeBus.register('shown', () => shown.push(toasts.length), new AbortController().signal);
+
+    notifier.notify(NOTICE);
+    notifier.offer({ ...NOTICE, actionLabel: 'Go', onAction: () => undefined });
+
+    expect(shown).toEqual([1, 2]);
   });
 
   describe('asks a question', () => {

@@ -236,7 +236,7 @@ fieldset {
 
 /*
  * What the bar opens, above it: placed over its button by the bar, whole on the screen, and on top of the page, over
- * the toasts too.
+ * the toasts too, those that come while it is open included.
  */
 .overlay,
 .zoom {
@@ -252,6 +252,12 @@ fieldset {
   border-radius: var(--wb-radius-dock);
   font-family: var(--jl-font-sans);
   animation: dock-rise var(--jl-slow) var(--jl-ease);
+}
+
+/* Back over a message that came: it shows already, and does not rise again. */
+.overlay.raised,
+.zoom.raised {
+  animation: none;
 }
 
 .strip,

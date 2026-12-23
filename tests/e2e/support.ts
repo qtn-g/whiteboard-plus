@@ -45,6 +45,36 @@ export const fakeScreenCapture = async (page: Page): Promise<void> => {
   }, STAND_IN_NAME);
 };
 
+/** What the page waits for before it installs its service worker, once `holdOfflineMessage` holds it. */
+const INSTALL_EVENT = 'standInInstall';
+
+/**
+ * Holds back the app's first message, "Prêt hors ligne", which comes once its service worker is installed, until
+ * `releaseOfflineMessage`: a test then says what is open when it arrives.
+ */
+export const holdOfflineMessage = async (page: Page): Promise<void> => {
+  await page.addInitScript((name) => {
+    if (typeof ServiceWorkerContainer === 'undefined') {
+      return;
+    }
+    const register = ServiceWorkerContainer.prototype.register;
+    const released = new Promise((resolve) => window.addEventListener(name, resolve, { once: true }));
+    ServiceWorkerContainer.prototype.register = async function (this: ServiceWorkerContainer, ...options) {
+      await released;
+      return register.apply(this, options);
+    };
+  }, INSTALL_EVENT);
+};
+
+export const releaseOfflineMessage = (page: Page): Promise<void> =>
+  page.evaluate((name) => {
+    window.dispatchEvent(new Event(name));
+  }, INSTALL_EVENT);
+
+/** Waits for the message that `releaseOfflineMessage` lets come. */
+export const expectMessage = (page: Page): Promise<void> =>
+  expect(page.locator('jl-toast').filter({ hasText: 'Prêt hors ligne' })).toBeVisible({ timeout: 15_000 });
+
 /** Why the stand-in cannot share a screen in this browser; undefined when it can. */
 export const screenCaptureMissing = (page: Page): Promise<string | undefined> =>
   page.evaluate((name) => {

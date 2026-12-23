@@ -23,6 +23,7 @@ import { inkGuard } from '../services/ink-guard/ink-guard.service';
 import { inkTargets } from '../services/ink-target/ink-target.service';
 import { openApp, showApp, unsplit } from '../services/layout/layout.rules';
 import { layout } from '../services/layout/layout.service';
+import { noticeBus } from '../services/notifier/notifier.service';
 import { screenShare } from '../services/screen-share/screen-share.service';
 import { BOARD_BACKGROUNDS, LAUNCHER_APP_ID } from '../shared.constants';
 import styles from './dock.css?inline';
@@ -227,6 +228,7 @@ export class WbDock extends Jadis {
     this.onBus(layout.bus, 'change', (state) => this._layout.set(state));
     this.onBus(covers.bus, 'change', () => this.drawActions());
     this._isSharing.set(Boolean(screenShare.current()));
+    this.onBus(noticeBus, 'shown', () => this.raiseShown());
     this.onBus(screenShare.bus, 'started', () => this._isSharing.set(true));
     this.onBus(screenShare.bus, 'ended', () => this._isSharing.set(false));
     this._ink.set(inkTargets.current());
@@ -924,6 +926,11 @@ export class WbDock extends Jadis {
     this.place(this._refs.zoom, move);
   }
 
+  /** A message just came over what shows above the bar: it goes back on top, so that no tap on it is lost. */
+  private raiseShown(): void {
+    [this._refs.zoom, ...this._overlays.values()].forEach(raiseAbove);
+  }
+
   private place(element: HTMLElement, button: HTMLElement): void {
     const bar = this._refs.bar.getBoundingClientRect();
     const left = overlayLeft({ anchor: spanOf(button), room: spanOf(this), width: element.offsetWidth });
@@ -1039,11 +1046,22 @@ const showAbove = (element: HTMLElement, isShown: boolean): void => {
     return;
   }
   element.hidden = !isShown;
+  element.classList.remove('raised');
   if (typeof element.showPopover !== 'function') {
     return;
   }
   element.popover = 'manual';
   element.togglePopover(isShown);
+};
+
+/** Puts what shows above the bar back on top of what the browser laid over it since, where it is: it does not rise again. */
+const raiseAbove = (element: HTMLElement): void => {
+  if (element.hidden || typeof element.showPopover !== 'function') {
+    return;
+  }
+  element.classList.add('raised');
+  element.hidePopover();
+  element.showPopover();
 };
 
 /** Whether a choice is the one the settings have: it would change nothing. */
